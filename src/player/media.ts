@@ -20,11 +20,11 @@ const forwardDashErrors = (wrapper: DashElement): void =>
   wrapper.engine.on('error', ({ error }) => wrapper.dispatchEvent(new ErrorEvent('error', { message: error?.message })));
 
 /**
- * Plays `rendition` on the integrator's `<video>` and returns the element that reports its errors.
+ * Plays `rendition` on the integrator's `<video>` and returns the element that reports its errors, or `null` once `signal` aborts.
  * A native rendition goes on the `<video>`; hls.js and dash.js wrap it in their element as its
  * `slot="media"` (S-7), so the `<video>` keeps its identity through engine switches.
  */
-export async function attachRendition(media: HTMLVideoElement, rendition: Rendition, withCredentials: boolean): Promise<HTMLElement> {
+export async function attachRendition(media: HTMLVideoElement, rendition: Rendition, withCredentials: boolean, signal: AbortSignal): Promise<HTMLElement | null> {
   const { engine, url } = rendition;
   const crossOrigin = withCredentials ? 'use-credentials' : null;
   const current = media.parentElement;
@@ -33,6 +33,8 @@ export async function attachRendition(media: HTMLVideoElement, rendition: Rendit
     current.replaceWith(media);
     media.removeAttribute('slot');
     await settle();
+    // A newer source took over while this one waited
+    if (signal.aborted) return null;
   }
   if (engine === 'native') {
     if (crossOrigin) media.crossOrigin = crossOrigin;
@@ -40,6 +42,7 @@ export async function attachRendition(media: HTMLVideoElement, rendition: Rendit
     return media;
   }
   await loadEngine(engine);
+  if (signal.aborted) return null;
   const parent = media.parentElement;
   const wrapper = isEngine(parent) ? parent : (document.createElement(ENGINE_TAGS[engine]) as HTMLElement & { src: string });
   if (wrapper !== parent) {
@@ -49,6 +52,7 @@ export async function attachRendition(media: HTMLVideoElement, rendition: Rendit
     if (engine === 'dash') forwardDashErrors(wrapper as unknown as DashElement);
     // The engine finds its slotted <video> on slotchange
     await settle();
+    if (signal.aborted) return null;
   }
   // hls.js and dash.js send cookies with `crossorigin="use-credentials"` (FR-015)
   if (crossOrigin) wrapper.setAttribute('crossorigin', crossOrigin);

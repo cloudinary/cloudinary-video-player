@@ -1,14 +1,17 @@
-import { ERROR_CODE, probeCloudinaryError } from '../core/errors.js';
+import { ERROR_CODE, LIVE_NOT_STARTED_ERROR, probeCloudinaryError, probeRequest, startLiveRetry, startNotReadyWatchdog } from '../core/errors.js';
 import type { PlayerErrorData } from '../core/events.js';
 import { MUTED_VOLUME } from '../core/options/defaults.js';
 import type { SourceOptions } from '../core/options/types.js';
 import { buildSource } from '../core/source/build-source.js';
 import type { Rendition, Source } from '../core/source/types.js';
+import { environment } from '../shell/environment.js';
+import { setAspectRatio } from '../shell/layout.js';
 import { measureDisplay } from '../shell/poster-url.js';
 import type { Layer, LayerInit } from '../shell/types.js';
 import { skinTemplate } from '../skins/v4/template.js';
 import type { FeatureModule } from './context.js';
 import { PLAYER_TAG, type VideojsPlayer } from './element.js';
+import { createErrorDisplay } from './error-display.js';
 import { bridgeEvents } from './event-bridge.js';
 import { FEATURES } from './features.js';
 import { attachRendition } from './media.js';
@@ -43,6 +46,8 @@ export function createLayer({ root, media, options, emit }: LayerInit): Layer {
   container.firstElementChild?.prepend(media);
   player.append(container);
   root.append(player);
+  // A direct child of <media-container>: its CSS hides the controls while it shows
+  const errorDisplay = createErrorDisplay(player.querySelector('media-container') as HTMLElement);
   root.classList.add(`cld-video-player-skin-${options.skin}`);
 
   // Controls that v4 showed only on request
@@ -64,14 +69,21 @@ export function createLayer({ root, media, options, emit }: LayerInit): Layer {
     controlsBar.style.display = visible ? '' : 'none';
   };
   setControls(options.controls ?? false);
-  root.classList.toggle('cld-fluid', options.fluid ?? false);
 
   const bridge = bridgeEvents(media, player, options, emit);
+  const report = (error: PlayerErrorData): void => {
+    errorDisplay.show(error);
+    emit('error', error);
+  };
   // The modules of the features these options turn on: loaded once, set up for each source
   const features = Object.values(FEATURES).flatMap((load) => load(options) ?? []);
   let teardowns: Array<() => void> = [];
   let publicId = '';
+  let sourceOptions: SourceOptions = {};
   let source: Source | undefined;
+  let stopWatchdog = ignore;
+  // v4: iOS never buffers ahead before play, so metadata counts as ready there
+  const readyState = environment().ios ? HTMLMediaElement.HAVE_METADATA : HTMLMediaElement.HAVE_ENOUGH_DATA;
   let loading = new AbortController();
   // Settles once the current rendition is on the media: the playback actions wait for it, in call order.
   let attached: Promise<unknown> = Promise.resolve();
@@ -93,8 +105,40 @@ export function createLayer({ root, media, options, emit }: LayerInit): Layer {
     teardowns = [];
   };
 
+  // "Video is not ready" after `maxTries` checks, unless the media plays or buffers enough first (v4).
+  const watch = (signal: AbortSignal): void => {
+    const stop = startNotReadyWatchdog({
+      // Set by DEFAULTS; the type keeps every option optional
+      maxTries: options.maxTries as number,
+      videoTimeout: options.videoTimeout as number,
+      isReady: () => media.readyState >= readyState,
+      onNotReady: report,
+      timers: window,
+    });
+    for (const type of ['play', 'canplaythrough']) media.addEventListener(type, stop, { once: true, signal });
+    signal.addEventListener('abort', stop, { once: true });
+    stopWatchdog = stop;
+  };
+
+  // A live stream that has not started: check it until it answers, then load it again (v4).
+  const retryLive = (next: Source, rendition: Rendition, signal: AbortSignal): void => {
+    report(LIVE_NOT_STARTED_ERROR);
+    const stop = startLiveRetry({
+      isAvailable: async (check) =>
+        (await fetch(rendition.url, probeRequest({ signal: check, fetchErrorUsingGet: options.fetchErrorUsingGet, withCredentials: next.withCredentials }))).ok,
+      onAvailable: () => load(publicId, sourceOptions),
+      timers: window,
+    });
+    signal.addEventListener('abort', stop, { once: true });
+  };
+
   // After every rendition failed: Cloudinary's error header tells why (missing, private, processing, …).
   const fail = async (next: Source, rendition: Rendition, event: Event, signal: AbortSignal): Promise<void> => {
+    stopWatchdog();
+    if (next.type === 'live') {
+      retryLive(next, rendition, signal);
+      return;
+    }
     const probed = await probeCloudinaryError(rendition.url, {
       fetch,
       signal,
@@ -103,7 +147,7 @@ export function createLayer({ root, media, options, emit }: LayerInit): Layer {
       publicId: next.publicId ?? '',
       cloudName: next.cloud.cloudName ?? '',
     });
-    if (!signal.aborted) emit('error', probed ?? errorData(event, media));
+    if (!signal.aborted) report(probed ?? errorData(event, media));
   };
 
   // Renditions in order; the next one plays when one fails (FR-013).
@@ -111,14 +155,19 @@ export function createLayer({ root, media, options, emit }: LayerInit): Layer {
     for (const [index, rendition] of next.renditions.entries()) {
       // A new src pauses the media: a fallback resumes what was playing
       const resume = !media.paused;
-      const attaching = attachRendition(media, rendition, next.withCredentials);
+      const attaching = attachRendition(media, rendition, next.withCredentials, signal);
       attached = attaching.catch(ignore);
       const target = await attaching;
+      if (!target) return;
       if (resume && !signal.aborted) void media.play().catch(ignore);
       const failure = await loaded(media, target, signal);
       if (!failure) {
         // Errors after the media loaded are public as they are
-        for (const element of new Set([media, target])) element.addEventListener('error', (event) => emit('error', errorData(event, media)), { signal });
+        const onError = (event: Event): void => {
+          stopWatchdog();
+          report(errorData(event, media));
+        };
+        for (const element of new Set([media, target])) element.addEventListener('error', onError, { signal });
         return;
       }
       if (index === next.renditions.length - 1) await fail(next, rendition, failure, signal);
@@ -132,10 +181,21 @@ export function createLayer({ root, media, options, emit }: LayerInit): Layer {
     const { signal } = loading;
     const next = buildSource({ ...own, publicId: id }, options, measureDisplay(root));
     publicId = id;
+    sourceOptions = own;
     source = next;
+    // Audio only (v4): the waveform poster stays and the controls never hide
+    root.classList.toggle('cld-audio', next.kind === 'audio');
+    errorDisplay.hide();
+    media.addEventListener('playing', () => errorDisplay.hide(), { signal });
+    // The fluid height: `aspectRatio` (or 16:9) until the delivered video tells its own ratio, as v4
+    setAspectRatio(root, own.aspectRatio ?? options.aspectRatio);
+    media.addEventListener('loadedmetadata', () => {
+      if (media.videoWidth) setAspectRatio(root, `${media.videoWidth}:${media.videoHeight}`);
+    }, { signal });
     bridge.reset();
     player.poster = next.poster?.url ?? '';
     emit('posterchange');
+    watch(signal);
     void play(next, signal);
     for (const feature of features) void setUp(next, signal, feature);
     emit('sourcechanged', { source: next, sourceOptions: own });
@@ -211,6 +271,7 @@ export function createLayer({ root, media, options, emit }: LayerInit): Layer {
       loading.abort();
       tearDown();
       bridge.dispose();
+      errorDisplay.dispose();
       player.remove();
     },
   };

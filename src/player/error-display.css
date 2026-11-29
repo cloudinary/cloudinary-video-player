@@ -1,0 +1,39 @@
+/* Own error display (error-display.ts). It reuses the skin's dialog classes; these rules add what they lack. */
+/* `:not([hidden])` keeps the browser's `display: none` for `hidden`. */
+.cld-error-display:not([hidden]) {
+  display: contents;
+}
+
+/* A public ID has no spaces: break it inside small players. */
+.cld-error-display-message {
+  overflow-wrap: anywhere;
+}
+
+/* v4 removed the control bar and the spinner on error (Video.js 8: `.vjs-error .vjs-control-bar { display: none }`).
+   The display covers them, so they also leave the tab order. */
+.media-skin:has(> .cld-error-display:not([hidden])) > :is(media-controls, .media-buffering-indicator) {
+  display: none;
+}
+
+/* Small players (the skin's own breakpoint): less padding and a smaller title keep the message in view. */
+@container media-root (width < 22.5rem) {
+  .cld-error-display > .media-dialog-popup {
+    gap: var(--media-spacing);
+    padding: calc(var(--media-spacing) * 3);
+  }
+
+  .cld-error-display .media-dialog-title {
+    font-size: calc(var(--media-spacing) * 4);
+  }
+}
+
+/* Fades in with the skin's dialog transitions; the motion tokens collapse under prefers-reduced-motion. */
+@starting-style {
+  .cld-error-display > :is(.media-dialog-backdrop, .media-dialog-popup) {
+    opacity: 0;
+  }
+
+  .cld-error-display > .media-dialog-popup {
+    scale: var(--media-hidden-popup-scale);
+  }
+}

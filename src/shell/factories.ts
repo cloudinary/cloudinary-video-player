@@ -3,6 +3,7 @@ import { parseAttributes, parseAttributeValue, toOptionName, type ParsedAttribut
 import { normalizeOptions, type NormalizedOptions, type RawOptions } from '../core/options/normalize.js';
 import type { PlayerOptions } from '../core/options/types.js';
 import { fetchConfig } from '../core/video-service.js';
+import { environment } from './environment.js';
 import { ELEMENT_TAG, VideoPlayer } from './video-player.js';
 
 /** An element ID (with or without `#`), a `<video>`, or a `<cld-video-player>`. */
@@ -14,11 +15,6 @@ export type ReadyCallback = (player: VideoPlayer) => void;
 type PlayerHost = HTMLElement & { readonly player?: VideoPlayer };
 
 const isElement = (element: Element | null): element is PlayerHost => element?.localName === ELEMENT_TAG;
-
-// iPadOS reports itself as a Mac; touch tells them apart.
-const environment = (): { ios: boolean } => ({
-  ios: /iPad|iPhone|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1),
-});
 
 function resolveTarget(target: PlayerTarget): HTMLVideoElement | PlayerHost {
   const element = typeof target === 'string' ? document.getElementById(target.replace(/^#/, '')) : target;
@@ -106,7 +102,9 @@ export function videoPlayer(target: PlayerTarget, options: PlayerOptions = {}, r
   const element = resolveTarget(target);
   const player = isElement(element) ? element.player : startPlayer(element, options, false).player;
   if (!player) throw new Error(`cloudinary: element "${element.id}" is not connected`);
-  if (ready) player.one('ready', () => ready(player));
+  // An element player can be ready already: `ready` does not fire again
+  if (ready && player.videojs) queueMicrotask(() => ready(player));
+  else if (ready) player.one('ready', () => ready(player));
   return player;
 }
 

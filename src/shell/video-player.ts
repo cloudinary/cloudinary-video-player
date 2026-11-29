@@ -4,6 +4,8 @@ import { MUTED_VOLUME } from '../core/options/defaults.js';
 import type { NormalizedOptions } from '../core/options/normalize.js';
 import type { SourceOptions } from '../core/options/types.js';
 import { whenLoadable } from './gate.js';
+import { setAspectRatio } from './layout.js';
+import { removeLazyCover } from './lazy.js';
 import { load } from './load-player.js';
 import { paintPoster } from './poster.js';
 import type { Emit, Layer, LayerState } from './types.js';
@@ -66,17 +68,23 @@ export class VideoPlayer {
       if (this.#disposed) return;
       this.#options = applied;
       this.#publicId ||= applied.publicId ?? '';
-      await whenLoadable(this.#root, applied, signal);
+      // The layout first: a lazy or scheduled player keeps its final size while it waits (v4)
+      this.#root.classList.toggle('cld-fluid', applied.fluid ?? false);
+      setAspectRatio(this.#root, applied.aspectRatio);
+      // A click on the lazy play button asks to play too: queued, it runs at `ready`
+      if (await whenLoadable(this.#root, applied, signal)) this.play();
       const module = await load('player');
       if (this.#disposed) return;
       const layer = module.createLayer({ root: this.#root, media: this.#media, options: applied, emit: this.#emit });
       this.#layer = layer;
+      removeLazyCover(this.#root);
       this.#emit('playerload');
       for (const call of this.#queue) call(layer);
       this.#queue = [];
       this.#emit('ready');
     } catch (error) {
       if (this.#disposed) return;
+      removeLazyCover(this.#root);
       console.error(error);
       this.#emit('error', { code: ERROR_CODE.CUSTOM, message: 'The player files did not load' });
     }
@@ -221,7 +229,8 @@ export class VideoPlayer {
   }
 
   currentPoster(): string {
-    return this.#get('currentPoster', '');
+    // The poster the shell painted (empty until the poster module answers)
+    return this.#get('currentPoster', this.#media.poster);
   }
 
   duration(): number {

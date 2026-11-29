@@ -1,5 +1,6 @@
 /* Shell styles and the default skin (contracts/distribution.md: player.min.css = shell + skin). */
 @import '../skins/v4/skin.css';
+@import '../player/error-display.css';
 
 .cld-video-player:not(video) {
   display: block;
@@ -10,4 +11,117 @@
   display: block;
   width: 100%;
   height: 100%;
+}
+
+/* Fluid (v4 `fluid`): the full width; the height from the ratio that the shell and the layer set. */
+.cld-video-player.cld-fluid {
+  width: 100%;
+  aspect-ratio: var(--cld-aspect-ratio, 16 / 9);
+}
+
+.cld-fluid > :is(video, cld-videojs-player) {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* Audio only (v4): the waveform poster stays during playback, and the controls never hide. */
+.cld-audio .media-poster {
+  display: block;
+}
+
+.cld-audio .video-controls-bottom {
+  opacity: 1;
+  transform: none;
+  pointer-events: auto;
+}
+
+/* Lazy mode (FR-024): a play button over the poster until the layer loads. Its cover has the skin
+   theme (`media-skin`, `data-theme="compat"`), so the skin tokens and resets apply before the layer. */
+.cld-video-player:has(> .cld-lazy) {
+  position: relative;
+}
+
+.cld-lazy {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  container-type: inline-size;
+}
+
+/* The skin's center play button: size, icon, radius, ring and motion. */
+.cld-lazy-play {
+  display: grid;
+  place-items: center;
+  width: calc(var(--media-spacing) * 14.5);
+  height: calc(var(--media-spacing) * 14.5);
+  border-radius: var(--media-control-radius);
+  color: var(--media-foreground);
+  /* Darker than the skin's 40%: the white icon keeps 3:1 over a white poster. */
+  background-color: rgb(0 0 0 / 0.5);
+  cursor: pointer;
+  transition: background-color var(--media-duration) cubic-bezier(0, 0, 0.2, 1);
+}
+
+/* The Video.js 10.7.0 compat `play` icon (Apache-2.0). Chrome below 120 needs the prefix. */
+.cld-lazy-play::before {
+  content: '';
+  width: calc(var(--media-spacing) * 7);
+  height: calc(var(--media-spacing) * 7);
+  background-color: currentColor;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 18'%3E%3Cpath d='M4.66 3.822a1 1 0 0 1 1.537-.844l8.137 5.178a1 1 0 0 1 0 1.688l-8.137 5.178a1 1 0 0 1-1.537-.844z'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 18'%3E%3Cpath d='M4.66 3.822a1 1 0 0 1 1.537-.844l8.137 5.178a1 1 0 0 1 0 1.688l-8.137 5.178a1 1 0 0 1-1.537-.844z'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+
+/* Smaller in a small player, as the skin's: the size does not jump when the layer loads. */
+@container (width < 22.5rem) {
+  .cld-lazy-play {
+    width: calc(var(--media-spacing) * 10);
+    height: calc(var(--media-spacing) * 10);
+  }
+
+  .cld-lazy-play::before {
+    width: calc(var(--media-spacing) * 5);
+    height: calc(var(--media-spacing) * 5);
+  }
+}
+
+/* After the click, until the layer is up: the button stays, inactive. */
+.cld-lazy[aria-busy='true'] .cld-lazy-play {
+  cursor: progress;
+  opacity: 0.6;
+}
+
+/* No `(hover: hover)` guard: the first tap makes the button inactive, so a hover cannot stick. */
+.cld-lazy-play:is(:hover, :focus-visible, :active) {
+  background-color: rgb(0 0 0 / 0.6);
+}
+
+.cld-lazy-play:focus-visible {
+  outline: 2px solid var(--media-ring);
+  outline-offset: 2px;
+  /* Fills the gap under the ring, so the ring shows on a light poster too. */
+  box-shadow: 0 0 0 2px var(--media-background);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cld-lazy-play {
+    transition: none;
+  }
+}
+
+/* As the skin's buttons: system colors, and the icon keeps `currentColor`. */
+@media (forced-colors: active) {
+  .cld-lazy-play {
+    forced-color-adjust: none;
+    color: ButtonText;
+    background-color: ButtonFace;
+    border: 1px solid ButtonText;
+  }
+
+  .cld-lazy-play:is(:hover, :focus-visible, :active) {
+    color: HighlightText;
+    background-color: Highlight;
+  }
 }

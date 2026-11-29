@@ -1,0 +1,127 @@
+// Factories (contracts/public-api.md §1, FR-003), with a fake layer and a fake video service.
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { defineElement } from '../../../src/shell/element.ts';
+import { player, players, videoPlayer, videoPlayers } from '../../../src/shell/factories.ts';
+import { VideoPlayer } from '../../../src/shell/video-player.ts';
+import { addVideo, cleanPage, nextEvent, page, resetFakeModules, stubVideoService, useFakeModules } from '../helpers/shell.ts';
+
+useFakeModules();
+defineElement();
+
+beforeEach(resetFakeModules);
+afterEach(() => {
+  vi.restoreAllMocks();
+  cleanPage();
+});
+
+// The per-asset configuration of the video service (contracts/video-service.md): the public ID in base64.
+const configPath = (publicId: string): string => `/demo/_applet_/video_service/video_player_config/video/upload/${btoa(publicId)}.json`;
+const notFound = (id: string): string => `cloudinary: element "${id}" not found or not a video element`;
+
+describe('videoPlayer()', () => {
+  it.each(['', '#'])('finds a <video> by ID with prefix "%s", and returns the player at once', (prefix) => {
+    const video = addVideo();
+    const result = videoPlayer(`${prefix}${video.id}`, { cloudName: 'demo' });
+
+    expect(result).toBeInstanceOf(VideoPlayer);
+    expect(result.el().firstElementChild).toBe(video);
+  });
+
+  it('takes the <video> element itself', () => {
+    const video = addVideo();
+
+    expect(videoPlayer(video, { cloudName: 'demo' }).el().firstElementChild).toBe(video);
+  });
+
+  it('throws the contract error for a missing target or a non-video element, and changes nothing', () => {
+    const div = page().appendChild(Object.assign(document.createElement('div'), { id: 'not-a-video' }));
+    expect(() => videoPlayer('missing', { cloudName: 'demo' })).toThrow(new Error(notFound('missing')));
+    expect(() => videoPlayer('not-a-video', { cloudName: 'demo' })).toThrow(new Error(notFound('not-a-video')));
+    expect(() => videoPlayer(div, { cloudName: 'demo' })).toThrow(new Error(notFound('not-a-video')));
+    // No wrapper: the div is still the only child of the page, and it is empty
+    expect([...page().children]).toEqual([div]);
+    expect(div.childElementCount).toBe(0);
+  });
+
+  it('returns the player of a <cld-video-player>', () => {
+    const element = document.createElement('cld-video-player') as HTMLElement & { player?: VideoPlayer };
+    element.setAttribute('video-config', 'false');
+    page().append(element);
+
+    expect(videoPlayer(element)).toBe(element.player);
+  });
+
+  it('calls the ready callback once, with the player', async () => {
+    const ready = vi.fn();
+    const result = videoPlayer(addVideo(), { cloudName: 'demo' }, ready);
+    await nextEvent(result, 'ready');
+    result.trigger('ready');
+
+    expect(ready).toHaveBeenCalledExactlyOnceWith(result);
+  });
+
+  it('does not request the saved configuration, and warns about `profile` (v4)', async () => {
+    const requests = stubVideoService({});
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const result = videoPlayer(addVideo({ 'data-cld-public-id': 'sea_turtle' }), { cloudName: 'demo', profile: 'my-profile' });
+    await nextEvent(result, 'ready');
+
+    expect(requests).toHaveLength(0);
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('"profile" is ignored by videoPlayer()'));
+  });
+});
+
+describe('videoPlayers()', () => {
+  it('returns one independent player per matching element', () => {
+    const videos = [addVideo({ class: 'many' }), addVideo({ class: 'many' }), addVideo({ class: 'many' })];
+    const result = videoPlayers('.many', { cloudName: 'demo' });
+
+    expect(result).toHaveLength(3);
+    expect(new Set(result).size).toBe(3);
+    expect(result.map((item) => item.el().firstElementChild)).toEqual(videos);
+  });
+});
+
+describe('player()', () => {
+  it('rejects with the contract error for a missing target', async () => {
+    await expect(player('missing', { cloudName: 'demo' })).rejects.toThrow(new Error(notFound('missing')));
+  });
+
+  it('resolves after the saved configuration applies, under the attributes and the options (FR-010)', async () => {
+    const requests = stubVideoService();
+    const video = addVideo({ 'data-cld-controls': 'false' });
+    const pending = player(video, { cloudName: 'demo', publicId: 'sea_turtle', loop: false });
+    let settled = false;
+    void pending.then(() => (settled = true));
+    await expect.poll(() => requests.length).toBe(1);
+
+    expect(requests[0]?.url).toContain(configPath('sea_turtle'));
+    expect(settled).toBe(false);
+    requests[0]?.respond({ playerOptions: { loop: true, controls: true, muted: true } });
+    const result = await pending;
+    // options argument > data-cld-* attributes > saved configuration
+    expect([result.options.loop, result.options.controls, result.options.muted]).toEqual([false, false, true]);
+    expect(result.el().firstElementChild).toBe(video);
+  });
+
+  it('calls the ready callback once, with the player', async () => {
+    stubVideoService({});
+    const ready = vi.fn();
+    const result = await player(addVideo(), { cloudName: 'demo', publicId: 'sea_turtle' }, ready);
+    await expect.poll(() => ready.mock.calls.length).toBe(1);
+
+    expect(ready).toHaveBeenCalledWith(result);
+  });
+});
+
+describe('players()', () => {
+  it('requests the saved configuration per player and resolves to one player per element', async () => {
+    const requests = stubVideoService({});
+    const ids = ['sea_turtle', 'dog', 'elephants'];
+    for (const id of ids) addVideo({ class: 'saved', 'data-cld-public-id': id });
+    const result = await players('.saved', { cloudName: 'demo' });
+
+    expect(result.map((item) => item.options.publicId)).toEqual(ids);
+    expect(requests.map(({ url }) => url)).toEqual(ids.map((id) => expect.stringContaining(configPath(id))));
+  });
+});

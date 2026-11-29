@@ -13,7 +13,8 @@ export class CldVideoPlayer extends SafeHTMLElement {
   static readonly observedAttributes: readonly string[] = ['public-id'];
 
   /** Options set before the element connects. They win over the attributes. */
-  options: PlayerOptions = {};
+  // `declare`: a field initializer would overwrite options set before `defineElement()` upgraded the element
+  declare options?: PlayerOptions;
 
   #player: VideoPlayer | undefined;
 
@@ -24,7 +25,7 @@ export class CldVideoPlayer extends SafeHTMLElement {
 
   connectedCallback(): void {
     // A moved element keeps its player
-    this.#player ??= startPlayer(this, this.options, true).player;
+    this.#player ??= startPlayer(this, this.options ?? {}, true).player;
   }
 
   disconnectedCallback(): void {
