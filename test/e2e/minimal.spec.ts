@@ -2,6 +2,7 @@ import { createRequire } from 'node:module';
 import { assets } from './assets.ts';
 import { expect, test } from './fixtures/example-page.ts';
 import { expectPlays } from './fixtures/media.ts';
+import { callPlayer, playerVideo, startingWith } from './fixtures/player.ts';
 
 const hlsScript = createRequire(import.meta.url).resolve('hls.js/dist/hls.min.js');
 
@@ -25,6 +26,7 @@ test('minimal-v4: the loader runs and live HLS media plays @smoke', async ({ exa
   await expectPlays(page.locator('#probe'));
 });
 
+// S1 (v4 snippet, classic script) and S2 (custom element): the saved poster, then playback.
 for (const delivery of ['cdn', 'npm', 'element'] as const) {
   test(`minimal-v4 renders and plays with delivery=${delivery} @smoke`, async ({ examplePage, page }) => {
     await examplePage.open('minimal-v4', delivery);
@@ -36,7 +38,9 @@ for (const delivery of ['cdn', 'npm', 'element'] as const) {
       player.mute();
       player.play();
     });
-    await expectPlays(page.locator('video#player-1, #player-1 video'));
+    // The poster the player shows: the shell paints it on the <video>, the skin's <media-poster> once the layer is up
+    await expect.poll(() => callPlayer(page, 1, 'currentPoster')).toMatch(startingWith(`${assets.seaTurtle.savedPoster}?`));
+    await expectPlays(playerVideo(page));
     expect(await examplePage.axe()).toEqual([]);
   });
 }

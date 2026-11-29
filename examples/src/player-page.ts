@@ -1,12 +1,12 @@
 import { findPreset, type PresetPlayer } from '../presets/index.ts';
-import { snippet, type Delivery } from './snippet.ts';
+import { elementAttributes, snippet, type Delivery } from './snippet.ts';
 
-interface ExamplePlayer {
-  source?: (publicId: string) => unknown;
-}
+/** The player methods the page calls by name: `source` and the preset's `calls`. */
+type ExamplePlayer = Partial<Record<string, (...args: unknown[]) => unknown>>;
 
 interface PlayerApi {
-  videoPlayer?: (id: string, options: object) => ExamplePlayer;
+  videoPlayer?: (id: string, options: object) => object;
+  player?: (id: string, options: object) => Promise<object>;
 }
 
 declare global {
@@ -52,10 +52,12 @@ const createMedia = (id: string, player: PresetPlayer): HTMLElement => {
   if (delivery === 'element') {
     const element = document.createElement('cld-video-player');
     element.id = id;
-    Object.assign(element, { options: { ...player.options, publicId: player.source } });
+    // The attributes the code panel shows
+    for (const [name, value] of elementAttributes(player)) element.setAttribute(name, value);
     return element;
   }
-  return Object.assign(document.createElement('video'), { id, className: 'cld-video-player', controls: true, muted: true });
+  // `defaultMuted` is the `muted` attribute of the snippet; the `muted` property sets no attribute
+  return Object.assign(document.createElement('video'), { id, className: 'cld-video-player', controls: true, defaultMuted: true });
 };
 
 const codePanel = (code: string): HTMLElement => {
@@ -88,6 +90,22 @@ const renderDeliveryNav = (presetId: string): void => {
   byId('delivery').replaceChildren(...items);
 };
 
+// Creates the player as the code panel shows it, then makes the preset's calls in the same task.
+const start = async (api: PlayerApi, id: string, player: PresetPlayer, media: HTMLElement): Promise<object | undefined> => {
+  // The element starts its own player when it connects, with the source in its attributes.
+  const element = delivery === 'element';
+  const created = element
+    ? (media as HTMLElement & { player?: object }).player
+    : player.factory === 'player'
+      ? await api.player?.(id, player.options)
+      : api.videoPlayer?.(id, player.options);
+  if (!created) return undefined;
+  const instance = created as ExamplePlayer;
+  if (!element && player.source) instance.source?.(player.source);
+  for (const [method, ...args] of player.calls ?? []) instance[method]?.(...args);
+  return instance;
+};
+
 const message = (text: string, role?: 'alert'): HTMLElement => {
   const paragraph = Object.assign(document.createElement('p'), { className: role ? '' : 'muted', textContent: text });
   if (role) paragraph.setAttribute('role', role);
@@ -117,21 +135,17 @@ const render = async (): Promise<void> => {
     throw error;
   }
   container.replaceChildren();
-  preset.players.forEach((player, index) => {
+  // In order, so `players[i]` is the player of section i + 1; `player()` resolves after its saved configuration.
+  for (const [index, player] of preset.players.entries()) {
     const id = `player-${index + 1}`;
     const section = Object.assign(document.createElement('section'), { className: 'player' });
     section.setAttribute('aria-label', preset.players.length > 1 ? `${preset.title} ${index + 1}` : preset.title);
     const media = createMedia(id, player);
     section.append(media, codePanel(snippet(id, player, delivery)));
     container.append(section);
-    // The element starts its own player when it connects, with the source in its options.
-    const element = delivery === 'element';
-    const instance = element ? (media as HTMLElement & { player?: ExamplePlayer }).player : api.videoPlayer?.(id, player.options);
-    if (!instance) return;
-    if (!element && player.source) instance.source?.(player.source);
-    player.setup?.(instance);
-    players.push(instance);
-  });
+    const instance = await start(api, id, player, media);
+    if (instance) players.push(instance);
+  }
   container.removeAttribute('aria-busy');
 };
 

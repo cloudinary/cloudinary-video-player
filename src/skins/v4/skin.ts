@@ -1,6 +1,8 @@
 // Registers the elements and icons of the first-load skin (template.ts), from the Video.js 10.7.0
 // Compat skin's `skin.ts`. Feature UI registers its own elements in its chunk (design B).
 // The CSS is in skin.css, which the player CSS file imports (contracts/distribution.md).
+// The layer calls `defineSkin()`: the package marks only CSS as having side effects, so a bundler drops
+// a bare import of this module, and with it every element of the skin.
 import '@videojs/html/i18n';
 import '@videojs/html/ui/container';
 import '@videojs/html/ui/poster';
@@ -59,20 +61,23 @@ import {
   volumeOffIcon,
 } from '@videojs/html/icons/compat';
 
-registerIcons('compat', {
-  'captions-off': captionsOffIcon,
-  'captions-on': captionsOnIcon,
-  chevron: chevronIcon,
-  'fullscreen-enter': fullscreenEnterIcon,
-  'fullscreen-exit': fullscreenExitIcon,
-  pause: pauseIcon,
-  'pip-enter': pipEnterIcon,
-  'pip-exit': pipExitIcon,
-  play: playIcon,
-  restart: restartIcon,
-  seek: seekIcon,
-  spinner: spinnerIcon,
-  'volume-high': volumeHighIcon,
-  'volume-low': volumeLowIcon,
-  'volume-off': volumeOffIcon,
-});
+/** Registers the skin's icons; importing this module registers its elements. */
+export function defineSkin(): void {
+  registerIcons('compat', {
+    'captions-off': captionsOffIcon,
+    'captions-on': captionsOnIcon,
+    chevron: chevronIcon,
+    'fullscreen-enter': fullscreenEnterIcon,
+    'fullscreen-exit': fullscreenExitIcon,
+    pause: pauseIcon,
+    'pip-enter': pipEnterIcon,
+    'pip-exit': pipExitIcon,
+    play: playIcon,
+    restart: restartIcon,
+    seek: seekIcon,
+    spinner: spinnerIcon,
+    'volume-high': volumeHighIcon,
+    'volume-low': volumeLowIcon,
+    'volume-off': volumeOffIcon,
+  });
+}
