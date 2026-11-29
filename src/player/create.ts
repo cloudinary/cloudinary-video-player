@@ -1,29 +1,40 @@
-import { ERROR_CODE } from '../core/errors.js';
+import { ERROR_CODE, probeCloudinaryError } from '../core/errors.js';
+import type { PlayerErrorData } from '../core/events.js';
 import { MUTED_VOLUME } from '../core/options/defaults.js';
 import type { SourceOptions } from '../core/options/types.js';
-import { buildSource, type Display } from '../core/source/build-source.js';
-import type { Source } from '../core/source/types.js';
+import { buildSource } from '../core/source/build-source.js';
+import type { Rendition, Source } from '../core/source/types.js';
+import { measureDisplay } from '../shell/poster-url.js';
 import type { Layer, LayerInit } from '../shell/types.js';
 import { skinTemplate } from '../skins/v4/template.js';
+import type { FeatureModule } from './context.js';
 import { PLAYER_TAG, type VideojsPlayer } from './element.js';
 import { bridgeEvents } from './event-bridge.js';
+import { FEATURES } from './features.js';
 import { attachRendition } from './media.js';
 
 let players = 0;
 
 const ignore = (): void => {};
 
-// Settles when the media loads its metadata (true) or fails (false). Never settles if `signal` aborts first.
-const loaded = (media: HTMLVideoElement, target: HTMLElement, signal: AbortSignal): Promise<boolean> =>
+/** Settles with `null` when the media loads its metadata, or with the error event. Never settles once `signal` aborts. */
+const loaded = (media: HTMLVideoElement, target: HTMLElement, signal: AbortSignal): Promise<Event | null> =>
   new Promise((resolve) => {
     const options = { once: true, signal };
-    media.addEventListener('loadedmetadata', () => resolve(true), options);
-    for (const element of new Set([media, target])) element.addEventListener('error', () => resolve(false), options);
+    media.addEventListener('loadedmetadata', () => resolve(null), options);
+    for (const element of new Set([media, target])) element.addEventListener('error', resolve, options);
   });
+
+// hls.js and dash.js errors carry a MediaError in the event; a native one is on the media.
+const errorData = (event: Event, media: HTMLVideoElement): PlayerErrorData => {
+  const error = (event as Partial<ErrorEvent>).error as MediaError | undefined ?? media.error;
+  return { code: error?.code ?? ERROR_CODE.NO_SUPPORTED_MEDIA, message: error?.message || 'No supported media found' };
+};
 
 /**
  * The player layer: the Video.js 10 player with the v4 skin around the integrator's `<video>`,
- * Cloudinary sources and the public events. The shell calls it once the layer module loads.
+ * Cloudinary sources, the optional features and the public events. The shell calls it once the
+ * layer module loads.
  */
 export function createLayer({ root, media, options, emit }: LayerInit): Layer {
   const player = document.createElement(PLAYER_TAG) as VideojsPlayer;
@@ -56,41 +67,78 @@ export function createLayer({ root, media, options, emit }: LayerInit): Layer {
   root.classList.toggle('cld-fluid', options.fluid ?? false);
 
   const bridge = bridgeEvents(media, player, options, emit);
+  // The modules of the features these options turn on: loaded once, set up for each source
+  const features = Object.values(FEATURES).flatMap((load) => load(options) ?? []);
+  let teardowns: Array<() => void> = [];
   let publicId = '';
   let source: Source | undefined;
   let loading = new AbortController();
-  // Settles once the current rendition is on the media: play() and pause() wait for it, in call order.
+  // Settles once the current rendition is on the media: the playback actions wait for it, in call order.
   let attached: Promise<unknown> = Promise.resolve();
 
-  const display = (): Display => ({
-    width: root.clientWidth || undefined,
-    dpr: devicePixelRatio,
-    hdr: matchMedia('(dynamic-range: high)').matches,
-  });
+  const setUp = async (next: Source, signal: AbortSignal, feature: Promise<FeatureModule>): Promise<void> => {
+    try {
+      const teardown = await (await feature).setup({ media, root, player, options, source: next, signal, emit });
+      if (!teardown) return;
+      if (signal.aborted) teardown();
+      else teardowns.push(teardown);
+    } catch (error) {
+      // A broken feature never stops playback
+      reportError(error);
+    }
+  };
+
+  const tearDown = (): void => {
+    for (const teardown of teardowns) teardown();
+    teardowns = [];
+  };
+
+  // After every rendition failed: Cloudinary's error header tells why (missing, private, processing, …).
+  const fail = async (next: Source, rendition: Rendition, event: Event, signal: AbortSignal): Promise<void> => {
+    const probed = await probeCloudinaryError(rendition.url, {
+      fetch,
+      signal,
+      fetchErrorUsingGet: options.fetchErrorUsingGet,
+      withCredentials: next.withCredentials,
+      publicId: next.publicId ?? '',
+      cloudName: next.cloud.cloudName ?? '',
+    });
+    if (!signal.aborted) emit('error', probed ?? errorData(event, media));
+  };
 
   // Renditions in order; the next one plays when one fails (FR-013).
   const play = async (next: Source, signal: AbortSignal): Promise<void> => {
-    for (const rendition of next.renditions) {
+    for (const [index, rendition] of next.renditions.entries()) {
+      // A new src pauses the media: a fallback resumes what was playing
+      const resume = !media.paused;
       const attaching = attachRendition(media, rendition, next.withCredentials);
       attached = attaching.catch(ignore);
       const target = await attaching;
-      if (signal.aborted || (await loaded(media, target, signal))) return;
+      if (resume && !signal.aborted) void media.play().catch(ignore);
+      const failure = await loaded(media, target, signal);
+      if (!failure) {
+        // Errors after the media loaded are public as they are
+        for (const element of new Set([media, target])) element.addEventListener('error', (event) => emit('error', errorData(event, media)), { signal });
+        return;
+      }
+      if (index === next.renditions.length - 1) await fail(next, rendition, failure, signal);
     }
-    if (signal.aborted) return;
-    const error = media.error;
-    emit('error', { code: error?.code ?? ERROR_CODE.NO_SUPPORTED_MEDIA, message: error?.message || 'No supported media found' });
   };
 
   const load = (id: string, own: SourceOptions = {}): void => {
     loading.abort();
+    tearDown();
     loading = new AbortController();
+    const { signal } = loading;
+    const next = buildSource({ ...own, publicId: id }, options, measureDisplay(root));
     publicId = id;
-    source = buildSource({ ...own, publicId: id }, options, display());
+    source = next;
     bridge.reset();
-    player.poster = source.poster?.url ?? '';
+    player.poster = next.poster?.url ?? '';
     emit('posterchange');
-    void play(source, loading.signal);
-    emit('sourcechanged', { source, sourceOptions: own });
+    void play(next, signal);
+    for (const feature of features) void setUp(next, signal, feature);
+    emit('sourcechanged', { source: next, sourceOptions: own });
   };
 
   if (options.publicId) load(options.publicId);
@@ -99,19 +147,21 @@ export function createLayer({ root, media, options, emit }: LayerInit): Layer {
     source: load,
     play: () => void attached.then(() => media.play()).catch(ignore),
     pause: () => void attached.then(() => media.pause()),
-    stop: () => {
-      media.pause();
-      media.currentTime = 0;
-    },
+    stop: () =>
+      void attached.then(() => {
+        media.pause();
+        media.currentTime = 0;
+      }),
     setMuted: (muted) => {
       media.muted = muted;
     },
     setVolume: (volume) => {
       media.volume = Math.min(Math.max(volume, 0), 1);
     },
-    seek: (time) => {
-      media.currentTime = time;
-    },
+    seek: (time) =>
+      void attached.then(() => {
+        media.currentTime = time;
+      }),
     setLoop: (loop) => {
       media.loop = loop;
     },
@@ -159,6 +209,7 @@ export function createLayer({ root, media, options, emit }: LayerInit): Layer {
     videojs: player,
     dispose: () => {
       loading.abort();
+      tearDown();
       bridge.dispose();
       player.remove();
     },

@@ -19,8 +19,8 @@ export default defineConfig([
   {
     ...common,
     name: 'esm',
-    // `esm/player` is the layer the CDN loader imports by URL (R-09: unhashed); npm reaches it by `import()`.
-    entry: { index: 'src/entries/index.ts', 'esm/player': 'src/player/index.ts' },
+    // `esm/*` are the modules the CDN loader imports by URL (R-09: unhashed); npm reaches them by `import()`.
+    entry: { index: 'src/entries/index.ts', 'esm/player': 'src/player/index.ts', 'esm/poster': 'src/shell/poster-url.ts' },
     format: 'esm',
     outDir: 'dist',
     clean: true,

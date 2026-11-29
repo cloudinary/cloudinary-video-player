@@ -50,6 +50,8 @@ interface Mounted {
 // The root and the media of a new player. A `<video>` gets a wrapper `div.cld-video-player` at its place.
 function mount(element: HTMLVideoElement | PlayerHost): Mounted {
   if (isElement(element)) {
+    // The v4 root class, on every root (contracts/distribution.md): the skin and the layout use it
+    element.classList.add('cld-video-player');
     const media = element.querySelector('video') ?? element.appendChild(document.createElement('video'));
     const own = parseAttributes(media.attributes, media.className);
     const attributes = elementAttributes(element);

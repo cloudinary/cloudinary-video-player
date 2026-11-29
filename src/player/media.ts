@@ -12,6 +12,13 @@ const settle = (): Promise<void> => new Promise((resolve) => setTimeout(resolve)
 const isEngine = (element: Element | null): element is HTMLElement & { src: string } =>
   Object.values(ENGINE_TAGS).includes(element?.localName ?? '');
 
+type DashElement = HTMLElement & { engine: { on(type: 'error', listener: (event: { error?: { message?: string } }) => void): void } };
+
+// <dash-video> 10.7.0 does not report dash.js errors (<hlsjs-video> does): forward them the same way,
+// so a failed DASH rendition falls back like the others. `engine` is the documented escape hatch.
+const forwardDashErrors = (wrapper: DashElement): void =>
+  wrapper.engine.on('error', ({ error }) => wrapper.dispatchEvent(new ErrorEvent('error', { message: error?.message })));
+
 /**
  * Plays `rendition` on the integrator's `<video>` and returns the element that reports its errors.
  * A native rendition goes on the `<video>`; hls.js and dash.js wrap it in their element as its
@@ -39,6 +46,7 @@ export async function attachRendition(media: HTMLVideoElement, rendition: Rendit
     media.replaceWith(wrapper);
     media.slot = 'media';
     wrapper.append(media);
+    if (engine === 'dash') forwardDashErrors(wrapper as unknown as DashElement);
     // The engine finds its slotted <video> on slotchange
     await settle();
   }

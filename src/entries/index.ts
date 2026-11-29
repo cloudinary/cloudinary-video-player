@@ -1,7 +1,7 @@
 // npm entry (`.` export). No side effects on import: call defineElement() to register <cld-video-player>.
-import { setLayerLoader } from '../shell/load-player.js';
+import { setLoaders } from '../shell/load-player.js';
 
-setLayerLoader(() => import('../player/index.js'));
+setLoaders({ player: () => import('../player/index.js'), poster: () => import('../shell/poster-url.js') });
 
 export type { PlayerErrorData, PlayerEventMap, PlayerEventName } from '../core/events.js';
 export type { PlayerOptions, SourceOptions } from '../core/options/types.js';

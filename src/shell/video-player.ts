@@ -3,7 +3,9 @@ import type { PlayerEventMap, PlayerEventName } from '../core/events.js';
 import { MUTED_VOLUME } from '../core/options/defaults.js';
 import type { NormalizedOptions } from '../core/options/normalize.js';
 import type { SourceOptions } from '../core/options/types.js';
-import { loadLayer } from './load-player.js';
+import { whenLoadable } from './gate.js';
+import { load } from './load-player.js';
+import { paintPoster } from './poster.js';
 import type { Emit, Layer, LayerState } from './types.js';
 
 /** The tag of the custom element (contracts/element.md). */
@@ -29,6 +31,7 @@ export type SourceInput = string | (SourceOptions & { readonly publicId: string 
 export class VideoPlayer {
   #options: NormalizedOptions;
   readonly #root: HTMLElement;
+  readonly #media: HTMLVideoElement;
   /** Event name → handler → `true` for a `one()` handler. */
   readonly #handlers = new Map<string, Map<PlayerEventHandler, boolean>>();
   #queue: Array<(layer: Layer) => void> = [];
@@ -39,7 +42,8 @@ export class VideoPlayer {
 
   /**
    * Created by the factories and `<cld-video-player>`, not by integrators. `saved` gives the options
-   * with the saved configuration (`player()`); the layer loads after it. Its `signal` aborts on dispose.
+   * with the saved configuration (`player()`); the layer loads after it, once the gate opens (lazy
+   * mode, schedules). Its `signal` aborts on dispose.
    */
   constructor(
     root: HTMLElement,
@@ -48,29 +52,39 @@ export class VideoPlayer {
     saved: (signal: AbortSignal) => Promise<NormalizedOptions> = () => Promise.resolve(options),
   ) {
     this.#root = root;
+    this.#media = media;
     this.#options = options;
     this.#publicId = options.publicId ?? '';
-    saved(this.#abort.signal)
-      .then((applied) => {
-        if (this.#disposed) return undefined;
-        this.#options = applied;
-        this.#publicId ||= applied.publicId ?? '';
-        return loadLayer();
-      })
-      .then((module) => {
-        if (!module || this.#disposed) return;
-        const layer = module.createLayer({ root, media, options: this.#options, emit: this.#emit });
-        this.#layer = layer;
-        this.#emit('playerload');
-        for (const call of this.#queue) call(layer);
-        this.#queue = [];
-        this.#emit('ready');
-      })
-      .catch((error: unknown) => {
-        if (this.#disposed) return;
-        console.error(error);
-        this.#emit('error', { code: ERROR_CODE.CUSTOM, message: 'The player files did not load' });
-      });
+    if (this.#publicId) this.#paintPoster(this.#publicId, undefined);
+    void this.#start(saved);
+  }
+
+  async #start(saved: (signal: AbortSignal) => Promise<NormalizedOptions>): Promise<void> {
+    const signal = this.#abort.signal;
+    try {
+      const applied = await saved(signal);
+      if (this.#disposed) return;
+      this.#options = applied;
+      this.#publicId ||= applied.publicId ?? '';
+      await whenLoadable(this.#root, applied, signal);
+      const module = await load('player');
+      if (this.#disposed) return;
+      const layer = module.createLayer({ root: this.#root, media: this.#media, options: applied, emit: this.#emit });
+      this.#layer = layer;
+      this.#emit('playerload');
+      for (const call of this.#queue) call(layer);
+      this.#queue = [];
+      this.#emit('ready');
+    } catch (error) {
+      if (this.#disposed) return;
+      console.error(error);
+      this.#emit('error', { code: ERROR_CODE.CUSTOM, message: 'The player files did not load' });
+    }
+  }
+
+  // Before the layer only: the layer shows the poster of every later source
+  #paintPoster(publicId: string, own: SourceOptions | undefined): void {
+    paintPoster(this.#root, this.#media, publicId, own, this.#options, () => !this.#layer && !this.#disposed && this.#publicId === publicId);
   }
 
   readonly #emit: Emit = (type, ...args) => {
@@ -139,6 +153,7 @@ export class VideoPlayer {
   source(source: SourceInput, options?: SourceOptions): this {
     const [publicId, own] = typeof source === 'string' ? [source, options] : [source.publicId, { ...source, ...options }];
     this.#publicId = publicId;
+    if (!this.#layer) this.#paintPoster(publicId, own);
     return this.#run((layer) => layer.source(publicId, own));
   }
 

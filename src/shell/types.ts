@@ -59,5 +59,13 @@ export interface LayerModule {
   createLayer(init: LayerInit): Layer;
 }
 
-/** Loads the layer module: a bundler import for npm, a URL computed from the loader script for the CDN. */
-export type LoadLayer = () => Promise<LayerModule>;
+/** The poster module (`esm/poster.js`): the source builder, too big for the loader, shared with the layer. */
+export interface PosterModule {
+  posterOf(root: HTMLElement, publicId: string, own: SourceOptions | undefined, options: NormalizedOptions): string;
+}
+
+/** Loads the lazy modules: bundler imports for npm, URLs computed from the loader script for the CDN. */
+export interface Loaders {
+  readonly player: () => Promise<LayerModule>;
+  readonly poster: () => Promise<PosterModule>;
+}
