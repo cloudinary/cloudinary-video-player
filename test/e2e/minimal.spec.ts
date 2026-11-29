@@ -41,6 +41,8 @@ for (const delivery of ['cdn', 'npm', 'element'] as const) {
     // The poster the player shows: the shell paints it on the <video>, the skin's <media-poster> once the layer is up
     await expect.poll(() => callPlayer(page, 1, 'currentPoster')).toMatch(startingWith(`${assets.seaTurtle.savedPoster}?`));
     await expectPlays(playerVideo(page));
+    // Every skin element is defined: a bundler once dropped the skin's side-effect imports
+    await expect(page.locator('.cld-video-player :not(:defined)')).toHaveCount(0);
     expect(await examplePage.axe()).toEqual([]);
   });
 }

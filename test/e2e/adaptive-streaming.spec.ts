@@ -92,7 +92,5 @@ test('adaptive-streaming: HLS with two audio renditions plays, and the Audio men
   const choices = await openSettings(page, 1, 'Audio');
   await expect(choices).toHaveText(['BipBop Audio 1', 'BipBop Audio 2']);
   await page.keyboard.press('Escape');
-  // KNOWN (T081): axe `target-size` (WCAG 2.5.8) flags the upstream skin's 12 px seek thumb near the start of
-  // this 30-minute stream, 20 px from the play button. The v4 restyle fixes it; every other rule applies.
-  expect((await examplePage.axe()).filter((violation) => violation.id !== 'target-size')).toEqual([]);
+  expect(await examplePage.axe()).toEqual([]);
 });

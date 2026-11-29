@@ -283,5 +283,27 @@ The developer answered the §7 questions the same day.
 - **Feature seams**: `src/player/context.ts` (`FeatureContext`, `FeatureModule`, `chunkCssUrl`, `loadCss`) and `src/player/features.ts` (`FEATURES`). A feature loads once per player, sets up per source, and a throw never stops playback.
 - **Ad hooks** (`onPlayRequest`, `setAdActive`, `holdEnded`) move to the ads story (Phase 5).
 - **Root**: `<cld-video-player>` gets the `cld-video-player` class; `dispose()` removes the wrapper `div` of a `<video>` player.
-- **Sizes** (gzip): loader 5.53 KB (budget 10), CSS 9.48 KB (budget 12), layer about 35 KB, hls.js chunk 188.7 KB, dash.js chunk 236 KB.
+- **Sizes** (gzip): loader 5.53 KB (budget 10), CSS 9.48 KB (budget 12), layer about 35 KB, hls.js chunk 188.7 KB, dash.js chunk 236 KB. **Correction (later in Phase 3)**: the 35 KB was measured while the bundler dropped the skin (see below), so it hid the real size.
 - **Verified locally** (Chrome, Firefox): `?delivery=cdn`, `npm` and element mode play; hls.js and dash.js keep the `<video>` as `slot="media"`; axe is clean. WebKit does not start on this machine (§9).
+
+### Later in Phase 3 (2026-11-29)
+
+- **Skin dropped by the bundler (fixed)**: the root `package.json` has `"sideEffects": ["*.css"]`, so tsdown dropped the bare `import '../skins/v4/skin.js'` and the built layer defined no skin elements (no control bar, no Settings button). `src/skins/v4/skin.ts` now exports `defineSkin()`, which the layer entry calls. Rule for every side-effect module of ours: export a function and call it. The e2e minimal spec checks that no element in the player is undefined.
+- **Lazy mode** (FR-024): after the click, the cover stays with `aria-busy="true"` and the button gets `aria-disabled="true"` until the layer is up; then the cover goes and the focus moves to the skin's play button when the cover had it. `lazy` and schedules remove the `<video>` `controls` attribute.
+- **Schedules** (FR-025): the window check runs at most every hour; the schedule gate runs before the lazy gate.
+- **Fluid layout**: the shell sets `cld-fluid` and `--cld-aspect-ratio` before the layer loads, so the height does not jump. The layer sets the ratio from `aspectRatio`, then from the video size on `loadedmetadata` (v4).
+- **Watchdog and live retry** (US2-5): the not-ready watchdog stops on `play`, `canplaythrough`, the final error and a source change. On iOS, `HAVE_METADATA` counts as ready (v4). The live retry requests the stream URL with the same request as the error probe (`probeRequest`: `HEAD`, or `GET` with `Range: bytes=0-0`; cookies only with `withCredentials`).
+- **hls.js settings seam** (`src/core/adaptive.ts`, new core module): the ABR strategy presets go in with the source (`source = { src, engine: { hlsJs }, minAutoResolution }`), so a late adaptive chunk never rebuilds hls.js. `minAutoResolution` is `270p`. **Ask-first item** (new core seam): in the PR.
+- **Adaptive chunk**: `adaptiveStreaming` is on by default, so the chunk (11.3 KB gzip, with the Quality and Audio menus) loads for every player, MP4 too. Loading it only for HLS and DASH sources is open (size question below).
+- **Audio only**: the root gets `cld-audio`; the waveform poster stays and the controls never hide.
+- **New classes for the migration guide**: `.cld-lazy`, `.cld-lazy-play`, `.cld-audio`, `.cld-error-display`.
+- **Test streams**: AES-128 HLS, live TS HLS and two-audio HLS come from third-party test hosts (`test/e2e/assets.ts`); Cloudinary has no public sample of these formats. Needs approval.
+- **Presets** take `calls` (actions after start) and `factory: 'player'`.
+- **Known axe issue (T081 must fix)**: the upstream skin's 12 px seek thumb fails `target-size` (WCAG 2.5.8) at some playback positions, in every player. The e2e axe fixture skips this one node for this one rule; SC-009 allows no exception at RC.
+- **Sizes after the skin fix** (gzip -9, each file once, MP4 source, no engine):
+  - CDN: loader 6.3 + CSS 9.9 + layer and its chunks 70.6 + adaptive chunk 11.3 = **98.4 KB**; 86.8 KB without the adaptive chunk. The layer chunks repeat about 2.6 KB of shell code that the IIFE already holds.
+  - npm: **95.7 KB**; 84.2 KB without the adaptive chunk.
+  - Layer split: Video.js packages about 55 KB, own code about 14 KB (core 7.7, player 3.1, skin script 2.1, profiles 0.6, shell 0.3).
+  - S-1 design B estimated 33.7 KB of Video.js JS. The ejected Compat template adds tooltips, the volume popover, seven input indicators, the status announcer, seek buttons, slider value, time separator and the controls backdrop. Measured savings on the layer: tooltips and volume popover 7.5 KB (shared popover code), indicators 2.5 KB, the small controls 1.5 KB, all 12.5 KB.
+  - **Over SC-007 (never > 70 KB): stop and ask** before the T081 control set is chosen.
+- **Verified locally** (Chrome, Firefox): 40 e2e tests, 160 browser tests, 405 unit tests. WebKit does not start on this machine (§9).

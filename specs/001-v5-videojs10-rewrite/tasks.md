@@ -125,43 +125,43 @@ description: "Task list for the Cloudinary Video Player v5 rewrite on Video.js 1
 
 ### Shell (≤ 10 KB)
 
-- [ ] T053 [US1] Implement `VideoPlayer` in `src/shell/video-player.ts`: before-ready queue for actions and setters; `on`/`one`/`off`/`trigger` on an `EventTarget` at once; known-value getters before ready; split getters/setters (`getVolume`/`setVolume`, `getCurrentTime`/`seek`, `isLooping`/`setLoop`, …); `dispose` cancels setup; chaining (`contracts/public-api.md`, FR-004, FR-005)
-- [ ] T054 [US1] Implement `videoPlayer`, `videoPlayers`, `player`, `players` in `src/shell/factories.ts`: target resolution, synchronous vs Promise forms, throw/reject on a missing target (FR-001, FR-003)
-- [ ] T055 [US3] Apply saved configuration in `player()`/`players()` in `src/shell/factories.ts` (`videoConfig`, default `true`; ignored by `videoPlayer()`): fetch profile and per-asset config through `video-service.ts`, merge, resolve the Promise after it applies (US3-3, US3-4, FR-010, FR-037)
-- [ ] T056 [US1] Implement `<cld-video-player>` and `defineElement()` in `src/shell/element.ts`: kebab-case attributes, JSON attributes, `options` and `player` properties, observes `public-id` only, re-dispatches public events as `CustomEvent`s, disposes on disconnect unless moved (`contracts/element.md`)
-- [ ] T057 [US2] Paint the poster in `src/shell/poster.ts` before any layer code runs (saved poster URL from T041; SC-012); no change when the per-asset config arrives
-- [ ] T058 [P] [US8] Implement lazy mode in `src/shell/lazy.ts`: poster and play button only; load the layer on interaction or on scroll into view (FR-024)
-- [ ] T059 [P] [US8] Implement schedules in `src/shell/schedule.ts`: the player becomes available when a window opens, without reload (FR-025)
-- [ ] T060 [US1] Implement `src/shell/load-player.ts`: the layer loader is a parameter (bundler import for npm, computed URL for CDN)
+- [x] T053 [US1] Implement `VideoPlayer` in `src/shell/video-player.ts`: before-ready queue for actions and setters; `on`/`one`/`off`/`trigger` on an `EventTarget` at once; known-value getters before ready; split getters/setters (`getVolume`/`setVolume`, `getCurrentTime`/`seek`, `isLooping`/`setLoop`, …); `dispose` cancels setup; chaining (`contracts/public-api.md`, FR-004, FR-005)
+- [x] T054 [US1] Implement `videoPlayer`, `videoPlayers`, `player`, `players` in `src/shell/factories.ts`: target resolution, synchronous vs Promise forms, throw/reject on a missing target (FR-001, FR-003)
+- [x] T055 [US3] Apply saved configuration in `player()`/`players()` in `src/shell/factories.ts` (`videoConfig`, default `true`; ignored by `videoPlayer()`): fetch profile and per-asset config through `video-service.ts`, merge, resolve the Promise after it applies (US3-3, US3-4, FR-010, FR-037)
+- [x] T056 [US1] Implement `<cld-video-player>` and `defineElement()` in `src/shell/element.ts`: kebab-case attributes, JSON attributes, `options` and `player` properties, observes `public-id` only, re-dispatches public events as `CustomEvent`s, disposes on disconnect unless moved (`contracts/element.md`)
+- [x] T057 [US2] Paint the poster in `src/shell/poster.ts` before any layer code runs (saved poster URL from T041; SC-012); no change when the per-asset config arrives
+- [x] T058 [P] [US8] Implement lazy mode in `src/shell/lazy.ts`: poster and play button only; load the layer on interaction or on scroll into view (FR-024)
+- [x] T059 [P] [US8] Implement schedules in `src/shell/schedule.ts`: the player becomes available when a window opens, without reload (FR-025)
+- [x] T060 [US1] Implement `src/shell/load-player.ts`: the layer loader is a parameter (bundler import for npm, computed URL for CDN)
 
 ### Entries
 
-- [ ] T061 [US1] Implement `src/entries/cdn-loader.ts`: read `document.currentScript.src` at top level, compute the base URL, set `window.cloudinary` (factories, `VideoPlayer` class), call `defineElement()` (`research.md` R-09, FR-031)
-- [ ] T062 [P] [US1] Implement `src/entries/index.ts`: export the factories, `CldVideoPlayer`/`VideoPlayer`, `defineElement` and the public types; no side effects on import (`contracts/distribution.md`)
+- [x] T061 [US1] Implement `src/entries/cdn-loader.ts`: read `document.currentScript.src` at top level, compute the base URL, set `window.cloudinary` (factories, `VideoPlayer` class), call `defineElement()` (`research.md` R-09, FR-031)
+- [x] T062 [P] [US1] Implement `src/entries/index.ts`: export the factories, `CldVideoPlayer`/`VideoPlayer`, `defineElement` and the public types; no side effects on import (`contracts/distribution.md`)
 
 ### Layer
 
-- [ ] T063 [US1] Eject the skin chosen in S-2 into `src/skins/` without restyling, so the layer, menus and controls have a home (restyle is T081)
-- [ ] T064 [US1] Implement `src/player/create.ts`: `createPlayer({ features: videoFeatures })`, mount the skin, adopt the integrator's `<video>` as `slot="media"`, keep the v4 container classes (`.cld-video-player`, `.cld-fluid`)
-- [ ] T065 [US2] Implement `src/player/media.ts`: rendition → native `<video>`, `<hlsjs-video>` or `<dash-video>`; fallback to the next rendition on error (FR-013); replace the media element on an engine switch; `withCredentials` for every source request, including hls.js and dash.js (FR-015)
-- [ ] T066 [US9] Implement `src/player/event-bridge.ts`: media events and store changes → public events on the shell's `EventTarget`; `playerload`/`ready`/`videoload` reach early listeners; ad hooks `onPlayRequest`, `setAdActive`, `holdEnded` (R-03, R-04)
-- [ ] T067 [P] Implement `src/player/context.ts`: the `FeatureContext` (`media`, `root`, store access, `source$`, `signal` aborted on source change, `emit`, `onDispose`, `setControlsVisible`, `setAdActive`)
-- [ ] T068 Implement `src/player/features.ts`: option → lazy feature module map; `setup(ctx)` returns `teardown`; re-setup on source change (FR-022)
-- [ ] T069 [US1] Expose `player.videojs` as the raw Video.js 10 player in `src/player/create.ts` (FR-035, D-30)
-- [ ] T070 [US1] Apply the basic player options in `src/player/create.ts`: `autoplay`, `autoplayMode` (`always`/`never`), `muted` (volume 0.4), `loop`, `controls`, `playsinline`, `preload`, `fluid` and `aspectRatio` layout; measure container width, `devicePixelRatio` and HDR display support and pass them to `buildSource` (`breakpoints`, `maxDpr`, `hdr`); the split setters from T053 call the same code
-- [ ] T071 [US2] Implement `src/features/adaptive/` (`adaptiveStreaming`): ABR strategy presets and HDR preference for hls.js; quality and audio-track menus through public store actions (`selectVideoRendition`, `selectAudioTrack`); DASH per S-5 result (FR-014)
-- [ ] T072 [US2] Wire the live "not started" retry and the not-ready watchdog from `src/core/errors.ts` into `src/player/media.ts` (US2-5)
-- [ ] T073 [US2] Support audio-only sources (`sourceTypes: ['audio']`) in `src/player/media.ts`: audio rendition, waveform poster, layout without a video area
-- [ ] T074 [US2] Implement the own error display (`UIElement`) in `src/player/error-display.ts`: Cloudinary messages from `src/core/errors.ts` (missing, processing, unauthorized, rate-limited, live not started), English strings through `registerI18n`, text only (FR-016, FR-030)
+- [x] T063 [US1] Eject the skin chosen in S-2 into `src/skins/` without restyling, so the layer, menus and controls have a home (restyle is T081)
+- [x] T064 [US1] Implement `src/player/create.ts`: `createPlayer({ features: videoFeatures })`, mount the skin, adopt the integrator's `<video>` as `slot="media"`, keep the v4 container classes (`.cld-video-player`, `.cld-fluid`)
+- [x] T065 [US2] Implement `src/player/media.ts`: rendition → native `<video>`, `<hlsjs-video>` or `<dash-video>`; fallback to the next rendition on error (FR-013); replace the media element on an engine switch; `withCredentials` for every source request, including hls.js and dash.js (FR-015)
+- [x] T066 [US9] Implement `src/player/event-bridge.ts`: media events and store changes → public events on the shell's `EventTarget`; `playerload`/`ready`/`videoload` reach early listeners; ad hooks `onPlayRequest`, `setAdActive`, `holdEnded` (R-03, R-04). Ad hooks moved to the ads story (log.md §11)
+- [x] T067 [P] Implement `src/player/context.ts`: the `FeatureContext` (`media`, `root`, store access, `source$`, `signal` aborted on source change, `emit`, `onDispose`, `setControlsVisible`, `setAdActive`)
+- [x] T068 Implement `src/player/features.ts`: option → lazy feature module map; `setup(ctx)` returns `teardown`; re-setup on source change (FR-022)
+- [x] T069 [US1] Expose `player.videojs` as the raw Video.js 10 player in `src/player/create.ts` (FR-035, D-30)
+- [x] T070 [US1] Apply the basic player options in `src/player/create.ts`: `autoplay`, `autoplayMode` (`always`/`never`), `muted` (volume 0.4), `loop`, `controls`, `playsinline`, `preload`, `fluid` and `aspectRatio` layout; measure container width, `devicePixelRatio` and HDR display support and pass them to `buildSource` (`breakpoints`, `maxDpr`, `hdr`); the split setters from T053 call the same code
+- [x] T071 [US2] Implement `src/features/adaptive/` (`adaptiveStreaming`): ABR strategy presets and HDR preference for hls.js; quality and audio-track menus through public store actions (`selectVideoRendition`, `selectAudioTrack`); DASH per S-5 result (FR-014). Open: the chunk loads for every source (log.md §11)
+- [x] T072 [US2] Wire the live "not started" retry and the not-ready watchdog from `src/core/errors.ts` into `src/player/media.ts` (US2-5)
+- [x] T073 [US2] Support audio-only sources (`sourceTypes: ['audio']`) in `src/player/media.ts`: audio rendition, waveform poster, layout without a video area
+- [x] T074 [US2] Implement the own error display (`UIElement`) in `src/player/error-display.ts`: Cloudinary messages from `src/core/errors.ts` (missing, processing, unauthorized, rate-limited, live not started), English strings through `registerI18n`, text only (FR-016, FR-030)
 
 ### Shell and layer tests
 
-- [ ] T075 [P] [US1] Add `test/browser/shell/*.test.ts`: before-ready queue (US1-4), factories, element attributes and events, dispose during setup, many players on one page stay independent (FR-026)
-- [ ] T076 [P] [US8] Add `test/browser/shell/lazy.test.ts` and `test/browser/shell/schedule.test.ts` (fake timers)
-- [ ] T077 [P] [US2] Add `test/browser/player/*.test.ts`: engine selection, fallback, engine switch keeps the integrator's `<video>`, event bridge
-- [ ] T078 [US1] Add presets `minimal-v4`, `api`, `poster`, `adaptive-streaming`, `profiles`, `lazy-player`, `schedule`, `multiple-players` in `examples/presets/` (each runs in the three delivery modes)
-- [ ] T079 [US1] Add `test/e2e/*.spec.ts` for quickstart S1–S6, S8 and S14–S16 with the `examplePage` fixture and direct `player.html?preset=…&delivery=…` URLs: every scenario in `cdn` mode, `@smoke` cases also in `npm` and `element` modes; tag S1, S2, S6 as `@smoke`; S1 is the v4 minimal snippet unchanged (FR-002)
-- [ ] T080 [US1] Add `test/unit/node-import.test.ts`: the built package, imported by name in Node, loads without DOM errors (SSR safety, FR-031)
+- [x] T075 [P] [US1] Add `test/browser/shell/*.test.ts`: before-ready queue (US1-4), factories, element attributes and events, dispose during setup, many players on one page stay independent (FR-026)
+- [x] T076 [P] [US8] Add `test/browser/shell/lazy.test.ts` and `test/browser/shell/schedule.test.ts` (fake timers)
+- [x] T077 [P] [US2] Add `test/browser/player/*.test.ts`: engine selection, fallback, engine switch keeps the integrator's `<video>`, event bridge
+- [x] T078 [US1] Add presets `minimal-v4`, `api`, `poster`, `adaptive-streaming`, `profiles`, `lazy-player`, `schedule`, `multiple-players` in `examples/presets/` (each runs in the three delivery modes)
+- [x] T079 [US1] Add `test/e2e/*.spec.ts` for quickstart S1–S6, S8 and S14–S16 with the `examplePage` fixture and direct `player.html?preset=…&delivery=…` URLs: every scenario in `cdn` mode, `@smoke` cases also in `npm` and `element` modes; tag S1, S2, S6 as `@smoke`; S1 is the v4 minimal snippet unchanged (FR-002)
+- [x] T080 [US1] Add `test/unit/node-import.test.ts`: the built package, imported by name in Node, loads without DOM errors (SSR safety, FR-031)
 
 **Checkpoint**: MVP — the v4 README snippet and the element snippet play on v5.
 
