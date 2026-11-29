@@ -1,3 +1,4 @@
+import { hlsJsConfig, type Strategy } from '../core/adaptive.js';
 import { ERROR_CODE, LIVE_NOT_STARTED_ERROR, probeCloudinaryError, probeRequest, startLiveRetry, startNotReadyWatchdog } from '../core/errors.js';
 import type { PlayerErrorData } from '../core/events.js';
 import { MUTED_VOLUME } from '../core/options/defaults.js';
@@ -75,6 +76,8 @@ export function createLayer({ root, media, options, emit }: LayerInit): Layer {
     errorDisplay.show(error);
     emit('error', error);
   };
+  // The hls.js settings of the ABR strategy, which DEFAULTS sets (the type keeps it optional)
+  const hlsJs = options.adaptiveStreaming && hlsJsConfig(options.adaptiveStreaming.strategy as Strategy, measureDisplay(root).hdr);
   // The modules of the features these options turn on: loaded once, set up for each source
   const features = Object.values(FEATURES).flatMap((load) => load(options) ?? []);
   let teardowns: Array<() => void> = [];
@@ -155,7 +158,7 @@ export function createLayer({ root, media, options, emit }: LayerInit): Layer {
     for (const [index, rendition] of next.renditions.entries()) {
       // A new src pauses the media: a fallback resumes what was playing
       const resume = !media.paused;
-      const attaching = attachRendition(media, rendition, next.withCredentials, signal);
+      const attaching = attachRendition(media, rendition, next.withCredentials, signal, hlsJs);
       attached = attaching.catch(ignore);
       const target = await attaching;
       if (!target) return;
