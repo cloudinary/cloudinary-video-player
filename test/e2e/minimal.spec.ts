@@ -1,6 +1,7 @@
 import { createRequire } from 'node:module';
 import { assets } from './assets.ts';
 import { expect, test } from './fixtures/example-page.ts';
+import { expectPlays } from './fixtures/media.ts';
 
 const hlsScript = createRequire(import.meta.url).resolve('hls.js/dist/hls.min.js');
 
@@ -21,13 +22,21 @@ test('minimal-v4: the loader runs and live HLS media plays @smoke', async ({ exa
     hls.attachMedia(video);
     void video.play();
   }, assets.seaTurtle.hls);
-  await expect.poll(() => page.locator('#probe').evaluate((video: HTMLVideoElement) => video.currentTime), { timeout: 20_000 }).toBeGreaterThan(1);
+  await expectPlays(page.locator('#probe'));
 });
 
 for (const delivery of ['cdn', 'npm', 'element'] as const) {
-  test(`minimal-v4 renders with delivery=${delivery} @smoke`, async ({ examplePage, page }) => {
+  test(`minimal-v4 renders and plays with delivery=${delivery} @smoke`, async ({ examplePage, page }) => {
     await examplePage.open('minimal-v4', delivery);
     await expect(page.getByRole('region', { name: 'Minimal v4 snippet' })).toBeVisible();
     await expect(page.getByRole('navigation', { name: 'Delivery' }).locator('[aria-current="page"]')).toHaveAttribute('href', `?preset=minimal-v4&delivery=${delivery}`);
+    // Called before the player files load: the shell queues them (contracts/public-api.md)
+    await page.evaluate(() => {
+      const [player] = window.examples.players as Array<{ mute(): unknown; play(): unknown }>;
+      player.mute();
+      player.play();
+    });
+    await expectPlays(page.locator('video#player-1, #player-1 video'));
+    expect(await examplePage.axe()).toEqual([]);
   });
 }

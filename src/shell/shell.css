@@ -1,4 +1,13 @@
-/* Shell styles. The default skin joins this file in Phase 4. */
-.cld-video-player {
+/* Shell styles and the default skin (contracts/distribution.md: player.min.css = shell + skin). */
+@import '../skins/v4/skin.css';
+
+.cld-video-player:not(video) {
   display: block;
+}
+
+/* An engine element takes the media's place in the skin; the <video> inside it is sized by the skin (S-7). */
+:where(.media-skin) :is(hlsjs-video, dash-video) {
+  display: block;
+  width: 100%;
+  height: 100%;
 }

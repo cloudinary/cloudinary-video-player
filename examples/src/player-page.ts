@@ -1,8 +1,12 @@
 import { findPreset, type PresetPlayer } from '../presets/index.ts';
 import { snippet, type Delivery } from './snippet.ts';
 
+interface ExamplePlayer {
+  source?: (publicId: string) => unknown;
+}
+
 interface PlayerApi {
-  videoPlayer?: (id: string, options: object) => { source?: (publicId: string) => unknown };
+  videoPlayer?: (id: string, options: object) => ExamplePlayer;
 }
 
 declare global {
@@ -117,12 +121,14 @@ const render = async (): Promise<void> => {
     const id = `player-${index + 1}`;
     const section = Object.assign(document.createElement('section'), { className: 'player' });
     section.setAttribute('aria-label', preset.players.length > 1 ? `${preset.title} ${index + 1}` : preset.title);
-    section.append(createMedia(id, player), codePanel(snippet(id, player, delivery)));
+    const media = createMedia(id, player);
+    section.append(media, codePanel(snippet(id, player, delivery)));
     container.append(section);
-    // The factories arrive with the shell (Phase 3); until then the page only loads the player files.
-    const instance = delivery === 'element' ? undefined : api.videoPlayer?.(id, player.options);
+    // The element starts its own player when it connects, with the source in its options.
+    const element = delivery === 'element';
+    const instance = element ? (media as HTMLElement & { player?: ExamplePlayer }).player : api.videoPlayer?.(id, player.options);
     if (!instance) return;
-    if (player.source) instance.source?.(player.source);
+    if (!element && player.source) instance.source?.(player.source);
     player.setup?.(instance);
     players.push(instance);
   });
