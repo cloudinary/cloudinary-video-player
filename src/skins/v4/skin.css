@@ -2611,6 +2611,97 @@
       }
     }
 
+    /* Captions (T093): the own renderer over the video, under the controls. Bottom captions move up with the
+       controls, as native ones do (`--media-caption-track-y`). The v4 look: bold text with a shadow, 5% of the player
+       height, at most 3.5% of its width. Each theme is a class, so a page can add its own (v4). */
+    :where(.media-skin[data-theme="compat"][data-preset="video"]) .cld-captions {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      align-items: center;
+      padding: calc(var(--media-spacing) * 3);
+      color: #fff;
+      text-align: center;
+      pointer-events: none;
+      container-type: size;
+      /* As the native caption container: over the controls backdrop, under the controls */
+      z-index: 20;
+    }
+
+    :where(.media-skin[data-theme="compat"][data-preset="video"]) .cld-captions[data-y="bottom"] {
+      transform: translateY(var(--media-caption-track-y));
+      transition: transform var(--media-caption-track-duration) ease-out var(--media-caption-track-delay);
+    }
+
+    :where(.media-skin[data-theme="compat"][data-preset="video"]) .cld-captions[data-y="top"] {
+      justify-content: flex-start;
+    }
+
+    :where(.media-skin[data-theme="compat"][data-preset="video"]) .cld-captions[data-y="center"] {
+      justify-content: center;
+    }
+
+    :where(.media-skin[data-theme="compat"][data-preset="video"]) .cld-captions[data-x="left"] {
+      align-items: flex-start;
+      text-align: left;
+    }
+
+    :where(.media-skin[data-theme="compat"][data-preset="video"]) .cld-captions[data-x="right"] {
+      align-items: flex-end;
+      text-align: right;
+    }
+
+    :where(.media-skin[data-theme="compat"][data-preset="video"]) .cld-captions-cue {
+      max-width: 100%;
+      font-size: min(5cqh, 3.5cqw);
+      white-space: pre-line;
+    }
+
+    :where(.media-skin[data-theme="compat"][data-preset="video"]) .cld-captions-text {
+      display: inline-block;
+      padding: 0.1em 0.3em;
+      border-radius: 0.2em;
+      font-weight: 700;
+      text-shadow: 0 0 0.2em rgb(0 0 0 / 0.8);
+    }
+
+    :where(.media-skin[data-theme="compat"][data-preset="video"]) .cld-captions-paced b {
+      color: var(--color-accent);
+    }
+
+    :where(.media-skin[data-theme="compat"][data-preset="video"]) .cld-captions-theme-videojs-default .cld-captions-text {
+      border-radius: 0;
+      font-family: sans-serif;
+      font-weight: 400;
+      text-shadow: none;
+      background-color: rgb(0 0 0 / 0.5);
+    }
+
+    :where(.media-skin[data-theme="compat"][data-preset="video"]) .cld-captions-theme-yellow-outlined .cld-captions-text {
+      color: #fef94a;
+      text-shadow: -1px -1px #000, 1px -1px #000, -1px 1px #000, 1px 1px #000;
+    }
+
+    /* v4 3d: #ff76ad 40% lighter, and four shadows 10% to 40% darker */
+    :where(.media-skin[data-theme="compat"][data-preset="video"]) .cld-captions-theme-3d .cld-captions-text {
+      text-shadow: 0.03em 0.03em #ff438e, 0.06em 0.06em #ff1070, 0.09em 0.09em #dc0058, 0.12em 0.12em #a90044;
+    }
+
+    :where(.media-skin[data-theme="compat"][data-preset="video"]) .cld-captions-theme-player-colors .cld-captions-text {
+      color: var(--color-text);
+      background-color: var(--color-accent);
+      text-shadow: 0 0 4px var(--color-base);
+    }
+
+    @media (forced-colors: active) {
+      :where(.media-skin[data-theme="compat"][data-preset="video"]) .cld-captions-text {
+        color: canvastext;
+        background-color: canvas;
+      }
+    }
+
     @container media-root (width < 42rem) {
       :where(.media-skin[data-theme="compat"][data-preset="video"]) .cld-title-bar {
         inset-inline-start: calc(var(--media-spacing) * 2);

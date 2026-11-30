@@ -2,6 +2,7 @@ import { cleanOptions, resolveCloudConfig, type NormalizedOptions, type RawOptio
 import type { CloudConfig, PosterOptions, SourceOptions, Transformation, TransformationStep } from '../options/types.js';
 import { isRawUrl, mediaUrl, queryParamsOf } from '../url/media-url.js';
 import { transformationString } from '../url/transformation.js';
+import { textTrackSpecs } from '../tracks/text-tracks.js';
 import { VIDEO_EXTENSIONS, transformationValue } from './codecs.js';
 import { resolvePoster } from './poster.js';
 import { rawUrlRenditions, renditions } from './renditions.js';
@@ -62,6 +63,8 @@ export function resolveSource(options: SourceOptions, cloud: CloudConfig, displa
     poster: poster && Object.freeze(poster),
     withCredentials: options.withCredentials === true,
     queryParams,
+    textTracks: freezeAll(textTrackSpecs(options.textTracks, id === undefined ? undefined : { ...asset, publicId: id }, queryParams)),
+    textTrackOptions: Object.freeze(structuredClone(options.textTracks?.options ?? {})),
     ...sourceText(options, raw),
   });
 }

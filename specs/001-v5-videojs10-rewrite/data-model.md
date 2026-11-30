@@ -58,6 +58,7 @@ Never contains secrets. Accepted as `cloud_name` or `cloudName`, top level or in
 | `renditions` | `Rendition[]` | Ordered by preference (FR-013 fallback). |
 | `poster` | `Poster` | See §5. |
 | `textTracks` | `TextTrackSpec[]` | See §6. |
+| `textTrackOptions` | `TextTrackOptions` | v4 `textTracks.options`: the caption style, for every caption track (also the ones an HLS manifest adds). See §6. |
 | `chapters` | `ChaptersSpec \| null` | See §7. |
 | `info` | `{ title?, subtitle?, description? }` | Plain text only (FR-030). |
 | `withCredentials` | boolean | Applies to every request for this source (FR-015). |
@@ -105,8 +106,10 @@ The layer picks the first rendition the browser can play (`canPlayType` / `Media
 | `kind` | `'captions' \| 'subtitles'` | |
 | `label`, `language`, `default` | | |
 | `origin` | `'vtt' \| 'srt' \| 'transcript'` | `transcript` = Cloudinary auto-generated (video service). |
-| `url` | string | For `transcript`: the video-service URL, with optional language. |
-| `options` | `{ theme?, fontFace?, fontSize?, gravity?, box?, style?, wordHighlight?, wordHighlightStyle?, maxWords?, timeOffset? }` | v4 `textTracks.options`; style values are applied as CSS properties, never as HTML (FR-030). |
+| `url` | string | For `transcript`: the video-service URL, with optional language. Else the file URL; the type comes from the extension of its path (`.vtt`, `.srt`, `.transcript`), and a file of another type is skipped. |
+| `transcript` | `{ maxWords?, wordHighlight?, timeOffset? }` | Only for `transcript`. The track values win over `textTracks.options`. |
+
+The style (`theme`, `fontFace`, `fontSize`, `gravity`, `box`, `style`, `wordHighlightStyle`) is not per track: it is `Source.textTrackOptions` (§3), because v4 applies it to every caption track, also the ones an HLS manifest adds. Style values are applied as CSS properties, never as HTML (FR-030).
 
 **State (transcript)**: `pending` (HTTP 202, poll with back-off) → `ready` | `failed`. Polling stops on source change or dispose (FR-005).
 

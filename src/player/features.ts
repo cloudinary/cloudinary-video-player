@@ -16,6 +16,8 @@ export const FEATURES: Readonly<Record<string, FeatureLoader>> = {
   // The title bar, when the source has a title or a subtitle, or reads one from the asset metadata
   title: (_, { info, infoFromMetadata }) =>
     info.title || info.subtitle || infoFromMetadata.title || infoFromMetadata.description ? import('../features/title/index.js') : undefined,
+  // The `textTracks` files of the source
+  captions: (_, source) => (source.textTracks.length ? import('../features/captions/index.js') : undefined),
   // v4: no speed button unless the integrator lists the rates
   playbackRates: (options) => (options.playbackRates?.length ? import('../features/playback-rates/index.js') : undefined),
   // On by default (v4); appended, so it stays last in the control bar

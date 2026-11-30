@@ -1,5 +1,6 @@
 import type { QueryParams } from '../video-service.js';
-import type { CloudConfig, Transformation } from '../options/types.js';
+import type { CloudConfig, TextTrackOptions, Transformation } from '../options/types.js';
+import type { TextTrackSpec } from '../tracks/text-tracks.js';
 
 /** The adapter that plays a rendition: the browser itself, hls.js or dash.js. */
 export type Engine = 'native' | 'hls' | 'dash';
@@ -44,6 +45,10 @@ export interface Source {
   readonly withCredentials: boolean;
   /** Query parameters of every media URL of this source (with `_s=vp` when the usage report is on). */
   readonly queryParams: QueryParams;
+  /** Caption and subtitle tracks (`textTracks`), in order. */
+  readonly textTracks: readonly TextTrackSpec[];
+  /** Caption style (`textTracks.options`), for every caption track, also the ones an HLS manifest adds. */
+  readonly textTrackOptions: TextTrackOptions;
   /** The title bar text, as v4 `info()`: plain text (FR-030). */
   readonly info: SourceText;
   /** `title: true` and `description: true` (v4): the title bar reads them from the asset metadata. Never for a raw URL. */
