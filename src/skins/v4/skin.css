@@ -1855,8 +1855,9 @@
       display: block;
     }
 
+    /* As tall as the thumb's 24 px target, so the thumb does not overlap the buttons below */
     :where(.media-skin[data-theme="compat"][data-preset="video"]) .media-time-slider {
-      height: calc(var(--media-spacing) * 5);
+      height: calc(var(--media-spacing) * 6);
       min-width: calc(var(--media-spacing) * 12);
       cursor: pointer;
       flex: 1;
@@ -2067,11 +2068,15 @@
       display: flex;
     }
 
+    /* A 24 px target (WCAG 2.5.8) that draws the 12 px dot in its content box */
     :where(.media-skin[data-theme="compat"][data-preset="video"]) .media-time-slider-thumb {
       left: var(--media-slider-fill, 0%);
-      width: calc(var(--media-spacing) * 3);
-      height: calc(var(--media-spacing) * 3);
+      box-sizing: border-box;
+      width: calc(var(--media-spacing) * 6);
+      height: calc(var(--media-spacing) * 6);
+      padding: calc(var(--media-spacing) * 1.5);
       background-color: currentColor;
+      background-clip: content-box;
       border-radius: 9999px;
       outline-style: none;
       position: absolute;

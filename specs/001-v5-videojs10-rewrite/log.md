@@ -310,3 +310,9 @@ The developer answered the §7 questions the same day.
   - [SUGGESTION] Reword SC-007 and the plan's size numbers to match this decision. SC-007 says "about 140 KB" for v4; the measured v4 is 163.5 KB. Budgets change only with approval.
 - **WebKit on Linux** (decision 2026-11-30): Playwright's Linux WebKit build does not play hls.js or dash.js media (`currentTime` stays 0 in CI). The tests that need that playback skip there (`noStreamingPlayback` in `test/e2e/fixtures/example-page.ts`); the other WebKit tests still run. No test run now verifies hls.js or dash.js playback in WebKit: Safari goes on the device checklist.
 - **Verified locally** (Chrome, Firefox): 46 e2e tests, 160 browser tests, 405 unit tests. WebKit does not start on this machine (§9).
+
+## 12. Phase 4 notes (2026-11-30, story VIDEO-21422)
+
+- Branch `VIDEO-21422-v5-skin`, stacked on `VIDEO-21421-v5-shell`.
+- **Seek thumb target size (T081, a11y part)**: the thumb is now a 24 px target that draws the 12 px dot in its content box (`background-clip: content-box`), and the time slider is 24 px tall, so the thumb does not overlap the buttons below it. A 24 px thumb in the 20 px slider overlapped the play button by 2 px, and axe reported "partially obscured". The e2e fixture has no known violations now. `test/e2e/a11y.spec.ts` runs axe at 0, 1, 50 and 99% of the video (`@smoke`); it fails on the old CSS at 1%.
+- **Default accent (found)**: v5 `DEFAULTS.colors.accent` is `#FF620C`, taken from the v4 `configSchema.json`. v4 runs with `#0D9AFF` (`plugins/colors/colors.js`, `main.scss`), and its light skin has its own base and text colors. The colors task (T082) fixes this.
