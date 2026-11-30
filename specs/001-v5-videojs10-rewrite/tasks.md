@@ -198,7 +198,7 @@ description: "Task list for the Cloudinary Video Player v5 rewrite on Video.js 1
 
 ### Captions, chapters, thumbnails, graph
 
-- [ ] T093 [US4] Implement `src/features/captions/`: load VTT, SRT and transcript tracks (`textTracks`), own renderer from S-3 with `textTracks.options` styles and word highlight, own captions menu, native `showing` in iPhone fullscreen, pending transcripts shown once ready (FR-017)
+- [x] T093 [US4] Implement `src/features/captions/`: load VTT, SRT and transcript tracks (`textTracks`), own renderer from S-3 with `textTracks.options` styles and word highlight, own captions menu, native `showing` in iPhone fullscreen, pending transcripts shown once ready (FR-017)
 - [ ] T094 [P] [US7] Implement `src/features/chapters/`: chapters track for seek-bar segments plus the own chapters menu (`chapters`, `chaptersButton`)
 - [ ] T095 [P] [US7] Implement `src/features/thumbnails/`: metadata track with `label="thumbnails"` and `#xywh` cues from the Cloudinary sprite (`seekThumbnails`)
 - [ ] T096 [P] [US7] Implement `src/features/highlights-graph/` (`aiHighlightsGraph`)
