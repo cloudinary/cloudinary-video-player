@@ -10,9 +10,12 @@ import '@videojs/html/ui/menu-item-indicator';
 import '@videojs/html/ui/quality-radio-group';
 import '@videojs/html/ui/audio-track-radio-group';
 import { registerIcons } from '@videojs/html/icons';
-import { checkIcon, gearIcon, speechIcon, switchesIcon } from '@videojs/html/icons/compat';
+import { speechIcon, switchesIcon } from '@videojs/html/icons/compat';
+import { checkIcon } from '../../icons/check.js';
+import { settingsIcon } from '../../icons/settings.js';
 
-registerIcons('compat', { check: checkIcon, gear: gearIcon, speech: speechIcon, switches: switchesIcon });
+// The v4 gear and check; the Compat icons where v4 had none
+registerIcons('compat', { check: checkIcon, gear: settingsIcon, speech: speechIcon, switches: switchesIcon });
 
 // `type="button"`: never submits a form the integrator put the player in
 const template = (id: string): string => `

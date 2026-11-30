@@ -1,6 +1,7 @@
 // The Video.js 10.7.0 Compat skin template (Apache-2.0), first-load parts only (design B, log.md §8): the
 // error dialog (own display, T074), title, AirPlay, Cast, captions, chapters and the settings menu load
-// with their feature. Without the chapters element, the time slider's track is one segment. `id` makes the tooltip and popover IDs unique per player.
+// with their feature. The seek buttons use the v4 icons, with the 10 drawn in (T084). Without the chapters
+// element, the time slider's track is one segment. `id` makes the tooltip and popover IDs unique per player.
 export const skinTemplate = (id: string): string => `
 <media-container class="media-skin media-container media-video" data-theme="compat" data-preset="video">
 <media-poster class="media-poster">
@@ -44,11 +45,8 @@ export const skinTemplate = (id: string): string => `
 </media-controls-group>
 <media-controls-group class="video-controls-center">
 <media-seek-button seconds="-10" class="media-button video-controls-center-button video-controls-center-seek" id="${id}-t-0-5-trigger">
-<div class="media-seek-button-content">
-<media-icon family="compat" name="seek" class="media-button-icon media-seek-button-backward-icon video-controls-center-seek-icon">
+<media-icon family="compat" name="seek-backward" class="media-button-icon video-controls-center-seek-icon">
 </media-icon>
-<span class="media-seek-button-label media-seek-button-backward-label">10</span>
-</div>
 </media-seek-button>
 <media-tooltip trigger="${id}-t-0-5-trigger" disabled side="top" class="media-popup media-popup-safe-area media-popup-transition media-tooltip-popup">
 <media-tooltip-label>
@@ -71,11 +69,8 @@ export const skinTemplate = (id: string): string => `
 </media-tooltip-shortcut>
 </media-tooltip>
 <media-seek-button seconds="10" class="media-button video-controls-center-button video-controls-center-seek" id="${id}-t-0-7-trigger">
-<div class="media-seek-button-content">
-<media-icon family="compat" name="seek" class="media-button-icon video-controls-center-seek-icon">
+<media-icon family="compat" name="seek-forward" class="media-button-icon video-controls-center-seek-icon">
 </media-icon>
-<span class="media-seek-button-label media-seek-button-forward-label">10</span>
-</div>
 </media-seek-button>
 <media-tooltip trigger="${id}-t-0-7-trigger" disabled side="top" class="media-popup media-popup-safe-area media-popup-transition media-tooltip-popup">
 <media-tooltip-label>

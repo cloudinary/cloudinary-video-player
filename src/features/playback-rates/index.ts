@@ -7,7 +7,7 @@ import '@videojs/html/ui/menu-item-indicator';
 import '@videojs/html/ui/playback-rate-button';
 import '@videojs/html/ui/playback-rate-radio-group';
 import { registerIcons } from '@videojs/html/icons';
-import { checkIcon } from '@videojs/html/icons/compat';
+import { checkIcon } from '../../icons/check.js';
 import type { FeatureContext, Teardown } from '../../player/context.js';
 
 registerIcons('compat', { check: checkIcon });
