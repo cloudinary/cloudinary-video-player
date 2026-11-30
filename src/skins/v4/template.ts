@@ -1,6 +1,6 @@
 // The Video.js 10.7.0 Compat skin template (Apache-2.0), first-load parts only (design B, log.md §8): the
 // error dialog (own display, T074), title, AirPlay, Cast, captions, chapters and the settings menu load
-// with their feature. `id` makes the tooltip and popover IDs unique per player.
+// with their feature. Without the chapters element, the time slider's track is one segment. `id` makes the tooltip and popover IDs unique per player.
 export const skinTemplate = (id: string): string => `
 <media-container class="media-skin media-container media-video" data-theme="compat" data-preset="video">
 <media-poster class="media-poster">
@@ -87,6 +87,12 @@ export const skinTemplate = (id: string): string => `
 <div class="video-controls-bottom video-controls-video-bottom">
 <div class="video-controls-slider-row">
 <media-time-slider class="media-time-slider" thumb-alignment="edge">
+<media-slider-track class="media-time-slider-track">
+<media-slider-buffer class="media-time-slider-buffer">
+</media-slider-buffer>
+<media-slider-fill class="media-time-slider-fill">
+</media-slider-fill>
+</media-slider-track>
 <media-slider-thumb class="media-time-slider-thumb">
 </media-slider-thumb>
 <media-slider-preview class="media-time-slider-preview">
