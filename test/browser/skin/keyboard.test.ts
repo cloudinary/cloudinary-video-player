@@ -88,14 +88,16 @@ describe('keyboard', () => {
     await userEvent.keyboard('{Enter}');
     await expect.poll(() => mounted.media.muted, LIVE).toBe(false);
 
+    // The volume slider is in a popover that opens on focus: reach it with Tab, as a user does
+    const volume = mounted.media.volume;
+    await userEvent.keyboard('{Tab}');
+    await expect.poll(() => document.activeElement?.classList.contains('media-volume-slider-thumb'), LIVE).toBe(true);
+    await userEvent.keyboard('{ArrowDown}');
+    await expect.poll(() => mounted.media.volume, LIVE).toBeLessThan(volume);
+
     const start = mounted.media.currentTime;
     control('.media-time-slider-thumb').focus();
     await userEvent.keyboard('{ArrowRight}');
     await expect.poll(() => mounted.media.currentTime, LIVE).toBeGreaterThan(start);
-
-    const volume = mounted.media.volume;
-    (mounted.root.querySelector('.media-volume-slider-thumb') as HTMLElement).focus();
-    await userEvent.keyboard('{ArrowDown}');
-    await expect.poll(() => mounted.media.volume, LIVE).toBeLessThan(volume);
   });
 });
