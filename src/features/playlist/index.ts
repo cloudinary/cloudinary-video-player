@@ -1,5 +1,5 @@
-// The playlist controls (T099, FR-021): the previous and next buttons around the play button of the control bar and
-// the auto-advance, as v4; and the list by tag. The shell keeps the playlist; the layer loads this chunk on the first
+// The playlist controls (T099, FR-021): the previous and next buttons around the play button of the control bar,
+// the auto-advance and the upcoming-video card (T101), as v4; and the list by tag. The shell keeps the playlist; the layer loads this chunk on the first
 // `playlist()`, `playlistByTag()` or `sourcesByTag()` call. The buttons reuse the skin's button look, also when
 // disabled at the ends of the list.
 import { registerIcons } from '@videojs/html/icons';
@@ -9,6 +9,7 @@ import type { CloudConfig } from '../../core/options/types.js';
 import { nextItemIcon } from '../../icons/next-item.js';
 import { previousItemIcon } from '../../icons/previous-item.js';
 import type { FeatureContext } from '../../player/context.js';
+import { presentUpcoming, type UpcomingContext } from './upcoming.js';
 
 registerIcons('compat', { 'previous-item': previousItemIcon, 'next-item': nextItemIcon });
 
@@ -33,8 +34,9 @@ const fragmentOf = (html: string): DocumentFragment => document.createRange().cr
 // `trigger` finds its button by document ID: unique per player
 let controls = 0;
 
-/** Adds the buttons and the auto-advance of `playlist` until it ends. */
-export function addControls({ media, player }: Pick<FeatureContext, 'media' | 'player'>, playlist: PlaylistLink): void {
+/** Adds the buttons, the auto-advance and the upcoming card of `playlist` until it ends. */
+export function addControls(context: Pick<FeatureContext, 'player'> & UpcomingContext, playlist: PlaylistLink): void {
+  const { media, player } = context;
   const { signal } = playlist;
   if (signal.aborted) return;
   const id = `cld-vp-playlist-${++controls}`;
@@ -85,4 +87,10 @@ export function addControls({ media, player }: Pick<FeatureContext, 'media' | 'p
     },
     { once: true },
   );
+
+  // The card goes with its item: the focus goes to the next button of the control bar, not to the page
+  presentUpcoming(context, playlist, () => {
+    nextButton.focus();
+    playlist.playNext();
+  });
 }

@@ -51,6 +51,8 @@ export interface PlaylistLink extends Playlist {
   readonly signal: AbortSignal;
   /** Calls `listener` after each item change and `setRepeat()`, until the playlist ends. */
   onChange(listener: () => void): void;
+  /** The item that `playNext()` goes to, or `null`. */
+  upcoming(): PlaylistItem | null;
 }
 
 /** One resource of a Cloudinary list by tag, with camelCase keys and dates as `Date` (as v4). */

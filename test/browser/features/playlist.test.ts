@@ -151,6 +151,76 @@ describe('playlist auto-advance', () => {
   });
 });
 
+describe('upcoming-video card', () => {
+  const cardOf = ({ root }: MountedLayer): HTMLElement | null => root.querySelector('.cld-overlay[data-placement="corner"]');
+  const upcomingEvents = ({ emitted }: MountedLayer): string[] => emitted.map(({ type }) => type).filter((type) => type.startsWith('upcoming'));
+  /** A seek to `seconds` before the end of the current item, once the playlist chunk listens. */
+  async function seekToEnd(mounted: MountedLayer, seconds: number): Promise<void> {
+    await expect.poll(() => buttonOf(mounted, 'next'), LIVE).not.toBeNull();
+    await metadata(mounted);
+    await seek(mounted, mounted.media.duration - seconds);
+  }
+
+  it('shows the next item in the corner from `presentUpcoming` seconds before the end until 1.5 s before it (US6-1)', LIVE_TEST, async () => {
+    const mounted = mountLayer({ controls: true });
+    start(mounted, { presentUpcoming: 3 });
+    await seekToEnd(mounted, 4);
+    expect([upcomingEvents(mounted), cardOf(mounted)]).toEqual([[], null]);
+
+    await seekToEnd(mounted, 2.5);
+    expect(upcomingEvents(mounted)).toEqual(['upcomingvideoshow']);
+    await expect.poll(() => cardOf(mounted)?.hidden, LIVE).toBe(false);
+    const card = cardOf(mounted) as HTMLElement;
+    const popup = card.querySelector('.cld-overlay-popup');
+    expect([popup?.getAttribute('aria-label'), card.querySelector('.media-dialog-description')?.textContent, card.querySelector('.cld-overlay-close')])
+      .toEqual(['Next up', DEMO.dog, null]);
+    // The next item's poster (the next test checks it is the same URL)
+    expect(card.querySelector('img')?.src).toMatch(/^https:/);
+
+    // Gone just before the end, while the item is still the current one
+    await seekToEnd(mounted, 1);
+    expect([upcomingEvents(mounted), card.hidden, mounted.layer.state.currentPublicId]).toEqual([['upcomingvideoshow', 'upcomingvideohide'], true, DEMO.seaTurtle]);
+  });
+
+  it('plays the next item from the card, gives the focus to the next button, and shows a new card for that item', LIVE_TEST, async () => {
+    const mounted = mountLayer({ controls: true });
+    start(mounted, { presentUpcoming: 3 }, [...ITEMS, ITEMS[0] as PlaylistItem]);
+    await seekToEnd(mounted, 2.5);
+    await expect.poll(() => cardOf(mounted)?.hidden, LIVE).toBe(false);
+    const image = cardOf(mounted)?.querySelector('img')?.src;
+    const action = cardOf(mounted)?.querySelector('.cld-overlay-actions button') as HTMLButtonElement;
+    expect(action.textContent).toBe('Next video');
+
+    await userEvent.click(action);
+    await expect.poll(() => upcomingEvents(mounted), LIVE).toEqual(['upcomingvideoshow', 'upcomingvideohide']);
+    expect([mounted.layer.state.currentPublicId, document.activeElement, cardOf(mounted), mounted.layer.state.currentPoster])
+      .toEqual([DEMO.dog, buttonOf(mounted, 'next'), null, image]);
+    // The hide comes with the new media, after the item change
+    const types = mounted.emitted.map(({ type }) => type);
+    expect(types.lastIndexOf('upcomingvideohide')).toBeGreaterThan(types.lastIndexOf('playlistitemchanged'));
+
+    // The new item makes its own card: the old one went with its source
+    await seekToEnd(mounted, 2.5);
+    await expect.poll(() => cardOf(mounted)?.hidden, LIVE).toBe(false);
+    expect([upcomingEvents(mounted).length, cardOf(mounted)?.querySelector('.media-dialog-description')?.textContent]).toEqual([3, DEMO.seaTurtle]);
+  });
+
+  it('never shows without `presentUpcoming`, while the video loops, or for the last item', LIVE_TEST, async () => {
+    const mounted = mountLayer({ controls: true });
+    const playlist = start(mounted);
+    await seekToEnd(mounted, 2.5);
+    playlist.setPresentUpcoming(3);
+    mounted.layer.setLoop(true);
+    await seekToEnd(mounted, 2.4);
+    mounted.layer.setLoop(false);
+
+    playlist.playLast();
+    await expect.poll(() => mounted.layer.state.currentPublicId, LIVE).toBe(DEMO.dog);
+    await seekToEnd(mounted, 2.5);
+    expect([upcomingEvents(mounted), cardOf(mounted)]).toEqual([[], null]);
+  });
+});
+
 describe('lists by tag', () => {
   it('gives the videos with a tag of the demo cloud, with their contextual metadata as `info`', LIVE_TEST, async () => {
     const { layer, media } = mountLayer();

@@ -2,6 +2,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { itemsFromList, listUrl } from '../../src/core/playlist/by-tag.ts';
 import type { PlaylistItem, PlaylistItemChange } from '../../src/core/playlist/types.ts';
+import { showsUpcoming } from '../../src/core/playlist/upcoming.ts';
 import { PlaylistController } from '../../src/shell/playlist.ts';
 
 const ITEMS: PlaylistItem[] = [{ publicId: 'a' }, { publicId: 'b' }, { publicId: 'c' }];
@@ -51,9 +52,11 @@ describe('PlaylistController', () => {
   it('goes back to the first item after the last with `repeat`, and has no next item at the end without it', () => {
     const { playlist, calls, changes } = create();
     playlist.ready(ITEMS);
+    expect(playlist.upcoming()).toBe(ITEMS[1]);
     playlist.playLast();
-    expect(changes.at(-1)?.next).toBeNull();
+    expect([changes.at(-1)?.next, playlist.upcoming()]).toEqual([null, null]);
     playlist.setRepeat(true);
+    expect(playlist.upcoming()).toBe(ITEMS[0]);
     playlist.playNext();
     expect([playlist.repeat(), calls.at(-1)]).toEqual([true, ['load', 'a', true]]);
   });
@@ -97,6 +100,19 @@ describe('PlaylistController', () => {
     playlist.ready(ITEMS);
     playlist.setRepeat(false);
     expect([playlist.signal.aborted, playlist.currentIndex(), calls, listener.mock.calls.length]).toEqual([true, 1, [], 3]);
+  });
+});
+
+describe('showsUpcoming', () => {
+  const at = (currentTime: number, duration = 10, ended = false) => ({ currentTime, duration, ended });
+
+  it('holds from `delay` seconds before the end until 1.5 seconds before it (v4)', () => {
+    expect([6.9, 7, 8.4, 8.5].map((time) => showsUpcoming(at(time), 3, false))).toEqual([false, true, true, false]);
+  });
+
+  it('never holds while the video loops, at the end, or without a known duration', () => {
+    expect([showsUpcoming(at(8), 3, true), showsUpcoming(at(10, 10, true), 30, false), showsUpcoming(at(8, NaN), 3, false), showsUpcoming(at(8, Infinity), 3, false)])
+      .toEqual([false, false, false, false]);
   });
 });
 

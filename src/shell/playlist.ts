@@ -48,7 +48,7 @@ export class PlaylistController<Player = unknown> implements PlaylistLink, Playl
   #go(play: boolean): void {
     const current = this.currentSource();
     if (!current) return;
-    this.#host.load(current, play, { playlist: this, current, next: this.#state.upcoming() });
+    this.#host.load(current, play, { playlist: this, current, next: this.upcoming() });
     this.#changed();
   }
 
@@ -63,6 +63,10 @@ export class PlaylistController<Player = unknown> implements PlaylistLink, Playl
 
   onChange(listener: () => void): void {
     if (!this.signal.aborted) this.#listeners.add(listener);
+  }
+
+  upcoming(): PlaylistItem | null {
+    return this.#state.upcoming();
   }
 
   playAtIndex(index: number): void {

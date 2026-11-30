@@ -4,6 +4,8 @@ import type { PlayerErrorData } from '../core/events.js';
 import { MUTED_VOLUME } from '../core/options/defaults.js';
 import type { SourceOptions } from '../core/options/types.js';
 import { buildSource } from '../core/source/build-source.js';
+import type { Overlay, OverlaySpec } from '../core/overlay.js';
+import type { PlaylistItem } from '../core/playlist/types.js';
 import type { Rendition, Source } from '../core/source/types.js';
 import { environment } from '../shell/environment.js';
 import { setAspectRatio } from '../shell/layout.js';
@@ -210,6 +212,16 @@ export function createLayer({ root, media, options, emit }: LayerInit): Layer {
 
   if (options.publicId) load(options.publicId);
 
+  const addOverlay = (spec: OverlaySpec): Promise<Overlay> => {
+    // The source at the call: its overlays go with it
+    const { signal } = loading;
+    const created = import('../features/overlay/index.js').then(({ createOverlay }) => createOverlay({ media, player, signal }, spec));
+    created.catch(reportError);
+    return created;
+  };
+  // The source an item loads as: the upcoming card shows its poster (the same URL, so loaded once) and title
+  const sourceOf = (item: PlaylistItem): Source => buildSource(item, options, measureDisplay(root));
+
   return {
     source: load,
     play: () => void attached.then(() => media.play()).catch(ignore),
@@ -238,15 +250,11 @@ export function createLayer({ root, media, options, emit }: LayerInit): Layer {
     },
     maximize: () => void player.store.requestFullscreen().catch(ignore),
     exitMaximize: () => void player.store.exitFullscreen().catch(ignore),
-    addOverlay: (spec) => {
-      // The source at the call: its overlays go with it
-      const { signal } = loading;
-      const created = import('../features/overlay/index.js').then(({ createOverlay }) => createOverlay({ media, player, signal }, spec));
-      created.catch(reportError);
-      return created;
-    },
+    addOverlay,
     attachPlaylist: (playlist) => {
-      import('../features/playlist/index.js').then(({ addControls }) => addControls({ media, player }, playlist)).catch(reportError);
+      import('../features/playlist/index.js')
+        .then(({ addControls }) => addControls({ media, player, emit, addOverlay, sourceOf }, playlist))
+        .catch(reportError);
     },
     sourcesByTag: (tag, byTag) => import('../features/playlist/index.js').then(({ sourcesByTag }) => sourcesByTag(tag, options.cloud, byTag)),
     state: {
