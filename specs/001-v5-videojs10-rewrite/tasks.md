@@ -180,8 +180,8 @@ description: "Task list for the Cloudinary Video Player v5 rewrite on Video.js 1
 - [x] T085 [US1] Implement `bigPlayButton: 'init'`, the Video.js 10 mobile controls and `playbackRates` (speed button with the `rates` list) in `src/skins/` (the speed button is a feature chunk, `src/features/playback-rates/`; the mobile controls are the Compat ones; log.md §12)
 - [x] T086 [P] [US7] Implement `src/features/title/` (title and description from options or `info`, rendered as text) (`true` reads the metadata; `Source.info`; log.md §12)
 - [x] T087 [P] [US7] Implement `src/features/logo/` (`showLogo`, `logoImageUrl`, `logoOnclickUrl`; URL checked, text only) (log.md §12)
-- [ ] T088 [P] [US7] Implement `src/features/jump/` (±10 s buttons, `showJumpControls`)
-- [ ] T089 [P] [US7] Implement the picture-in-picture toggle (`pictureInPictureToggle`) through the public Video.js 10 control in `src/skins/`
+- [x] T088 [P] [US7] Implement `src/features/jump/` (±10 s buttons, `showJumpControls`) (no chunk: the Compat seek buttons, removed in `create.ts` when off; log.md §12)
+- [x] T089 [P] [US7] Implement the picture-in-picture toggle (`pictureInPictureToggle`) through the public Video.js 10 control in `src/skins/` (removed in `create.ts` when off; log.md §12)
 - [ ] T090 [P] [US7] Implement `src/features/context-menu/` (`hideContextMenu`)
 - [ ] T091 [US4] Accessibility pass on the default skin in `src/skins/` and the base-UI features: keyboard order, visible focus (no text-shadow focus), accessible names, contrast in dark and light (FR-019)
 - [ ] T092 [P] [US4] Add `test/browser/skin/*.test.ts` (keyboard and names per control) and `test/e2e/a11y.spec.ts` (axe on both skins, `@smoke` on the default skin)
