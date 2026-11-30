@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { expect, test } from './fixtures/example-page.ts';
+import { expectPlays } from './fixtures/media.ts';
 import { startingWith } from './fixtures/player.ts';
 
 const { version } = JSON.parse(readFileSync(new URL('../../package.json', import.meta.url), 'utf8')) as { version: string };
@@ -9,6 +10,8 @@ type Player = { on(type: string, handler: (event: { eventData?: { percent?: numb
 
 // S17 (US9-1/2): listeners added right after creation get the load events; each milestone fires once per source.
 test('events: a new player sends playerload, ready and videoload, and each played percent once @smoke', async ({ examplePage, page }) => {
+  // The whole video (15.2 s) plays at 1×: Linux WebKit sent no milestone at 2×
+  test.setTimeout(60_000);
   await examplePage.open('minimal-v4');
   await page.evaluate(() => {
     const media = Object.assign(document.createElement('video'), { id: 'events-player', className: 'cld-video-player', controls: true, defaultMuted: true });
@@ -26,14 +29,11 @@ test('events: a new player sends playerload, ready and videoload, and each playe
   const events = (): Promise<string[]> => page.evaluate(() => (window as unknown as { playerEvents: string[] }).playerEvents);
   await expect.poll(events, { timeout: 20_000 }).toEqual(['playerload', 'ready', 'videoload']);
 
-  // Fast, but not so fast that a `timeupdate` jumps over a milestone
   const video = page.locator('video#events-player');
-  await video.evaluate((media: HTMLVideoElement) => {
-    media.playbackRate = 2;
-  });
   await page.evaluate(() => (window as unknown as { eventsPlayer: Player }).eventsPlayer.play());
+  await expectPlays(video);
   const percents = ['percentsplayed 25', 'percentsplayed 50', 'percentsplayed 75', 'percentsplayed 100'];
-  await expect.poll(events, { timeout: 20_000 }).toEqual(['playerload', 'ready', 'videoload', ...percents]);
+  await expect.poll(events, { timeout: 30_000 }).toEqual(['playerload', 'ready', 'videoload', ...percents]);
 
   // Again over 25 %: no second event for the source
   await video.evaluate(async (media: HTMLVideoElement) => {
