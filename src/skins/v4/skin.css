@@ -974,8 +974,6 @@
       grid-column-start: 2;
       align-self: flex-start;
     }
-      :where(.media-skin[data-theme="compat"][data-preset="video"]) :where(.media-status-indicator)[data-status="captions-off"] .media-status-indicator-captions-off-icon,
-      :where(.media-skin[data-theme="compat"][data-preset="video"]) :where(.media-status-indicator)[data-status="captions-on"] .media-status-indicator-captions-on-icon,
       :where(.media-skin[data-theme="compat"][data-preset="video"]) :where(.media-status-indicator)[data-status="fullscreen"] .media-status-indicator-fullscreen-enter-icon,
       :where(.media-skin[data-theme="compat"][data-preset="video"]) :where(.media-status-indicator)[data-status="exit-fullscreen"] .media-status-indicator-fullscreen-exit-icon {
         display: block;
@@ -1798,7 +1796,7 @@
       }
     }
 
-    :where(.media-skin[data-theme="compat"][data-preset="video"]) .media-settings-button-label {
+    :where(.media-skin[data-theme="compat"][data-preset="video"]) :is(.media-settings-button-label, .media-captions-button-label) {
       clip-path: inset(50%);
       white-space: nowrap;
       border-width: 0;

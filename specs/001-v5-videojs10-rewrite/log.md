@@ -373,3 +373,12 @@ The developer answered the §7 questions the same day.
   - **`fontFace` (open question)**: v4 loaded Google fonts through a loader dependency (a third-party request, and a new dependency). v5 applies `font-family` only.
   - **Found, not fixed**: `src/player/media.ts` sets `crossOrigin = 'use-credentials'` on native renditions with `withCredentials`. v4 removed that in 2ae0259f, because an MP4 fails on hosts that answer `Access-Control-Allow-Origin: *`.
   - `test/unit/tracks/text-tracks.test.ts`, `test/browser/features/captions.test.ts` (VTT markup, SRT, transcript word highlight, a 202 transcript, lazy load with credentials, a failed file, the styles, teardown keeps a chapters track).
+- **Captions (T093), part 2: the own menu (S-3).** The built-in captions button, radio group, `c` hotkey, status indicator and status announcer read `subtitlesShowing`, which treats the `hidden` tracks of the own renderer as off. So:
+  - The skin template drops `<media-hotkey keys="c" action="toggleSubtitles">` and the captions icons of the status indicator. The captions icons move from the skin to the captions chunk.
+  - `src/features/captions/menu.ts`: a button with the Compat captions icons (`data-active` shows the "on" icon) and a `media-menu` with a generic `media-menu-radio-group`: "Off" plus one item per track (the label as text). It goes after the speed button, where v4 had its captions button; the place does not depend on which chunk loads first (the speed button always goes first in the group).
+  - Own `c` key on `media-container`, with the skip rules of the Video.js hotkey coordinator (repeat, default prevented, modifiers, form fields). `createHotkey` is `@internal`, so it is not used. It toggles between off and the last track (the first one before any); Video.js picks a track in the browser language first.
+  - The `c` result ("Captions on", "Captions off") goes to an own `role="status"` element with the skin's visually hidden announcer class, as the skin's announcer does for its keys. The texts are Video.js tokens (`media-text`), so the player locale translates them.
+  - A file that fails to load sets the menu back to off.
+  - Caption chunk 4.0 KB gzip; CSS 11.21 KB.
+- **Found, not fixed**: feature chunks set up in load order (`create.ts`). The logo is appended "to stay last", and the settings menu is appended too; if the logo chunk loads first, the gear goes after the logo. To fix with the next control-bar feature.
+

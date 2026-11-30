@@ -14,13 +14,14 @@ for (const [path, module] of Object.entries(import.meta.glob<Record<string, stri
 const shapes = (root: ParentNode): string[] => [...root.querySelectorAll('path')].map((path) => path.getAttribute('d') ?? '');
 const parse = (svg: string): Document => new DOMParser().parseFromString(svg, 'image/svg+xml');
 
-/** Every control (and the speed menu chunk), started so that all of them show. */
+/** Every control (and the speed and captions menu chunks), started so that all of them show. */
 async function startAll(options = {}): Promise<MountedLayer> {
   const mounted = mountLayer({ controls: true, showJumpControls: true, pictureInPictureToggle: true, playbackRates: [1, 2], ...options });
-  mounted.layer.source(DEMO.seaTurtle, { sourceTypes: ['mp4'] });
+  // No default track, so no caption file loads
+  mounted.layer.source(DEMO.seaTurtle, { sourceTypes: ['mp4'], textTracks: { captions: { url: 'https://captions.example.com/en.vtt' } } });
   await mounted.media.play();
   mounted.media.pause();
-  await expect.poll(() => mounted.root.querySelector('media-icon[name="check"] svg'), LIVE).not.toBeNull();
+  for (const name of ['check', 'captions-on']) await expect.poll(() => mounted.root.querySelector(`media-icon[name="${name}"] svg`), LIVE).not.toBeNull();
   return mounted;
 }
 
@@ -31,7 +32,7 @@ describe('icons', () => {
   it('draws the v4 icons in the skin and the speed menu, at their size', LIVE_TEST, async () => {
     const mounted = await startAll();
     const icons = v4Icons(mounted);
-    // The skin uses every v4 icon but the settings gear, which the quality menu loads with HLS and DASH
+    // The skin and the menus use every v4 icon but the settings gear, which the quality menu loads with HLS and DASH
     expect(new Set(icons.map((icon) => icon.getAttribute('name')))).toEqual(new Set(Object.keys(V4).filter((name) => name !== 'gear')));
     for (const icon of icons) {
       const name = icon.getAttribute('name') as string;

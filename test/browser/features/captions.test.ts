@@ -1,6 +1,7 @@
 // Captions (T093, FR-017) on live `demo` media: the `textTracks` files as removable `<track>` elements, drawn by the
 // own renderer (S-3). The caption files come from a mocked `fetch`; the media is real.
 import { afterEach, describe, expect, it, type MockInstance, vi } from 'vitest';
+import { userEvent } from 'vitest/browser';
 import { DEMO, LIVE, LIVE_TEST, type MountedLayer, mountLayer, unmountLayers } from '../helpers/layer.ts';
 
 afterEach(() => {
@@ -10,6 +11,7 @@ afterEach(() => {
 
 const FILES = 'https://captions.example.com';
 const VTT = 'WEBVTT\n\n00:00:01.000 --> 00:00:02.000\nHello <i>sea</i> turtle\n\n00:00:03.000 --> 00:00:04.000\nSecond cue\n';
+const VTT_ES = 'WEBVTT\n\n00:00:01.000 --> 00:00:02.000\nHola tortuga\n';
 const SRT = '1\n00:00:01,000 --> 00:00:02,000\nHola <i>tortuga</i>\n';
 const TRANSCRIPT = [{
   transcript: 'Sea turtles glide',
@@ -43,6 +45,12 @@ function load(sourceOptions = {}, options = {}): MountedLayer {
 const overlay = ({ root }: MountedLayer): HTMLElement | null => root.querySelector('.cld-captions');
 const shown = (mounted: MountedLayer): string => overlay(mounted)?.textContent ?? '';
 const ownTracks = ({ media }: MountedLayer): HTMLTrackElement[] => [...media.querySelectorAll('track')].filter((track) => track.src.startsWith('blob:'));
+
+const button = ({ root }: MountedLayer): HTMLElement | null => root.querySelector('.media-captions-button');
+const menuItems = ({ root }: MountedLayer): string[] =>
+  [...root.querySelectorAll('.media-captions-button ~ media-menu media-menu-radio-item')].map((item) => item.textContent?.trim() ?? '');
+const captionModes = ({ media }: MountedLayer): string[] => [...media.textTracks].map((track) => `${track.label}:${track.mode}`);
+const status = ({ root }: MountedLayer): string => root.querySelector('span.media-status-announcer')?.textContent?.trim() ?? '';
 
 /** Seeks once the media has metadata. */
 async function seek({ media }: MountedLayer, time: number): Promise<void> {
@@ -110,6 +118,7 @@ describe('captions', () => {
     await expect.poll(() => warning.mock.calls.flat().join(' '), LIVE).toContain('[English] Text track could not be loaded');
     expect(ownTracks(mounted)).toEqual([]);
     expect(shown(mounted)).toBe('');
+    expect(button(mounted)?.hasAttribute('data-active')).toBe(false);
   });
 
   it('applies the `textTracks.options` styles through CSSOM', LIVE_TEST, async () => {
@@ -160,5 +169,59 @@ describe('captions', () => {
     expect(chapters.track.mode).toBe('disabled');
     // The Blob URL is revoked
     await expect(fetch(track?.src as string)).rejects.toThrow();
+  });
+
+  it('adds a captions button after the speed button, with "Off" and the tracks (v4)', LIVE_TEST, async () => {
+    const mounted = load(
+      { textTracks: { captions: { label: 'English', url: `${FILES}/en.vtt` }, subtitles: [{ label: 'Español', url: `${FILES}/es.vtt` }] } },
+      { playbackRates: [1, 2] },
+    );
+    await expect.poll(() => menuItems(mounted), LIVE).toEqual(['Off', 'English', 'Español']);
+    await expect.poll(() => mounted.root.querySelector('.media-menu-rate-popup')?.nextElementSibling, LIVE).toBe(button(mounted));
+    expect(button(mounted)?.textContent?.trim()).toBe('Captions');
+    expect(button(mounted)?.getAttribute('aria-keyshortcuts')).toBe('c');
+    // Nothing is on, so the button shows "off"
+    expect(button(mounted)?.hasAttribute('data-active')).toBe(false);
+    // The skin has no `c` hotkey of its own (it would turn the native rendering on)
+    expect(mounted.root.querySelector('media-hotkey[action="toggleSubtitles"]')).toBeNull();
+  });
+
+  it('switches tracks with the menu, and the `c` key turns them off and back on', LIVE_TEST, async () => {
+    const requests = mockFiles({ '/en.vtt': () => text(VTT), '/es.vtt': () => text(VTT_ES) });
+    const mounted = load({
+      textTracks: { captions: { label: 'English', default: true, url: `${FILES}/en.vtt` }, subtitles: [{ label: 'Español', url: `${FILES}/es.vtt` }] },
+    });
+    await expect.poll(() => captionModes(mounted), LIVE).toEqual(['English:hidden']);
+    // The Compat skin shows the control bar once playback starts
+    await mounted.media.play();
+    mounted.media.pause();
+    await seek(mounted, 1.5);
+    const trigger = button(mounted) as HTMLElement;
+    await expect.poll(() => getComputedStyle(trigger).visibility, LIVE).toBe('visible');
+    expect(trigger.hasAttribute('data-active')).toBe(true);
+
+    trigger.focus();
+    await userEvent.keyboard('{Enter}'); // opens, on the selected track
+    const focused = (): string | null | undefined => document.activeElement?.getAttribute('value');
+    await expect.poll(focused, LIVE).toBe('0');
+    await userEvent.keyboard('{ArrowDown}');
+    await expect.poll(focused, LIVE).toBe('1');
+    await userEvent.keyboard('{Enter}');
+    // Loaded on selection (v4), then drawn by the own renderer
+    await expect.poll(() => captionModes(mounted), LIVE).toEqual(['English:disabled', 'Español:hidden']);
+    await expect.poll(() => shown(mounted), LIVE).toBe('Hola tortuga');
+    expect(requests.mock.calls.map(([input]) => String(input)).filter((url) => url.startsWith(FILES))).toEqual([`${FILES}/en.vtt`, `${FILES}/es.vtt`]);
+
+    trigger.focus();
+    await userEvent.keyboard('c');
+    expect(captionModes(mounted)).toEqual(['English:disabled', 'Español:disabled']);
+    expect(shown(mounted)).toBe('');
+    expect(trigger.hasAttribute('data-active')).toBe(false);
+    await expect.poll(() => status(mounted), LIVE).toBe('Captions off');
+    await userEvent.keyboard('c');
+    expect(captionModes(mounted)).toEqual(['English:disabled', 'Español:hidden']);
+    await expect.poll(() => shown(mounted), LIVE).toBe('Hola tortuga');
+    expect(trigger.hasAttribute('data-active')).toBe(true);
+    await expect.poll(() => status(mounted), LIVE).toBe('Captions on');
   });
 });
