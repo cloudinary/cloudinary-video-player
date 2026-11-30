@@ -1,4 +1,5 @@
 import type { NormalizedOptions } from '../core/options/normalize.js';
+import { thumbnailSpriteUrl } from '../core/source/build-source.js';
 import type { Source } from '../core/source/types.js';
 import type { FeatureModule } from './context.js';
 
@@ -21,6 +22,8 @@ export const FEATURES: Readonly<Record<string, FeatureLoader>> = {
     textTracks.length || renditions.some(({ engine }) => engine === 'hls') ? import('../features/captions/index.js') : undefined,
   // `chapters` of the source (the menu with `chaptersButton`)
   chapters: (_, { chapters }) => (chapters ? import('../features/chapters/index.js') : undefined),
+  // On by default (v4): the Cloudinary sprite of a video asset (none for audio, live and raw URLs)
+  thumbnails: (options, source) => (options.seekThumbnails && thumbnailSpriteUrl(source) ? import('../features/thumbnails/index.js') : undefined),
   // v4: no speed button unless the integrator lists the rates
   playbackRates: (options) => (options.playbackRates?.length ? import('../features/playback-rates/index.js') : undefined),
   // On by default (v4); appended, so it stays last in the control bar
