@@ -56,6 +56,13 @@ export interface Source {
   readonly info: SourceText;
   /** `title: true` and `description: true` (v4): the title bar reads them from the asset metadata. Never for a raw URL. */
   readonly infoFromMetadata: { readonly title: boolean; readonly description: boolean };
+  /** The per-source feature options (data-model §3). */
+  readonly features: SourceFeatures;
+}
+
+export interface SourceFeatures {
+  /** `download`: a download button. */
+  readonly download: boolean;
 }
 
 /** Title, subtitle and description of a source: `''` when not set. */

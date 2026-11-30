@@ -71,6 +71,7 @@ export function resolveSource(options: SourceOptions, cloud: CloudConfig, displa
     textTrackOptions: Object.freeze(structuredClone(options.textTracks?.options ?? {})),
     chapters: chapters && Object.freeze('starts' in chapters ? { starts: freezeAll([...chapters.starts]) } : chapters),
     ...sourceText(options, raw),
+    features: Object.freeze({ download: options.download === true }),
   });
 }
 

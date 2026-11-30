@@ -2168,7 +2168,7 @@
     display: block;
   }
     @container media-root (width < 15rem) {
-      :where(.media-skin[data-theme="compat"][data-preset="video"]) :is(.media-captions-button, .media-chapters-button, .cld-playlist-previous, .cld-playlist-next) {
+      :where(.media-skin[data-theme="compat"][data-preset="video"]) :is(.media-captions-button, .media-chapters-button, .cld-playlist-previous, .cld-playlist-next, .cld-download-button) {
         display: none;
       }
     }

@@ -220,7 +220,7 @@ description: "Task list for the Cloudinary Video Player v5 rewrite on Video.js 1
 
 ### Other features
 
-- [ ] T106 [P] [US7] Implement `src/features/download/` (`download`)
+- [x] T106 [P] [US7] Implement `src/features/download/` (`download`)
 - [ ] T107 [P] [US7] Implement `src/features/source-switcher/` (`videoSources`)
 - [ ] T108 [P] [US7] Implement `src/features/floating/` (`floatingWhenNotVisible`)
 - [ ] T109 [P] [US7] Implement `src/features/autoplay-on-scroll/` (`autoplayMode: 'on-scroll'`)

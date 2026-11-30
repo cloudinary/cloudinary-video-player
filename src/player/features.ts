@@ -1,5 +1,6 @@
 import type { NormalizedOptions } from '../core/options/normalize.js';
 import { highlightsGraphUrl, thumbnailSpriteUrl } from '../core/source/build-source.js';
+import { downloadUrl } from '../core/source/download.js';
 import type { Source } from '../core/source/types.js';
 import type { FeatureModule } from './context.js';
 
@@ -27,6 +28,8 @@ export const FEATURES: Readonly<Record<string, FeatureLoader>> = {
   // Off by default (v4): the video service graph of a video asset (none for audio and raw URLs)
   highlightsGraph: (options, source) =>
     options.aiHighlightsGraph && highlightsGraphUrl(source) ? import('../features/highlights-graph/index.js') : undefined,
+  // Off by default (v4); a Cloudinary asset only (no file for a raw URL or a live stream)
+  download: (_, source) => (source.features.download && downloadUrl(source) ? import('../features/download/index.js') : undefined),
   // v4: no speed button unless the integrator lists the rates
   playbackRates: (options) => (options.playbackRates?.length ? import('../features/playback-rates/index.js') : undefined),
   // On by default (v4); appended, so it stays last in the control bar
