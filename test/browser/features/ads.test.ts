@@ -210,6 +210,34 @@ it('sends the public `ended` after `postrollTimeout` when the post-roll does not
   await expect.poll(() => story(mounted), { timeout: 2000 }).toEqual(['play', 'pause', 'adtimeout', 'ended']);
 });
 
+it('leaves the content at its end after a post-roll that comes after `postrollTimeout`', LIVE_TEST, async () => {
+  const mounted = await withAds({ postrollTimeout: 300 });
+  const { media } = mounted;
+  load([-1]);
+  await media.play();
+  media.currentTime = media.duration - 0.3;
+  await expect.poll(() => story(mounted), LIVE).toContain('ended');
+
+  fire('contentPauseRequested');
+  fire('contentResumeRequested');
+  expect([media.ended, media.paused, story(mounted).slice(-3)]).toEqual([true, true, ['ended', 'adstart', 'adend']]);
+});
+
+it('plays the content on after a break in a replay', LIVE_TEST, async () => {
+  const mounted = await withAds();
+  const { media } = mounted;
+  load([30]);
+  await media.play();
+  media.currentTime = media.duration - 0.3;
+  await expect.poll(() => story(mounted), LIVE).toContain('ended');
+
+  await media.play();
+  fire('contentPauseRequested');
+  fire('contentResumeRequested');
+  await expect.poll(() => media.currentTime, LIVE).toBeGreaterThan(0.5);
+  expect(media.paused).toBe(false);
+});
+
 it('ends the ads with a source change after they started: the next source plays at once (v4: ads once per page)', LIVE_TEST, async () => {
   const mounted = await withAds();
   const { layer, media } = mounted;

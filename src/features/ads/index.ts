@@ -12,7 +12,7 @@ const SDK_URL = 'https://imasdk.googleapis.com/js/sdkloader/ima3.js';
 const STYLE = `:host{position:absolute;inset:0;z-index:35}:host([hidden]){display:none}div{width:100%;height:100%}
 span{position:absolute;top:calc(var(--media-spacing)*2);inset-inline-start:calc(var(--media-spacing)*2);
 padding:var(--media-spacing) calc(var(--media-spacing)*2);border-radius:var(--media-spacing);
-background:var(--media-popover);color:var(--media-popover-foreground);font-size:calc(var(--media-spacing)*3);
+background:var(--media-popover);color:var(--media-popover-foreground);font-size:calc(var(--media-spacing)*2.75);
 pointer-events:none}`;
 
 const ignore = (): void => {};
@@ -93,9 +93,10 @@ export function startAds({ media, player, emit, on, options, signal, gate }: AdC
       gate.setBreak(false);
       emit('adend');
     }
-    if (contentEnded) finishPostroll();
+    if (finishPostroll !== ignore) finishPostroll();
     else if (!gate.released) gate.release();
-    else if (wasBreak) void media.play().catch(ignore);
+    // A post-roll after `postrollTimeout` leaves the content at its end; a break in a replay plays it on
+    else if (wasBreak && !media.ended) void media.play().catch(ignore);
   };
 
   // No more ads: the content plays as without them
