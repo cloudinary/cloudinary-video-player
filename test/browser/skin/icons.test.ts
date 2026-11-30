@@ -40,9 +40,9 @@ describe('icons', () => {
       const { width, height } = (icon.querySelector('svg') as SVGElement).getBoundingClientRect();
       expect(width * height, name).toBeGreaterThan(0);
     }
-    // The jump icons draw the 10: at their design size
+    // The jump icons draw the 10: at their design size. The layout size, because the center group scales in.
     for (const name of ['seek-backward', 'seek-forward']) {
-      expect((mounted.root.querySelector(`media-icon[name="${name}"]`) as HTMLElement).getBoundingClientRect().width, name).toBe(24);
+      expect((mounted.root.querySelector(`media-icon[name="${name}"]`) as HTMLElement).offsetWidth, name).toBe(24);
     }
   });
 
