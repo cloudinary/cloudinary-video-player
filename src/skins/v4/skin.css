@@ -2572,6 +2572,83 @@
       min-width: 0 !important;
     }
 
+    /* The title bar (`title`, `description`, `info`): the Compat title type on the v4 surface (theme.css), so the text
+       keeps 4.5:1 over any video. It fades with the controls and, as in v4, shows before the start. */
+    :where(.media-skin[data-theme="compat"][data-preset="video"]) .cld-title-bar {
+      pointer-events: none;
+      max-width: calc(100% - var(--media-spacing) * 34);
+      padding-block: calc(var(--media-spacing) * 1.5);
+      padding-inline: calc(var(--media-spacing) * 3);
+      inset-inline-start: calc(var(--media-spacing) * 3);
+      top: calc(var(--media-spacing) * 2.5);
+      color: var(--media-foreground);
+      background-color: var(--cld-surface);
+      border-radius: 0.5rem;
+      transition-property: opacity, transform;
+      transition-duration: var(--media-duration-instant);
+      transition-timing-function: cubic-bezier(0, 0, 0.2, 1);
+      position: absolute;
+    }
+
+    :where(.media-skin[data-theme="compat"][data-preset="video"]) :is(.cld-title-bar-title, .cld-title-bar-subtitle) {
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      margin: 0;
+      overflow: hidden;
+    }
+
+    :where(.media-skin[data-theme="compat"][data-preset="video"]) .cld-title-bar-title {
+      font-size: calc(var(--media-spacing) * 4);
+      font-weight: 500;
+    }
+
+    :where(.media-skin[data-theme="compat"][data-preset="video"]) .cld-title-bar-subtitle {
+      font-size: calc(var(--media-spacing) * 3.5);
+    }
+
+    :where(.media-skin[data-theme="compat"][data-preset="video"]) :where(.video-controls-content):not([data-visible]) .cld-title-bar {
+      opacity: 0;
+      transition-duration: var(--media-duration);
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+      :where(.media-skin[data-theme="compat"][data-preset="video"]) :where(.video-controls-content):not([data-visible]) .cld-title-bar {
+        transform: translateY(calc(var(--media-spacing) * -1));
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      :where(.media-skin[data-theme="compat"][data-preset="video"]) .cld-title-bar {
+        transition-property: none;
+      }
+    }
+
+    @media (forced-colors: active) {
+      :where(.media-skin[data-theme="compat"][data-preset="video"]) .cld-title-bar {
+        color: canvastext;
+        background-color: canvas;
+      }
+    }
+
+    @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+      :where(.media-skin[data-theme="compat"][data-preset="video"]) .cld-title-bar {
+        background-color: var(--media-background);
+      }
+    }
+
+    @container media-root (width < 42rem) {
+      :where(.media-skin[data-theme="compat"][data-preset="video"]) .cld-title-bar {
+        inset-inline-start: calc(var(--media-spacing) * 2);
+        top: calc(var(--media-spacing) * 2);
+      }
+    }
+
+    @container media-root (width < 15rem) {
+      :where(.media-skin[data-theme="compat"][data-preset="video"]) .cld-title-bar {
+        display: none;
+      }
+    }
+
     @container media-root (width < 22.5rem) {
       :where(.media-skin[data-theme="compat"][data-preset="video"]) .video-controls-center-play-icon {
         width: calc(var(--media-spacing) * 5) !important;

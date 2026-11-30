@@ -61,3 +61,38 @@ describe('thumbnailSpriteUrl', () => {
     expect(thumbnailSpriteUrl(source)).toBe('https://res.cloudinary.com/demo/video/upload/w_300/fl_sprite/a.vtt?_s=vp');
   });
 });
+
+describe('buildSource: title bar text (v4 `info()`)', () => {
+  it('takes a string title and description over `info`', () => {
+    const source = buildSource({ publicId: 'a', title: 'T', description: 'D', info: { title: 'IT', subtitle: 'IS' } }, player);
+
+    expect(source.info).toEqual({ title: 'T', subtitle: 'D', description: 'D' });
+    expect(source.infoFromMetadata).toEqual({ title: false, description: false });
+  });
+
+  it('falls back to `info.title` and `info.subtitle`, never `info.description` (v4)', () => {
+    const source = buildSource({ publicId: 'a', info: { title: 'IT', subtitle: 'IS', description: 'ID' } }, player);
+
+    expect(source.info).toEqual({ title: 'IT', subtitle: 'IS', description: 'IS' });
+  });
+
+  it('reads `true` from the asset metadata and shows nothing until then', () => {
+    const source = buildSource({ publicId: 'a', title: true, description: true, info: { title: 'IT', subtitle: 'IS' } }, player);
+
+    expect(source.info).toEqual({ title: '', subtitle: '', description: '' });
+    expect(source.infoFromMetadata).toEqual({ title: true, description: true });
+  });
+
+  it('never reads the metadata of a raw URL', () => {
+    const source = buildSource({ publicId: 'https://example.com/a.mp4', title: true, description: true }, player);
+
+    expect(source.infoFromMetadata).toEqual({ title: false, description: false });
+  });
+
+  it('takes the player title when the source has none', () => {
+    const withTitle = normalizeOptions([{ cloudName: 'demo', title: 'P' }]);
+
+    expect(buildSource({ publicId: 'a' }, withTitle).info.title).toBe('P');
+    expect(buildSource({ publicId: 'a', title: 'S' }, withTitle).info.title).toBe('S');
+  });
+});

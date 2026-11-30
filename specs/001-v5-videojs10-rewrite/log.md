@@ -334,3 +334,10 @@ The developer answered the §7 questions the same day.
   - `playbackRates` is a feature chunk (`src/features/playback-rates/`), loaded only when the integrator lists rates, as in v4 (no speed button by default). It adds the speed button and its menu from the Compat audio skin template at the start of the end group, where v4 had its speed button. The rates go in with `setAttribute`, not markup, because option validation only reports. The CSS is in `skin.css`. `test/browser/features/playback-rates.test.ts` sets a rate with the keyboard.
   - Open: a separate speed button (v4, this task) or a settings submenu (the upstream video skins). Kept as v4 for now; a question in the PR.
   - The Video.js 10 mobile controls are the Compat ones: a touch tap toggles the controls (`media-gesture` in the template). No extra work.
+- **Title bar (T086)**: `src/features/title/` loads when the source has a title or a subtitle, or reads one from the metadata.
+  - `Source.info` (data-model §3) is resolved in `buildSource`, as v4 `info()`: a string `title` or `description` wins over `info.title` and `info.subtitle`; v4 never shows `info.description`.
+  - **Contract-adjacent**: `Source.infoFromMetadata` (`{ title, description }`, new) carries `true`, because features get only the options and the source. It is in the `sourcechanged` payload.
+  - `true` fetches `metadataUrl` with the source query and the `X-Cld-Video-Player-Version` header (`src/core/version.ts`, from `package.json`; the build keeps only the version string). No credentials, as v4. A value that is not text keeps what shows. A source change aborts the request.
+  - An own element, not `<media-title>`: v4 has two lines, and `<media-title>` owns its text and shows one line. Inside `media-controls-content`, the bar hides with `controls: false` and the error display, as in v4, and fades with the controls. It shows before the start (v4).
+  - The bar is on the v4 surface (`--cld-surface`), as the top group: `.media-title` has no background, and over a white video its text had less than 3:1. CSS in `skin.css`.
+- **Presets**: `title` (one player per skin) and `speed-and-big-play` (T085).
