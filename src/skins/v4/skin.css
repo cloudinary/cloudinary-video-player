@@ -2689,6 +2689,18 @@
       }
     }
 
+    /* A two-color focus ring (WCAG technique C40): the ring in the text color, with a band in the base color next
+       to it, so one of the two keeps 3:1 over any video. The center buttons and the player ring sit on the video. */
+    :where(.media-skin[data-theme="compat"][data-preset="video"]) .media-button:focus-visible {
+      box-shadow: 0 0 0 2px var(--media-background);
+    }
+
+    :where(.media-skin[data-theme="compat"][data-preset="video"]).media-container:focus-visible::after {
+      box-shadow:
+        inset 0 0 0 1px var(--media-container-ring),
+        inset 0 0 0 3px var(--media-background);
+    }
+
     @container media-root (width < 22.5rem) {
       :where(.media-skin[data-theme="compat"][data-preset="video"]) .video-controls-center-play-icon {
         width: calc(var(--media-spacing) * 5) !important;
