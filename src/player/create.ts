@@ -67,7 +67,8 @@ export function createLayer({ root, media, options, emit }: LayerInit): Layer {
   media.loop = options.loop ?? false;
   media.playsInline = options.playsinline ?? false;
   media.preload = options.preload ?? 'metadata';
-  media.autoplay = options.autoplayMode === 'always' || (options.autoplay === true && options.autoplayMode !== 'never');
+  // v4: a mode wins over `autoplay` (`on-scroll` plays when the player is visible)
+  media.autoplay = options.autoplayMode === undefined ? options.autoplay === true : options.autoplayMode === 'always';
 
   let controls = false;
   const setControls = (visible: boolean): void => {

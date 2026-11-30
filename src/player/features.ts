@@ -36,6 +36,8 @@ export const FEATURES: Readonly<Record<string, FeatureLoader>> = {
   playbackRates: (options) => (options.playbackRates?.length ? import('../features/playback-rates/index.js') : undefined),
   // On by default (v4); appended, so it stays last in the control bar
   logo: (options) => (options.showLogo ? import('../features/logo/index.js') : undefined),
+  // `autoplayMode: 'on-scroll'` (v4)
+  autoplayOnScroll: (options) => (options.autoplayMode === 'on-scroll' ? import('../features/autoplay-on-scroll/index.js') : undefined),
   // On by default (v4); `hideContextMenu` keeps the browser menu
   contextMenu: (options) => (options.hideContextMenu ? undefined : import('../features/context-menu/index.js')),
 };
