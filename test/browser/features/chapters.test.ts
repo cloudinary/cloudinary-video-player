@@ -105,11 +105,12 @@ describe('chapters', () => {
   it('opens the menu and picks a chapter with the keyboard', LIVE_TEST, async () => {
     const mounted = load(DEMO.seaTurtle, { chapters: STARTS }, { chaptersButton: true });
     await expect.poll(() => items(mounted).length, LIVE).toBe(TITLES.length);
-    // The Compat skin shows the control bar once playback starts
+    // The Compat skin shows the control bar once playback starts; paused at 0, it counts as not started
     await mounted.media.play();
+    mounted.media.pause();
+    await seek(mounted, 1);
     const chapters = button(mounted) as HTMLElement;
     await expect.poll(() => getComputedStyle(chapters).visibility, LIVE).toBe('visible');
-    mounted.media.pause();
     await expect.poll(() => chapters.getAttribute('aria-haspopup'), LIVE).toBe('menu');
     chapters.focus();
     await userEvent.keyboard('{Enter}'); // opens, on the current chapter
@@ -131,6 +132,7 @@ describe('chapters', () => {
     await expect.poll(() => current(mounted), LIVE).toBe(long);
     await mounted.media.play();
     mounted.media.pause();
+    await seek(mounted, 1);
     const chapters = button(mounted) as HTMLElement;
     await expect.poll(() => getComputedStyle(chapters).visibility, LIVE).toBe('visible');
 
