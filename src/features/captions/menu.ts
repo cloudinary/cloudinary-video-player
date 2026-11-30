@@ -62,7 +62,9 @@ export function playerText(token: string, english: string): HTMLElement {
 }
 
 export interface CaptionsMenu {
-  /** Shows `index` (a track of `labels`) or `null` (off) as selected. */
+  /** Lists "Off" and one item per label; without labels, the button is hidden. */
+  setItems(labels: readonly string[]): void;
+  /** Shows `index` (a track of the labels) or `null` (off) as selected. */
   set(index: number | null): void;
   remove(): void;
 }
@@ -70,12 +72,12 @@ export interface CaptionsMenu {
 // `commandfor` and `trigger` find their element by document ID: unique per menu
 let menus = 0;
 
-/** Adds the button and the menu of `labels`; picking an item calls `onSelect` with its index, or `null` for "Off". */
-export function createMenu(player: HTMLElement, labels: readonly string[], onSelect: (index: number | null) => void): CaptionsMenu {
+/** Adds the button and the menu; picking an item calls `onSelect` with its index, or `null` for "Off". */
+export function createMenu(player: HTMLElement, onSelect: (index: number | null) => void): CaptionsMenu {
   const fragment = document.createRange().createContextualFragment(template(`cld-vp-captions-${++menus}`));
   const button = fragment.querySelector('button') as HTMLButtonElement;
   const group = fragment.querySelector('media-menu-radio-group') as HTMLElement & { value: string };
-  group.append(item(OFF, playerText('menu.off', 'Off')), ...labels.map((label, index) => item(String(index), label)));
+  button.hidden = true;
   group.addEventListener('value-change', (event) => {
     const { value } = (event as CustomEvent<{ value: string }>).detail;
     onSelect(value === OFF ? null : Number(value));
@@ -89,6 +91,13 @@ export function createMenu(player: HTMLElement, labels: readonly string[], onSel
   else end.prepend(fragment);
 
   return {
+    setItems(labels) {
+      const { value } = group;
+      const items = labels.map((label, index) => item(String(index), label));
+      group.replaceChildren(item(OFF, playerText('menu.off', 'Off')), ...items);
+      group.value = value;
+      button.hidden = labels.length === 0;
+    },
     set(index) {
       group.value = index === null ? OFF : String(index);
       button.toggleAttribute('data-active', index !== null);
