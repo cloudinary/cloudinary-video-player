@@ -187,3 +187,18 @@ export function thumbnailSpriteUrl(source: Source): string | null {
   const transformation = [safe && transformationString(safe), 'fl_sprite'].filter(Boolean).join('/');
   return mediaUrl({ ...source, publicId: `${publicId}.vtt` }, { transformation, query: source.queryParams });
 }
+
+// The trim of the video, which the graph follows
+const TRIM_KEYS = ['start_offset', 'end_offset', 'duration'] as const;
+
+/**
+ * The AI highlights graph data (JSON) of a video source, as v4: the trim of the transformation with
+ * `e_preview` and `fl_getinfo`. `null` for audio or a raw URL.
+ */
+export function highlightsGraphUrl(source: Source): string | null {
+  const { kind, publicId } = source;
+  if (kind !== 'video' || publicId === undefined) return null;
+  const trim = Object.fromEntries(TRIM_KEYS.map((key) => [key, transformationValue(source.transformation, key)]).filter(([, value]) => value !== undefined));
+  const transformation = transformationString({ ...trim, effect: 'preview', flags: ['getinfo'] });
+  return mediaUrl({ ...source, publicId }, { transformation, query: source.queryParams });
+}
