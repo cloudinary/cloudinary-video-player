@@ -17,6 +17,7 @@ import type { FeatureModule } from './context.js';
 import { PLAYER_TAG, type VideojsPlayer } from './element.js';
 import { createErrorDisplay } from './error-display.js';
 import { bridgeEvents } from './event-bridge.js';
+import { featureEvents } from './feature-events.js';
 import { FEATURES } from './features.js';
 import { attachRendition } from './media.js';
 
@@ -43,7 +44,7 @@ const errorData = (event: Event, media: HTMLVideoElement): PlayerErrorData => {
  * Cloudinary sources, the optional features and the public events. The shell calls it once the
  * layer module loads.
  */
-export function createLayer({ root, media, options, emit }: LayerInit): Layer {
+export function createLayer({ root, media, options, emit: send }: LayerInit): Layer {
   const player = document.createElement(PLAYER_TAG) as VideojsPlayer;
   const container = document.createRange().createContextualFragment(skinTemplate(`cld-vp-${++players}`));
   const controlsBar = container.querySelector('media-controls') as HTMLElement;
@@ -77,6 +78,9 @@ export function createLayer({ root, media, options, emit }: LayerInit): Layer {
   };
   setControls(options.controls ?? false);
 
+  // The public events, also to the features that listen to them
+  const events = featureEvents(send);
+  const { emit } = events;
   const bridge = bridgeEvents(media, player, options, emit);
   const report = (error: PlayerErrorData): void => {
     errorDisplay.show(error);
@@ -97,7 +101,7 @@ export function createLayer({ root, media, options, emit }: LayerInit): Layer {
 
   const setUp = async (next: Source, signal: AbortSignal, feature: Promise<FeatureModule>): Promise<void> => {
     try {
-      const teardown = await (await feature).setup({ media, root, player, options, source: next, signal, emit, loadSource: load });
+      const teardown = await (await feature).setup({ media, root, player, options, source: next, signal, emit, on: events.listen(signal), loadSource: load });
       if (!teardown) return;
       if (signal.aborted) teardown();
       else teardowns.push(teardown);
@@ -200,6 +204,7 @@ export function createLayer({ root, media, options, emit }: LayerInit): Layer {
       if (media.videoWidth) setAspectRatio(root, `${media.videoWidth}:${media.videoHeight}`);
     }, { signal });
     bridge.reset();
+    events.reset();
     player.poster = next.poster?.url ?? '';
     emit('posterchange');
     watch(signal);

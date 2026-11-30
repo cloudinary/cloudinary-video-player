@@ -36,6 +36,8 @@ export const FEATURES: Readonly<Record<string, FeatureLoader>> = {
   playbackRates: (options) => (options.playbackRates?.length ? import('../features/playback-rates/index.js') : undefined),
   // On by default (v4); appended, so it stays last in the control bar
   logo: (options) => (options.showLogo ? import('../features/logo/index.js') : undefined),
+  // Google Analytics, opt-in (v4): the page loads `gtag`
+  analytics: (options) => (options.analytics ? import('../features/analytics-ga/index.js') : undefined),
   // `autoplayMode: 'on-scroll'` (v4)
   autoplayOnScroll: (options) => (options.autoplayMode === 'on-scroll' ? import('../features/autoplay-on-scroll/index.js') : undefined),
   // On by default (v4); `hideContextMenu` keeps the browser menu

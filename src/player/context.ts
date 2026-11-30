@@ -1,4 +1,5 @@
 // The narrow surface a feature gets (research.md R-03). Features import only core and this file.
+import type { PlayerEventMap, PlayerEventName } from '../core/events.js';
 import type { NormalizedOptions } from '../core/options/normalize.js';
 import type { SourceOptions } from '../core/options/types.js';
 import type { Source } from '../core/source/types.js';
@@ -19,6 +20,11 @@ export interface FeatureContext {
   /** Aborts on the next source change and on dispose. */
   readonly signal: AbortSignal;
   readonly emit: Emit;
+  /**
+   * Listens to a public event until the next source. `videoload` and `start` of this source come also when they fired
+   * before the feature set up (its chunk can load after them).
+   */
+  readonly on: <K extends PlayerEventName>(type: K, handler: (eventData: PlayerEventMap[K]) => void) => void;
   /** Loads another source, as `player.source()` does; a playlist goes on. */
   readonly loadSource: (publicId: string, options: SourceOptions) => void;
 }
