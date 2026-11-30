@@ -1796,7 +1796,7 @@
       }
     }
 
-    :where(.media-skin[data-theme="compat"][data-preset="video"]) :is(.media-settings-button-label, .media-captions-button-label) {
+    :where(.media-skin[data-theme="compat"][data-preset="video"]) :is(.media-settings-button-label, .media-captions-button-label, .media-chapters-button-label) {
       clip-path: inset(50%);
       white-space: nowrap;
       border-width: 0;
@@ -2146,7 +2146,7 @@
     display: block;
   }
     @container media-root (width < 15rem) {
-      :where(.media-skin[data-theme="compat"][data-preset="video"]) .media-captions-button {
+      :where(.media-skin[data-theme="compat"][data-preset="video"]) :is(.media-captions-button, .media-chapters-button) {
         display: none;
       }
     }
@@ -2946,6 +2946,30 @@
 
     :where(.media-skin[data-theme="compat"][data-preset="video"]) .media-time-separator {
       opacity: 0.7;
+      display: none;
+    }
+
+    /* The current chapter (chapters feature), after the time, as v4: "• title" */
+    :where(.media-skin[data-theme="compat"][data-preset="video"]) .media-chapter-display {
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      min-width: 0;
+      overflow: hidden;
+    }
+
+    :where(.media-skin[data-theme="compat"][data-preset="video"]) .media-chapter-display:before {
+      content: "•";
+      content: "•" / "";
+      margin-inline-end: var(--media-spacing);
+    }
+
+    @container media-root (width < 22.5rem) {
+      :where(.media-skin[data-theme="compat"][data-preset="video"]) .media-chapter-display {
+        display: none;
+      }
+    }
+
+    :where(.media-skin[data-theme="compat"][data-preset="video"]) .media-chapter-display:empty {
       display: none;
     }
 

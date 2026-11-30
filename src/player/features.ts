@@ -19,6 +19,8 @@ export const FEATURES: Readonly<Record<string, FeatureLoader>> = {
   // The `textTracks` files of the source, and the subtitles an HLS manifest can list
   captions: (_, { textTracks, renditions }) =>
     textTracks.length || renditions.some(({ engine }) => engine === 'hls') ? import('../features/captions/index.js') : undefined,
+  // `chapters` of the source (the menu with `chaptersButton`)
+  chapters: (_, { chapters }) => (chapters ? import('../features/chapters/index.js') : undefined),
   // v4: no speed button unless the integrator lists the rates
   playbackRates: (options) => (options.playbackRates?.length ? import('../features/playback-rates/index.js') : undefined),
   // On by default (v4); appended, so it stays last in the control bar

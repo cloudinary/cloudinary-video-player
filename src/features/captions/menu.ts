@@ -1,7 +1,7 @@
 // The own captions button and menu (S-3): the built-in captions controls read `subtitlesShowing`, which treats the
 // `hidden` tracks of the own renderer as off. The button has the Compat captions icons; the menu is the one of the
 // Video.js 10.7.0 Compat skin template (Apache-2.0), with "Off" and one item per track. It goes after the speed
-// button, where v4 had its captions button. The skin CSS styles it.
+// and chapters buttons, where v4 had its captions button. The skin CSS styles it.
 import '@videojs/html/ui/menu';
 import '@videojs/html/ui/menu-content';
 import '@videojs/html/ui/menu-radio-group';
@@ -104,9 +104,9 @@ export function createMenu(player: HTMLElement, onSelect: (index: number | null)
 
   const elements = [...fragment.children];
   const end = player.querySelector('.video-controls-row > .video-controls-group:last-child') as Element;
-  // After the speed button, also when that loads later (it goes first in the group)
-  const speed = end.querySelector(':scope > .media-menu-rate-popup');
-  if (speed) speed.after(fragment);
+  // After the speed and chapters buttons, also when those load later (each goes after the ones before it)
+  const previous = [...end.querySelectorAll(':scope > :is(.media-menu-rate-popup, .media-chapters-popup)')].at(-1);
+  if (previous) previous.after(fragment);
   else end.prepend(fragment);
 
   return {
