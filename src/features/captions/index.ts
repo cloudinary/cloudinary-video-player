@@ -80,8 +80,9 @@ export function setup({ media, player, source, signal }: FeatureContext): Teardo
 
   // Off, or back to the last track (the first one before any)
   container.addEventListener('keydown', (event) => {
-    if (!isToggleKey(event)) return;
-    select(active ? null : (last ?? (choices[0] as Choice)));
+    const next = active ? null : (last ?? choices[0]);
+    if (!isToggleKey(event) || next === undefined) return;
+    select(next);
     status.replaceChildren(active ? playerText('status.captionsOn', 'Captions on') : playerText('status.captionsOff', 'Captions off'));
   }, { signal });
 
