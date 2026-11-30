@@ -28,6 +28,10 @@ interface HlsJs {
 
 const isCaptionTrack = (track: TextTrack): boolean => track.kind === 'captions' || track.kind === 'subtitles';
 
+// The HLS bridge (10.7.0) gives a manifest subtitles track the `<track>` id `default` or `subtitles<index>`, and a
+// CEA-608 one another id: those come with the video, not through `subtitleTrack`
+const isManifestSubtitles = ({ id }: TextTrack): boolean => id === 'default' || id.startsWith('subtitles');
+
 // As the skin's hotkeys: a plain `c`, not held, not typed into a field, not taken by another control
 const isToggleKey = (event: KeyboardEvent): boolean =>
   event.key.toLowerCase() === 'c' &&
@@ -60,7 +64,8 @@ export function setup({ media, player, source, signal }: FeatureContext): Teardo
   container.append(status);
   let active: Choice | null = null;
   let last: Choice | null = null;
-  // The integrator's default or the viewer's pick: a track the media turns on later does not replace it
+  // A track or off was chosen (the integrator's default, the viewer, or a track the media turned on first): a track
+  // the media turns on later does not replace it
   let chosen = false;
   // The iPhone native fullscreen: the browser draws, and its own menu picks
   let native = false;
@@ -85,7 +90,7 @@ export function setup({ media, player, source, signal }: FeatureContext): Teardo
     if (!engine) return;
     const isSelected = ({ name, lang }: HlsJs['subtitleTracks'][number]): boolean =>
       name === selected?.label && (lang ?? '') === selected.language;
-    const index = selected ? engine.subtitleTracks.findIndex(isSelected) : -1;
+    const index = selected && isManifestSubtitles(selected) ? engine.subtitleTracks.findIndex(isSelected) : -1;
     if (engine.subtitleTrack !== index) engine.subtitleTrack = index;
   };
 
@@ -126,7 +131,7 @@ export function setup({ media, player, source, signal }: FeatureContext): Teardo
     render();
   }
 
-  /** The integrator's or the viewer's choice. */
+  /** A choice that a track the media turns on later does not replace. */
   const pick = (choice: Choice | null): void => {
     chosen = true;
     select(choice);
@@ -138,7 +143,11 @@ export function setup({ media, player, source, signal }: FeatureContext): Teardo
     const others = [...media.textTracks].filter((track) => isCaptionTrack(track) && !owned.has(track));
     const known = (track: TextTrack): Choice | undefined => choices.find((choice) => choice.track === track);
     choices = [...own, ...others.map((track) => known(track) ?? { spec: null, track, element: null, loading: false })];
-    menu.setItems(choices.map(({ spec, track }) => spec?.label ?? (track?.label || track?.language || track?.kind || '')));
+    menu.setItems(choices.map(({ spec, track }) => ({
+      label: spec?.label ?? (track?.label || track?.language || ''),
+      kind: spec?.kind ?? (track?.kind as string),
+    })));
+    if (last && !choices.includes(last)) last = null;
     if (active && !choices.includes(active)) select(null);
     else menu.set(active && choices.indexOf(active));
   };
@@ -152,7 +161,7 @@ export function setup({ media, player, source, signal }: FeatureContext): Teardo
     const track = showing();
     if (native || !track) return;
     if (chosen || track === active?.track) apply();
-    else select(choices.find((choice) => choice.track === track) ?? null);
+    else pick(choices.find((choice) => choice.track === track) ?? null);
   };
 
   media.textTracks.addEventListener('addtrack', () => (listTracks(), claim()), { signal });
@@ -170,9 +179,9 @@ export function setup({ media, player, source, signal }: FeatureContext): Teardo
   }, { signal });
 
   listTracks();
-  const preset = own.find((choice) => choice.spec?.default);
-  if (preset) pick(preset);
-  else select(choices.find((choice) => choice.track && choice.track === showing()) ?? null);
+  const first = own.find((choice) => choice.spec?.default) ?? choices.find((choice) => choice.track && choice.track === showing());
+  if (first) pick(first);
+  else select(null);
 
   // Off, or back to the last track (the first one before any)
   container.addEventListener('keydown', (event) => {

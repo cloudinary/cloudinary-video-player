@@ -47,8 +47,11 @@ const shown = (mounted: MountedLayer): string => overlay(mounted)?.textContent ?
 const ownTracks = ({ media }: MountedLayer): HTMLTrackElement[] => [...media.querySelectorAll('track')].filter((track) => track.src.startsWith('blob:'));
 
 const button = ({ root }: MountedLayer): HTMLElement | null => root.querySelector('.media-captions-button');
+/** The items of the captions menu: label, and the badge if shown. */
 const menuItems = ({ root }: MountedLayer): string[] =>
-  [...root.querySelectorAll('.media-captions-button ~ media-menu media-menu-radio-item')].map((item) => item.textContent?.trim() ?? '');
+  [...root.querySelectorAll('.media-captions-button + media-tooltip + media-menu media-menu-radio-item')].map((item) =>
+    [...item.querySelectorAll('[data-part="label"], [data-part="badge"]:not([hidden])')].map((part) => part.textContent?.trim()).join(' '));
+const buttonShown = (mounted: MountedLayer): boolean => getComputedStyle(button(mounted) as Element).display !== 'none';
 const captionModes = ({ media }: MountedLayer): string[] => [...media.textTracks].map((track) => `${track.label}:${track.mode}`);
 const status = ({ root }: MountedLayer): string => root.querySelector('span.media-status-announcer')?.textContent?.trim() ?? '';
 
@@ -252,9 +255,11 @@ describe('captions', () => {
     expect(manifestTrack(mounted)?.mode).toBe('hidden');
     expect(showing(mounted)).toEqual([]);
     expect(subtitleTrack(mounted)).toBe(0);
-    expect(menuItems(mounted).slice(0, 2)).toEqual(['Off', 'English']);
-    expect(button(mounted)?.hidden).toBe(false);
+    expect(buttonShown(mounted)).toBe(true);
     expect(button(mounted)?.hasAttribute('data-active')).toBe(true);
+    // The CEA-608 captions, also "English", come once their data shows up: a badge tells them apart (as Video.js)
+    await expect.poll(() => menuItems(mounted), LIVE).toEqual(['Off', 'English SUB', 'English CC']);
+    expect([manifestTrack(mounted)?.mode, subtitleTrack(mounted), showing(mounted)]).toEqual(['hidden', 0, []]);
 
     // Off stops the hls.js subtitles; on again, their cues flow again
     pressC(mounted);
@@ -262,13 +267,17 @@ describe('captions', () => {
     pressC(mounted);
     expect([manifestTrack(mounted)?.mode, subtitleTrack(mounted)]).toEqual(['hidden', 0]);
     await expect.poll(() => shown(mounted), LIVE).toMatch(SUBTITLE);
+    // The menu writes back the `hidden` its trigger had when it linked it, as when the control bar changes order
+    const menu = button(mounted)?.parentElement?.querySelector(':scope > .media-captions-button + media-tooltip + media-menu') as Element;
+    menu.replaceWith(menu);
+    await expect.poll(() => buttonShown(mounted), LIVE).toBe(true);
   });
 
   it('keeps the integrator\'s default and the viewer\'s off over the manifest default', LIVE_TEST, async () => {
     mockFiles({ '/own.vtt': () => text('WEBVTT\n\n00:00:00.000 --> 00:01:00.000\nOwn cue\n') });
     const mounted = await playHls({ textTracks: { subtitles: { label: 'Own', default: true, url: `${FILES}/own.vtt` } } });
     await expect.poll(() => shown(mounted), LIVE).toBe('Own cue');
-    await expect.poll(() => menuItems(mounted).slice(0, 3), LIVE).toEqual(['Off', 'Own', 'English']);
+    await expect.poll(() => menuItems(mounted).slice(0, 3), LIVE).toEqual(['Off', 'Own', 'English SUB']);
     expect([manifestTrack(mounted)?.mode, subtitleTrack(mounted), showing(mounted)]).toEqual(['disabled', -1, []]);
 
     pressC(mounted);
@@ -299,7 +308,7 @@ describe('captions', () => {
   it('lists only the tracks of the new source after HLS (FR-018)', LIVE_TEST, async () => {
     mockFiles({ '/en.vtt': () => text(VTT) });
     const mounted = await playHls();
-    await expect.poll(() => menuItems(mounted), LIVE).toContain('English');
+    await expect.poll(() => menuItems(mounted), LIVE).toContain('English SUB');
     mounted.layer.source(DEMO.seaTurtle, { sourceTypes: ['mp4'], textTracks: { captions: { label: 'Turtle', url: `${FILES}/en.vtt` } } });
     await expect.poll(() => menuItems(mounted), LIVE).toEqual(['Off', 'Turtle']);
     // The hls.js tracks left with their source; the own file loads on selection
@@ -311,7 +320,7 @@ describe('captions', () => {
     mounted.layer.source(DEMO.seaTurtle, { sourceTypes: ['hls'] });
     await expect.poll(() => button(mounted), LIVE).not.toBeNull();
     await expect.poll(() => mounted.media.readyState, LIVE).toBeGreaterThanOrEqual(HTMLMediaElement.HAVE_METADATA);
-    expect(button(mounted)?.hidden).toBe(true);
+    expect(buttonShown(mounted)).toBe(false);
     pressC(mounted);
     expect([status(mounted), button(mounted)?.hasAttribute('data-active')]).toEqual(['', false]);
   });

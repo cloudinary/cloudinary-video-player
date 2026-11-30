@@ -39,6 +39,8 @@ const itemTemplate = `
 <media-menu-radio-item class="media-menu-radio-item">
 <span data-part="label">
 </span>
+<span data-part="badge" class="media-menu-badge" hidden>
+</span>
 <media-menu-item-indicator force-mount class="media-menu-indicator">
 <media-icon family="compat" name="check" class="media-menu-radio-icon">
 </media-icon>
@@ -46,10 +48,13 @@ const itemTemplate = `
 </media-menu-radio-item>`;
 
 /** A menu item: `value`, and its label as text (a track label is the integrator's text, never markup). */
-function item(value: string, label: Node | string): DocumentFragment {
+function item(value: string, label: Node | string, badge = ''): DocumentFragment {
   const fragment = document.createRange().createContextualFragment(itemTemplate);
   fragment.querySelector('media-menu-radio-item')?.setAttribute('value', value);
   fragment.querySelector('[data-part="label"]')?.replaceChildren(label);
+  const badgePart = fragment.querySelector('[data-part="badge"]') as HTMLElement;
+  badgePart.textContent = badge;
+  badgePart.hidden = !badge;
   return fragment;
 }
 
@@ -61,10 +66,23 @@ export function playerText(token: string, english: string): HTMLElement {
   return text;
 }
 
+/** A track to list: its label (empty for none) and kind. */
+export interface MenuTrack {
+  readonly label: string;
+  readonly kind: string;
+}
+
+/** As the Video.js captions menu: the label, else the kind; a CC or SUB badge tells apart tracks with one label. */
+function trackItem({ label, kind }: MenuTrack, index: number, tracks: readonly MenuTrack[]): DocumentFragment {
+  const text = label || (kind === 'captions' ? playerText('menu.captions', 'Captions') : playerText('menu.subtitles', 'Subtitles'));
+  const shared = tracks.some((other, otherIndex) => otherIndex !== index && other.label === label);
+  return item(String(index), text, shared ? (kind === 'captions' ? 'CC' : 'SUB') : '');
+}
+
 export interface CaptionsMenu {
-  /** Lists "Off" and one item per label; without labels, the button is hidden. */
-  setItems(labels: readonly string[]): void;
-  /** Shows `index` (a track of the labels) or `null` (off) as selected. */
+  /** Lists "Off" and the tracks; without tracks, the button is hidden. */
+  setItems(tracks: readonly MenuTrack[]): void;
+  /** Shows `index` (a track of the list) or `null` (off) as selected. */
   set(index: number | null): void;
   remove(): void;
 }
@@ -77,7 +95,8 @@ export function createMenu(player: HTMLElement, onSelect: (index: number | null)
   const fragment = document.createRange().createContextualFragment(template(`cld-vp-captions-${++menus}`));
   const button = fragment.querySelector('button') as HTMLButtonElement;
   const group = fragment.querySelector('media-menu-radio-group') as HTMLElement & { value: string };
-  button.hidden = true;
+  // `data-hidden` (Compat CSS), not `hidden`: the menu keeps the `hidden` its trigger had when it linked it
+  button.toggleAttribute('data-hidden', true);
   group.addEventListener('value-change', (event) => {
     const { value } = (event as CustomEvent<{ value: string }>).detail;
     onSelect(value === OFF ? null : Number(value));
@@ -91,12 +110,11 @@ export function createMenu(player: HTMLElement, onSelect: (index: number | null)
   else end.prepend(fragment);
 
   return {
-    setItems(labels) {
+    setItems(tracks) {
       const { value } = group;
-      const items = labels.map((label, index) => item(String(index), label));
-      group.replaceChildren(item(OFF, playerText('menu.off', 'Off')), ...items);
+      group.replaceChildren(item(OFF, playerText('menu.off', 'Off')), ...tracks.map(trackItem));
       group.value = value;
-      button.hidden = labels.length === 0;
+      button.toggleAttribute('data-hidden', tracks.length === 0);
     },
     set(index) {
       group.value = index === null ? OFF : String(index);
