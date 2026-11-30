@@ -44,7 +44,10 @@ function load(sourceOptions = {}, options = {}): MountedLayer {
 
 const overlay = ({ root }: MountedLayer): HTMLElement | null => root.querySelector('.cld-captions');
 const shown = (mounted: MountedLayer): string => overlay(mounted)?.textContent ?? '';
-const ownTracks = ({ media }: MountedLayer): HTMLTrackElement[] => [...media.querySelectorAll('track')].filter((track) => track.src.startsWith('blob:'));
+// Caption tracks only: the seek thumbnails add a metadata track to every video source
+const CAPTION_KINDS = new Set(['captions', 'subtitles']);
+const ownTracks = ({ media }: MountedLayer): HTMLTrackElement[] =>
+  [...media.querySelectorAll('track')].filter((track) => CAPTION_KINDS.has(track.kind) && track.src.startsWith('blob:'));
 
 const button = ({ root }: MountedLayer): HTMLElement | null => root.querySelector('.media-captions-button');
 /** The items of the captions menu: label, and the badge if shown. */
@@ -52,7 +55,8 @@ const menuItems = ({ root }: MountedLayer): string[] =>
   [...root.querySelectorAll('.media-captions-button + media-tooltip + media-menu media-menu-radio-item')].map((item) =>
     [...item.querySelectorAll('[data-part="label"], [data-part="badge"]:not([hidden])')].map((part) => part.textContent?.trim()).join(' '));
 const buttonShown = (mounted: MountedLayer): boolean => getComputedStyle(button(mounted) as Element).display !== 'none';
-const captionModes = ({ media }: MountedLayer): string[] => [...media.textTracks].map((track) => `${track.label}:${track.mode}`);
+const captionModes = ({ media }: MountedLayer): string[] =>
+  [...media.textTracks].filter(({ kind }) => CAPTION_KINDS.has(kind)).map((track) => `${track.label}:${track.mode}`);
 const status = ({ root }: MountedLayer): string => root.querySelector('span.media-status-announcer')?.textContent?.trim() ?? '';
 
 /** Seeks once the media has metadata. */
