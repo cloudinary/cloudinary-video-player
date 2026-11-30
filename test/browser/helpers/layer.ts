@@ -1,0 +1,90 @@
+// Layer test helpers: the real Video.js 10 layer on an integrator's `<video>`, with a recording `emit`.
+// The index registers the player element before the skin's elements (S-3), so import it, not create.ts.
+import '../../../src/shell/shell.css';
+import type { PlayerEventName } from '../../../src/core/events.ts';
+import { normalizeOptions } from '../../../src/core/options/normalize.ts';
+import type { PlayerOptions } from '../../../src/core/options/types.ts';
+import { createLayer } from '../../../src/player/index.ts';
+import type { Emit, Layer } from '../../../src/shell/types.ts';
+
+/**
+ * Live `demo` cloud assets (test/e2e/assets.ts lists the end-to-end ones): H.264 HLS and DASH with
+ * `sp_auto`, and an ID that does not exist.
+ */
+export const DEMO = { cloudName: 'demo', seaTurtle: 'sea_turtle', dog: 'dog', missing: 'cld-vp-test-no-such-asset' } as const;
+
+/** Waits for live media: about 30 s per test, 20 s per condition. */
+export const LIVE_TEST = { timeout: 30_000 } as const;
+export const LIVE = { timeout: 20_000, interval: 100 } as const;
+
+export const ENGINE_TAGS = ['hlsjs-video', 'dash-video'] as const;
+
+export interface MountedLayer {
+  readonly layer: Layer;
+  readonly root: HTMLElement;
+  /** The integrator's `<video>`. */
+  readonly media: HTMLVideoElement;
+  /** Every public event the layer emitted, in order. */
+  readonly emitted: Array<{ readonly type: PlayerEventName; readonly eventData: unknown }>;
+  /** How many `type` events the layer emitted. */
+  count(type: PlayerEventName): number;
+  /** The `eventData` of each `type` event. */
+  dataOf(type: PlayerEventName): unknown[];
+  /** The engine element around the `<video>` (`hlsjs-video`, `dash-video`), or `native`. */
+  engine(): string;
+  /** The engine elements that wrapped the `<video>`, in order. */
+  readonly engines: string[];
+}
+
+const mounted: Array<{ layer: Layer; root: HTMLElement; observer: MutationObserver }> = [];
+let ids = 0;
+
+/** The real layer in a 640 px wide root, as the shell creates it (the `<video>` inside the root). */
+export function mountLayer(options: PlayerOptions = {}): MountedLayer {
+  const root = document.createElement('div');
+  root.className = 'cld-video-player';
+  root.style.width = '640px';
+  const media = document.createElement('video');
+  media.id = `integrator-video-${++ids}`;
+  media.dataset.owner = 'integrator';
+  root.append(media);
+  document.body.append(root);
+
+  const emitted: MountedLayer['emitted'] = [];
+  const emit = ((type: PlayerEventName, eventData?: unknown) => emitted.push({ type, eventData })) as Emit;
+  const layer = createLayer({ root, media, options: normalizeOptions([{ cloudName: DEMO.cloudName, muted: true, ...options }]), emit });
+
+  const engines: string[] = [];
+  const observer = new MutationObserver((records) => {
+    for (const record of records) {
+      for (const node of record.addedNodes) {
+        if (node instanceof Element && (ENGINE_TAGS as readonly string[]).includes(node.localName)) engines.push(node.localName);
+      }
+    }
+  });
+  observer.observe(root, { childList: true, subtree: true });
+  mounted.push({ layer, root, observer });
+
+  return {
+    layer,
+    root,
+    media,
+    emitted,
+    count: (type) => emitted.filter((event) => event.type === type).length,
+    dataOf: (type) => emitted.filter((event) => event.type === type).map((event) => event.eventData),
+    engine: () => {
+      const parent = media.parentElement?.localName ?? '';
+      return (ENGINE_TAGS as readonly string[]).includes(parent) ? parent : 'native';
+    },
+    engines,
+  };
+}
+
+/** Disposes every mounted layer and removes its root. */
+export function unmountLayers(): void {
+  for (const { layer, root, observer } of mounted.splice(0)) {
+    observer.disconnect();
+    layer.dispose();
+    root.remove();
+  }
+}

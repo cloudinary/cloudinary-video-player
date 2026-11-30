@@ -1,6 +1,8 @@
 import { createRequire } from 'node:module';
 import { assets } from './assets.ts';
 import { expect, NO_STREAMING_PLAYBACK, noStreamingPlayback, test } from './fixtures/example-page.ts';
+import { expectPlays } from './fixtures/media.ts';
+import { callPlayer, playerVideo, startingWith } from './fixtures/player.ts';
 
 const hlsScript = createRequire(import.meta.url).resolve('hls.js/dist/hls.min.js');
 
@@ -25,13 +27,26 @@ test('minimal-v4: live HLS media plays in this browser @smoke', async ({ example
     hls.attachMedia(video);
     void video.play();
   }, assets.seaTurtle.hls);
-  await expect.poll(() => page.locator('#probe').evaluate((video: HTMLVideoElement) => video.currentTime), { timeout: 20_000 }).toBeGreaterThan(1);
+  await expectPlays(page.locator('#probe'));
 });
 
+// S1 (v4 snippet, classic script) and S2 (custom element): the saved poster, then playback.
 for (const delivery of ['cdn', 'npm', 'element'] as const) {
-  test(`minimal-v4 renders with delivery=${delivery} @smoke`, async ({ examplePage, page }) => {
+  test(`minimal-v4 renders and plays with delivery=${delivery} @smoke`, async ({ examplePage, page }) => {
     await examplePage.open('minimal-v4', delivery);
     await expect(page.getByRole('region', { name: 'Minimal v4 snippet' })).toBeVisible();
     await expect(page.getByRole('navigation', { name: 'Delivery' }).locator('[aria-current="page"]')).toHaveAttribute('href', `?preset=minimal-v4&delivery=${delivery}`);
+    // Called before the player files load: the shell queues them (contracts/public-api.md)
+    await page.evaluate(() => {
+      const [player] = window.examples.players as Array<{ mute(): unknown; play(): unknown }>;
+      player.mute();
+      player.play();
+    });
+    // The poster the player shows: the shell paints it on the <video>, the skin's <media-poster> once the layer is up
+    await expect.poll(() => callPlayer(page, 1, 'currentPoster')).toMatch(startingWith(`${assets.seaTurtle.savedPoster}?`));
+    await expectPlays(playerVideo(page));
+    // Every skin element is defined: a bundler once dropped the skin's side-effect imports
+    await expect(page.locator('.cld-video-player :not(:defined)')).toHaveCount(0);
+    expect(await examplePage.axe()).toEqual([]);
   });
 }

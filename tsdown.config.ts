@@ -10,13 +10,17 @@ const common: UserConfig = {
   minify: true,
   report: false,
   outExtensions: () => ({ js: '.js', dts: '.d.ts' }),
+  // Video.js 10 and the other dependencies go into our chunks: one pinned copy (contracts/distribution.md).
+  // Types stay imports: the published .d.ts files carry only our own types.
+  deps: { alwaysBundle: [/./], dts: { alwaysBundle: () => false, neverBundle: true } },
 };
 
 export default defineConfig([
   {
     ...common,
     name: 'esm',
-    entry: { index: 'src/entries/index.ts' },
+    // `esm/*` are the modules the CDN loader imports by URL (R-09: unhashed); npm reaches them by `import()`.
+    entry: { index: 'src/entries/index.ts', 'esm/player': 'src/player/index.ts', 'esm/poster': 'src/shell/poster-url.ts' },
     format: 'esm',
     outDir: 'dist',
     clean: true,

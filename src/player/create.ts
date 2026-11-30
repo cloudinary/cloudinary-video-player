@@ -1,0 +1,283 @@
+import { hlsJsConfig, type Strategy } from '../core/adaptive.js';
+import { ERROR_CODE, LIVE_NOT_STARTED_ERROR, probeCloudinaryError, probeRequest, startLiveRetry, startNotReadyWatchdog } from '../core/errors.js';
+import type { PlayerErrorData } from '../core/events.js';
+import { MUTED_VOLUME } from '../core/options/defaults.js';
+import type { SourceOptions } from '../core/options/types.js';
+import { buildSource } from '../core/source/build-source.js';
+import type { Rendition, Source } from '../core/source/types.js';
+import { environment } from '../shell/environment.js';
+import { setAspectRatio } from '../shell/layout.js';
+import { measureDisplay } from '../shell/poster-url.js';
+import type { Layer, LayerInit } from '../shell/types.js';
+import { skinTemplate } from '../skins/v4/template.js';
+import type { FeatureModule } from './context.js';
+import { PLAYER_TAG, type VideojsPlayer } from './element.js';
+import { createErrorDisplay } from './error-display.js';
+import { bridgeEvents } from './event-bridge.js';
+import { FEATURES } from './features.js';
+import { attachRendition } from './media.js';
+
+let players = 0;
+
+const ignore = (): void => {};
+
+/** Settles with `null` when the media loads its metadata, or with the error event. Never settles once `signal` aborts. */
+const loaded = (media: HTMLVideoElement, target: HTMLElement, signal: AbortSignal): Promise<Event | null> =>
+  new Promise((resolve) => {
+    const options = { once: true, signal };
+    media.addEventListener('loadedmetadata', () => resolve(null), options);
+    for (const element of new Set([media, target])) element.addEventListener('error', resolve, options);
+  });
+
+// hls.js and dash.js errors carry a MediaError in the event; a native one is on the media.
+const errorData = (event: Event, media: HTMLVideoElement): PlayerErrorData => {
+  const error = (event as Partial<ErrorEvent>).error as MediaError | undefined ?? media.error;
+  return { code: error?.code ?? ERROR_CODE.NO_SUPPORTED_MEDIA, message: error?.message || 'No supported media found' };
+};
+
+/**
+ * The player layer: the Video.js 10 player with the v4 skin around the integrator's `<video>`,
+ * Cloudinary sources, the optional features and the public events. The shell calls it once the
+ * layer module loads.
+ */
+export function createLayer({ root, media, options, emit }: LayerInit): Layer {
+  const player = document.createElement(PLAYER_TAG) as VideojsPlayer;
+  const container = document.createRange().createContextualFragment(skinTemplate(`cld-vp-${++players}`));
+  const controlsBar = container.querySelector('media-controls') as HTMLElement;
+  container.firstElementChild?.prepend(media);
+  player.append(container);
+  root.append(player);
+  // A direct child of <media-container>: its CSS hides the controls while it shows
+  const errorDisplay = createErrorDisplay(player.querySelector('media-container') as HTMLElement);
+  root.classList.add(`cld-video-player-skin-${options.skin}`);
+
+  // Controls that v4 showed only on request
+  if (!options.showJumpControls) for (const button of player.querySelectorAll('media-seek-button')) button.remove();
+  if (!options.pictureInPictureToggle) player.querySelector('media-pip-button')?.remove();
+
+  // The skin draws the controls; the native ones would sit on top
+  media.controls = false;
+  media.muted = options.muted ?? false;
+  if (media.muted) media.volume = MUTED_VOLUME;
+  media.loop = options.loop ?? false;
+  media.playsInline = options.playsinline ?? false;
+  media.preload = options.preload ?? 'metadata';
+  media.autoplay = options.autoplayMode === 'always' || (options.autoplay === true && options.autoplayMode !== 'never');
+
+  let controls = false;
+  const setControls = (visible: boolean): void => {
+    controls = visible;
+    controlsBar.style.display = visible ? '' : 'none';
+  };
+  setControls(options.controls ?? false);
+
+  const bridge = bridgeEvents(media, player, options, emit);
+  const report = (error: PlayerErrorData): void => {
+    errorDisplay.show(error);
+    emit('error', error);
+  };
+  // The hls.js settings of the ABR strategy, which DEFAULTS sets (the type keeps it optional)
+  const hlsJs = options.adaptiveStreaming && hlsJsConfig(options.adaptiveStreaming.strategy as Strategy, measureDisplay(root).hdr);
+  let teardowns: Array<() => void> = [];
+  let publicId = '';
+  let sourceOptions: SourceOptions = {};
+  let source: Source | undefined;
+  let stopWatchdog = ignore;
+  // v4: iOS never buffers ahead before play, so metadata counts as ready there
+  const readyState = environment().ios ? HTMLMediaElement.HAVE_METADATA : HTMLMediaElement.HAVE_ENOUGH_DATA;
+  let loading = new AbortController();
+  // Settles once the current rendition is on the media: the playback actions wait for it, in call order.
+  let attached: Promise<unknown> = Promise.resolve();
+
+  const setUp = async (next: Source, signal: AbortSignal, feature: Promise<FeatureModule>): Promise<void> => {
+    try {
+      const teardown = await (await feature).setup({ media, root, player, options, source: next, signal, emit });
+      if (!teardown) return;
+      if (signal.aborted) teardown();
+      else teardowns.push(teardown);
+    } catch (error) {
+      // A broken feature never stops playback
+      reportError(error);
+    }
+  };
+
+  const tearDown = (): void => {
+    for (const teardown of teardowns) teardown();
+    teardowns = [];
+  };
+
+  // "Video is not ready" after `maxTries` checks, unless the media plays or buffers enough first (v4).
+  const watch = (signal: AbortSignal): void => {
+    const stop = startNotReadyWatchdog({
+      // Set by DEFAULTS; the type keeps every option optional
+      maxTries: options.maxTries as number,
+      videoTimeout: options.videoTimeout as number,
+      isReady: () => media.readyState >= readyState,
+      onNotReady: report,
+      timers: window,
+    });
+    for (const type of ['play', 'canplaythrough']) media.addEventListener(type, stop, { once: true, signal });
+    signal.addEventListener('abort', stop, { once: true });
+    stopWatchdog = stop;
+  };
+
+  // A live stream that has not started: check it until it answers, then load it again (v4).
+  const retryLive = (next: Source, rendition: Rendition, signal: AbortSignal): void => {
+    report(LIVE_NOT_STARTED_ERROR);
+    const stop = startLiveRetry({
+      isAvailable: async (check) =>
+        (await fetch(rendition.url, probeRequest({ signal: check, fetchErrorUsingGet: options.fetchErrorUsingGet, withCredentials: next.withCredentials }))).ok,
+      onAvailable: () => load(publicId, sourceOptions),
+      timers: window,
+    });
+    signal.addEventListener('abort', stop, { once: true });
+  };
+
+  // After every rendition failed: Cloudinary's error header tells why (missing, private, processing, …).
+  const fail = async (next: Source, rendition: Rendition, event: Event, signal: AbortSignal): Promise<void> => {
+    stopWatchdog();
+    if (next.type === 'live') {
+      retryLive(next, rendition, signal);
+      return;
+    }
+    const probed = await probeCloudinaryError(rendition.url, {
+      fetch,
+      signal,
+      fetchErrorUsingGet: options.fetchErrorUsingGet,
+      withCredentials: next.withCredentials,
+      publicId: next.publicId ?? '',
+      cloudName: next.cloud.cloudName ?? '',
+    });
+    if (!signal.aborted) report(probed ?? errorData(event, media));
+  };
+
+  // Renditions in order; the next one plays when one fails (FR-013).
+  const play = async (next: Source, signal: AbortSignal): Promise<void> => {
+    for (const [index, rendition] of next.renditions.entries()) {
+      // A new src pauses the media: a fallback resumes what was playing
+      const resume = !media.paused;
+      const attaching = attachRendition(media, rendition, next.withCredentials, signal, hlsJs);
+      attached = attaching.catch(ignore);
+      const target = await attaching;
+      if (!target) return;
+      if (resume && !signal.aborted) void media.play().catch(ignore);
+      const failure = await loaded(media, target, signal);
+      if (!failure) {
+        // Errors after the media loaded are public as they are
+        const onError = (event: Event): void => {
+          stopWatchdog();
+          report(errorData(event, media));
+        };
+        for (const element of new Set([media, target])) element.addEventListener('error', onError, { signal });
+        return;
+      }
+      if (index === next.renditions.length - 1) await fail(next, rendition, failure, signal);
+    }
+  };
+
+  const load = (id: string, own: SourceOptions = {}): void => {
+    loading.abort();
+    tearDown();
+    loading = new AbortController();
+    const { signal } = loading;
+    const next = buildSource({ ...own, publicId: id }, options, measureDisplay(root));
+    publicId = id;
+    sourceOptions = own;
+    source = next;
+    // Audio only (v4): the waveform poster stays and the controls never hide
+    root.classList.toggle('cld-audio', next.kind === 'audio');
+    errorDisplay.hide();
+    media.addEventListener('playing', () => errorDisplay.hide(), { signal });
+    // The fluid height: `aspectRatio` (or 16:9) until the delivered video tells its own ratio, as v4
+    setAspectRatio(root, own.aspectRatio ?? options.aspectRatio);
+    media.addEventListener('loadedmetadata', () => {
+      if (media.videoWidth) setAspectRatio(root, `${media.videoWidth}:${media.videoHeight}`);
+    }, { signal });
+    bridge.reset();
+    player.poster = next.poster?.url ?? '';
+    emit('posterchange');
+    watch(signal);
+    void play(next, signal);
+    // A feature module loads with the first source that needs it (`import()` loads it once), and sets up per source
+    for (const loadFeature of Object.values(FEATURES)) {
+      const feature = loadFeature(options, next);
+      if (feature) void setUp(next, signal, feature);
+    }
+    emit('sourcechanged', { source: next, sourceOptions: own });
+  };
+
+  if (options.publicId) load(options.publicId);
+
+  return {
+    source: load,
+    play: () => void attached.then(() => media.play()).catch(ignore),
+    pause: () => void attached.then(() => media.pause()),
+    stop: () =>
+      void attached.then(() => {
+        media.pause();
+        media.currentTime = 0;
+      }),
+    setMuted: (muted) => {
+      media.muted = muted;
+    },
+    setVolume: (volume) => {
+      media.volume = Math.min(Math.max(volume, 0), 1);
+    },
+    seek: (time) =>
+      void attached.then(() => {
+        media.currentTime = time;
+      }),
+    setLoop: (loop) => {
+      media.loop = loop;
+    },
+    setControls,
+    setFluid: (fluid) => {
+      root.classList.toggle('cld-fluid', fluid);
+    },
+    maximize: () => void player.store.requestFullscreen().catch(ignore),
+    exitMaximize: () => void player.store.exitFullscreen().catch(ignore),
+    state: {
+      get currentPublicId() {
+        return publicId;
+      },
+      get currentSourceUrl() {
+        return media.currentSrc;
+      },
+      get currentPoster() {
+        return source?.poster?.url ?? '';
+      },
+      get duration() {
+        return media.duration;
+      },
+      get currentTime() {
+        return media.currentTime;
+      },
+      get volume() {
+        return media.volume;
+      },
+      get muted() {
+        return media.muted;
+      },
+      get maximized() {
+        return player.store.isFullscreen;
+      },
+      get loop() {
+        return media.loop;
+      },
+      get controls() {
+        return controls;
+      },
+      get fluid() {
+        return root.classList.contains('cld-fluid');
+      },
+    },
+    videojs: player,
+    dispose: () => {
+      loading.abort();
+      tearDown();
+      bridge.dispose();
+      errorDisplay.dispose();
+      player.remove();
+    },
+  };
+}

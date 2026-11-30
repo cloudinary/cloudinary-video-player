@@ -1,0 +1,281 @@
+import { ERROR_CODE } from '../core/errors.js';
+import type { PlayerEventMap, PlayerEventName } from '../core/events.js';
+import { MUTED_VOLUME } from '../core/options/defaults.js';
+import type { NormalizedOptions } from '../core/options/normalize.js';
+import type { SourceOptions } from '../core/options/types.js';
+import { whenLoadable } from './gate.js';
+import { setAspectRatio } from './layout.js';
+import { removeLazyCover } from './lazy.js';
+import { load } from './load-player.js';
+import { paintPoster } from './poster.js';
+import type { Emit, Layer, LayerState } from './types.js';
+
+/** The tag of the custom element (contracts/element.md). */
+export const ELEMENT_TAG = 'cld-video-player';
+
+/** What a handler gets (v4 `VideoPlayerEvent`). */
+export interface PlayerEvent<K extends PlayerEventName = PlayerEventName> {
+  readonly type: K;
+  readonly Player: VideoPlayer;
+  readonly eventData: PlayerEventMap[K];
+}
+
+export type PlayerEventHandler<K extends PlayerEventName = PlayerEventName> = (event: PlayerEvent<K>) => void;
+
+/** A source as v4 took it: a public ID or URL, or the source options with `publicId` in them. */
+export type SourceInput = string | (SourceOptions & { readonly publicId: string });
+
+/**
+ * The public player (contracts/public-api.md). It lives in the shell: calls made before the layer
+ * loads are queued and replayed at `ready`, listeners are attached at once, and getters answer from
+ * what is already known.
+ */
+export class VideoPlayer {
+  #options: NormalizedOptions;
+  readonly #root: HTMLElement;
+  readonly #media: HTMLVideoElement;
+  /** Event name → handler → `true` for a `one()` handler. */
+  readonly #handlers = new Map<string, Map<PlayerEventHandler, boolean>>();
+  #queue: Array<(layer: Layer) => void> = [];
+  #layer: Layer | undefined;
+  #disposed = false;
+  #publicId: string;
+  readonly #abort = new AbortController();
+
+  /**
+   * Created by the factories and `<cld-video-player>`, not by integrators. `saved` gives the options
+   * with the saved configuration (`player()`); the layer loads after it, once the gate opens (lazy
+   * mode, schedules). Its `signal` aborts on dispose.
+   */
+  constructor(
+    root: HTMLElement,
+    media: HTMLVideoElement,
+    options: NormalizedOptions,
+    saved: (signal: AbortSignal) => Promise<NormalizedOptions> = () => Promise.resolve(options),
+  ) {
+    this.#root = root;
+    this.#media = media;
+    this.#options = options;
+    this.#publicId = options.publicId ?? '';
+    if (this.#publicId) this.#paintPoster(this.#publicId, undefined);
+    void this.#start(saved);
+  }
+
+  async #start(saved: (signal: AbortSignal) => Promise<NormalizedOptions>): Promise<void> {
+    const signal = this.#abort.signal;
+    try {
+      const applied = await saved(signal);
+      if (this.#disposed) return;
+      this.#options = applied;
+      this.#publicId ||= applied.publicId ?? '';
+      // The layout first: a lazy or scheduled player keeps its final size while it waits (v4)
+      this.#root.classList.toggle('cld-fluid', applied.fluid ?? false);
+      setAspectRatio(this.#root, applied.aspectRatio);
+      // A click on the lazy play button asks to play too: queued, it runs at `ready`
+      if (await whenLoadable(this.#root, applied, signal)) this.play();
+      const module = await load('player');
+      if (this.#disposed) return;
+      const layer = module.createLayer({ root: this.#root, media: this.#media, options: applied, emit: this.#emit });
+      this.#layer = layer;
+      removeLazyCover(this.#root);
+      this.#emit('playerload');
+      for (const call of this.#queue) call(layer);
+      this.#queue = [];
+      this.#emit('ready');
+    } catch (error) {
+      if (this.#disposed) return;
+      removeLazyCover(this.#root);
+      console.error(error);
+      this.#emit('error', { code: ERROR_CODE.CUSTOM, message: 'The player files did not load' });
+    }
+  }
+
+  // Before the layer only: the layer shows the poster of every later source
+  #paintPoster(publicId: string, own: SourceOptions | undefined): void {
+    paintPoster(this.#root, this.#media, publicId, own, this.#options, () => !this.#layer && !this.#disposed && this.#publicId === publicId);
+  }
+
+  readonly #emit: Emit = (type, ...args) => {
+    const [eventData] = args;
+    const handlers = this.#handlers.get(type);
+    for (const [handler, once] of new Map(handlers)) {
+      if (once) handlers?.delete(handler);
+      try {
+        handler({ type, Player: this, eventData } as PlayerEvent);
+      } catch (error) {
+        reportError(error);
+      }
+    }
+    // <cld-video-player> re-dispatches every public event as a DOM event (contracts/element.md)
+    if (this.#root.localName === ELEMENT_TAG) this.#root.dispatchEvent(new CustomEvent(type, { detail: eventData }));
+  };
+
+  // Runs `call` now when the layer is ready, else at `ready`, in call order.
+  #run(call: (layer: Layer) => void): this {
+    if (this.#layer) call(this.#layer);
+    else if (!this.#disposed) this.#queue.push(call);
+    return this;
+  }
+
+  #get<K extends keyof LayerState>(key: K, known: LayerState[K]): LayerState[K] {
+    return this.#layer ? this.#layer.state[key] : known;
+  }
+
+  /** The options in effect: frozen, read-only. */
+  get options(): NormalizedOptions {
+    return this.#options;
+  }
+
+  /** The Video.js 10 player element (FR-035): an escape hatch, `undefined` before `ready`. */
+  get videojs(): HTMLElement | undefined {
+    return this.#layer?.videojs;
+  }
+
+  on<K extends PlayerEventName>(type: K, handler: PlayerEventHandler<K>): this {
+    return this.#listen(type, handler, false);
+  }
+
+  one<K extends PlayerEventName>(type: K, handler: PlayerEventHandler<K>): this {
+    return this.#listen(type, handler, true);
+  }
+
+  #listen<K extends PlayerEventName>(type: K, handler: PlayerEventHandler<K>, once: boolean): this {
+    if (!this.#handlers.has(type)) this.#handlers.set(type, new Map());
+    this.#handlers.get(type)?.set(handler as PlayerEventHandler, once);
+    return this;
+  }
+
+  /** Removes `handler`, or every handler of `type` when `handler` is not given. */
+  off<K extends PlayerEventName>(type: K, handler?: PlayerEventHandler<K>): this {
+    if (handler) this.#handlers.get(type)?.delete(handler as PlayerEventHandler);
+    else this.#handlers.delete(type);
+    return this;
+  }
+
+  trigger<K extends PlayerEventName>(type: K, eventData?: PlayerEventMap[K]): this {
+    (this.#emit as (type: K, eventData?: PlayerEventMap[K]) => void)(type, eventData);
+    return this;
+  }
+
+  /** Loads a source. The last call wins; an earlier load stops. */
+  source(source: SourceInput, options?: SourceOptions): this {
+    const [publicId, own] = typeof source === 'string' ? [source, options] : [source.publicId, { ...source, ...options }];
+    this.#publicId = publicId;
+    if (!this.#layer) this.#paintPoster(publicId, own);
+    return this.#run((layer) => layer.source(publicId, own));
+  }
+
+  play(): this {
+    return this.#run((layer) => layer.play());
+  }
+
+  pause(): this {
+    return this.#run((layer) => layer.pause());
+  }
+
+  /** Pauses and goes back to the start. */
+  stop(): this {
+    return this.#run((layer) => layer.stop());
+  }
+
+  mute(): this {
+    return this.#run((layer) => layer.setMuted(true));
+  }
+
+  unmute(): this {
+    return this.#run((layer) => layer.setMuted(false));
+  }
+
+  setVolume(volume: number): this {
+    return this.#run((layer) => layer.setVolume(volume));
+  }
+
+  seek(time: number): this {
+    return this.#run((layer) => layer.seek(time));
+  }
+
+  setLoop(loop: boolean): this {
+    return this.#run((layer) => layer.setLoop(loop));
+  }
+
+  setControls(controls: boolean): this {
+    return this.#run((layer) => layer.setControls(controls));
+  }
+
+  setFluid(fluid: boolean): this {
+    return this.#run((layer) => layer.setFluid(fluid));
+  }
+
+  /** Fullscreen. */
+  maximize(): this {
+    return this.#run((layer) => layer.maximize());
+  }
+
+  exitMaximize(): this {
+    return this.#run((layer) => layer.exitMaximize());
+  }
+
+  /** The root element: `<cld-video-player>`, or the wrapper around the `<video>`. */
+  el(): HTMLElement {
+    return this.#root;
+  }
+
+  currentPublicId(): string {
+    return this.#get('currentPublicId', this.#publicId);
+  }
+
+  currentSourceUrl(): string {
+    return this.#get('currentSourceUrl', '');
+  }
+
+  currentPoster(): string {
+    // The poster the shell painted (empty until the poster module answers)
+    return this.#get('currentPoster', this.#media.poster);
+  }
+
+  duration(): number {
+    return this.#get('duration', Number.NaN);
+  }
+
+  getCurrentTime(): number {
+    return this.#get('currentTime', 0);
+  }
+
+  getVolume(): number {
+    return this.#get('volume', this.#options.muted ? MUTED_VOLUME : 1);
+  }
+
+  isMuted(): boolean {
+    return this.#get('muted', this.#options.muted ?? false);
+  }
+
+  isMaximized(): boolean {
+    return this.#get('maximized', false);
+  }
+
+  isLooping(): boolean {
+    return this.#get('loop', this.#options.loop ?? false);
+  }
+
+  hasControls(): boolean {
+    return this.#get('controls', this.#options.controls ?? false);
+  }
+
+  isFluid(): boolean {
+    return this.#get('fluid', this.#options.fluid ?? false);
+  }
+
+  /** Stops setup or playback, drops queued calls and listeners. Calling it again does nothing. */
+  dispose(): void {
+    if (this.#disposed) return;
+    this.#disposed = true;
+    this.#abort.abort();
+    this.#queue = [];
+    this.#layer?.dispose();
+    this.#layer = undefined;
+    // The wrapper around a <video> goes with it, as in v4; a <cld-video-player> belongs to the page.
+    if (this.#root.localName !== ELEMENT_TAG) this.#root.remove();
+    this.#emit('dispose');
+    this.#handlers.clear();
+  }
+}

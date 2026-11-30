@@ -1,10 +1,16 @@
 import type { PlayerOptions } from 'cloudinary-video-player';
 
-/** One player of a preset: the options a customer passes, and an optional call after creation. */
+/** A player method and its arguments, for example `['source', 'dog', { transformation: { effect: 'sepia' } }]`. */
+export type PlayerCall = readonly [method: string, ...args: unknown[]];
+
+/** One player of a preset: the options a customer passes, the first source, and calls made right after creation. */
 export interface PresetPlayer {
   options: PlayerOptions;
   source?: string;
-  setup?: (player: unknown) => void;
+  /** `player`: `await player()`, which applies the saved profile or per-asset configuration first. Default: `videoPlayer()`. */
+  factory?: 'player';
+  /** Called on the player in the same task as its creation; the code panel shows them. */
+  calls?: PlayerCall[];
 }
 
 /** A preset is data: `player.html?preset=<id>` renders it (test-plan.md §4). */

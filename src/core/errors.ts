@@ -80,19 +80,21 @@ export interface ErrorProbeOptions extends Omit<CloudinaryErrorInput, 'errorHead
   readonly withCredentials?: boolean;
 }
 
+/** The request that probes a media URL: the error probe, and the live check of the layer. */
+export function probeRequest({ signal, fetchErrorUsingGet, withCredentials }: Pick<ErrorProbeOptions, 'signal' | 'fetchErrorUsingGet' | 'withCredentials'>): RequestInit {
+  // v4 sent cookies only with `withCredentials`: `include` with `Access-Control-Allow-Origin: *` fails CORS.
+  const credentials: RequestCredentials = withCredentials ? 'include' : 'omit';
+  return fetchErrorUsingGet ? { method: 'GET', credentials, headers: { Range: 'bytes=0-0' }, signal } : { method: 'HEAD', credentials, signal };
+}
+
 /**
  * Requests the media URL again to read Cloudinary's error header after a media error.
  * Never throws: `null` when the URL answers successfully or the request fails.
  */
 export async function probeCloudinaryError(url: string, options: ErrorProbeOptions): Promise<CloudinaryError | null> {
-  const { fetch, signal, fetchErrorUsingGet, withCredentials, publicId, cloudName } = options;
-  // v4 sent cookies only with `withCredentials`: `include` with `Access-Control-Allow-Origin: *` fails CORS.
-  const credentials: RequestCredentials = withCredentials ? 'include' : 'omit';
-  const init: RequestInit = fetchErrorUsingGet
-    ? { method: 'GET', credentials, headers: { Range: 'bytes=0-0' }, signal }
-    : { method: 'HEAD', credentials, signal };
+  const { fetch, publicId, cloudName } = options;
   try {
-    const response = await fetch(url, init);
+    const response = await fetch(url, probeRequest(options));
     const succeeded = response.status >= 200 && response.status < 399;
     return succeeded
       ? null
@@ -139,7 +141,7 @@ export function startNotReadyWatchdog(options: NotReadyWatchdogOptions): () => v
 }
 
 export interface LiveRetryOptions {
-  /** Resolves `true` when the live stream has started (the layer probes with a media element). Stop aborts `signal`. */
+  /** Resolves `true` when the live stream has started (the layer requests the stream URL). Stop aborts `signal`. */
   readonly isAvailable: (signal: AbortSignal) => Promise<boolean>;
   /** Called once when the stream has started: load the source again. */
   readonly onAvailable: () => void;
