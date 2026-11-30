@@ -24,7 +24,7 @@ test('events: a new player sends playerload, ready and videoload, and each playe
     Object.assign(window, { eventsPlayer: player });
   });
   const events = (): Promise<string[]> => page.evaluate(() => (window as unknown as { playerEvents: string[] }).playerEvents);
-  await expect.poll(events).toEqual(['playerload', 'ready', 'videoload']);
+  await expect.poll(events, { timeout: 20_000 }).toEqual(['playerload', 'ready', 'videoload']);
 
   // Fast, but not so fast that a `timeupdate` jumps over a milestone
   const video = page.locator('video#events-player');

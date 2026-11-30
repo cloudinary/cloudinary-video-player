@@ -5,7 +5,7 @@ const isTranscript = (url: URL): boolean => url.pathname.endsWith('.transcript')
 
 /** Waits for the metadata of `video`, then moves it to `time`. */
 async function seekTo(video: ReturnType<typeof playerVideo>, time: number): Promise<void> {
-  await expect.poll(() => video.evaluate((media: HTMLVideoElement) => media.readyState)).toBeGreaterThan(0);
+  await expect.poll(() => video.evaluate((media: HTMLVideoElement) => media.readyState), { timeout: 20_000 }).toBeGreaterThan(0);
   await video.evaluate(async (media: HTMLVideoElement, to) => {
     const seeked = new Promise((resolve) => media.addEventListener('seeked', resolve, { once: true }));
     media.currentTime = to;

@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures/example-page.ts';
 import { expectPlays } from './fixtures/media.ts';
-import { callPlayer, playerVideo } from './fixtures/player.ts';
+import { callPlayer, playerVideo, waitForReady } from './fixtures/player.ts';
 
 const SDK = 'https://imasdk.googleapis.com/js/sdkloader/ima3.js';
 const AD_EVENTS = ['adstart', 'ads-ad-started', 'adend', 'adserror', 'adtimeout'];
@@ -36,12 +36,15 @@ test('ads: a pre-roll from the sample VMAP tag plays, then the content', async (
   test.setTimeout(120_000);
   await context.route(`${HTTPS_ORIGIN}/**`, async (route) => {
     const { pathname, search } = new URL(route.request().url());
-    await route.fulfill({ response: await route.fetch({ url: `http://localhost:4173${pathname}${search}` }) });
+    // Firefox keeps the `examples.test` host header, which the preview server refuses
+    const headers = { ...route.request().headers(), host: 'localhost:4173' };
+    await route.fulfill({ response: await route.fetch({ url: `http://localhost:4173${pathname}${search}`, headers }) });
   });
   await page.goto(`${HTTPS_ORIGIN}/player.html?preset=ads`);
   await page.waitForFunction(() => window.examples !== undefined);
   await page.evaluate(() => window.examples.ready);
   const adEvents = await recordAdEvents(page);
+  await waitForReady(page);
 
   // A click: the gesture IMA needs to play the ad
   const video = playerVideo(page);
@@ -49,9 +52,12 @@ test('ads: a pre-roll from the sample VMAP tag plays, then the content', async (
   if (!box) throw new Error('the player has no box');
   await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
 
-  const any = (types: string[]) => async (): Promise<boolean> => (await adEvents()).some((type) => types.includes(type));
-  await expect.poll(any(['adstart', 'adserror', 'adtimeout']), { timeout: 30_000 }).toBe(true);
-  await expect.poll(any(['adend', 'adserror', 'adtimeout']), { timeout: 60_000 }).toBe(true);
+  // On a timeout, the message shows the events seen
+  const until = async (types: string[], timeout: number): Promise<void> => {
+    await expect.poll(adEvents, { timeout }).toEqual(expect.arrayContaining([expect.stringMatching(new RegExp(`^(${types.join('|')})$`))]));
+  };
+  await until(['adstart', 'adserror', 'adtimeout'], 30_000);
+  await until(['adend', 'adserror', 'adtimeout'], 60_000);
   const events = await adEvents();
   test.skip(events.includes('adserror') || events.includes('adtimeout'), `no ad from Google's sample tag: ${events.join(', ')}`);
   // Later breaks (the mid-roll at 15 s) may follow
