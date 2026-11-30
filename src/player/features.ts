@@ -13,4 +13,6 @@ export const FEATURES: Readonly<Record<string, FeatureLoader>> = {
   // On by default (DEFAULTS); only HLS and DASH have renditions and audio tracks to choose from
   adaptiveStreaming: (options, source) =>
     options.adaptiveStreaming && source.renditions.some((rendition) => rendition.engine !== 'native') ? import('../features/adaptive/index.js') : undefined,
+  // v4: no speed button unless the integrator lists the rates
+  playbackRates: (options) => (options.playbackRates?.length ? import('../features/playback-rates/index.js') : undefined),
 };

@@ -2544,6 +2544,34 @@
       height: calc(var(--media-spacing) * 7) !important;
     }
 
+    /* `bigPlayButton: 'init'` (v4): only until the source starts */
+    :where(.cld-big-play-init) :where(.media-skin[data-theme="compat"][data-preset="video"]) .video-controls-center-play[data-started] {
+      display: none;
+    }
+
+    /* The speed button (`playbackRates`), from the Compat audio skin: the rate label fits the button */
+    :where(.media-skin[data-theme="compat"][data-preset="video"]) .media-playback-rate-button {
+      font-variant-numeric: tabular-nums;
+    }
+
+    @supports not (text-fit: shrink) {
+      :where(.media-skin[data-theme="compat"][data-preset="video"]) .media-playback-rate-button {
+        font-size: min(1em, calc(4em / (var(--media-playback-rate-length, 3) + 1)));
+      }
+    }
+
+    :where(.media-skin[data-theme="compat"][data-preset="video"]) .media-playback-rate-button-label {
+      text-align: center;
+      white-space: nowrap;
+      text-fit: shrink;
+      width: 80%;
+      min-width: 0;
+    }
+
+    :where(.media-skin[data-theme="compat"][data-preset="video"]) .media-menu-rate-popup {
+      min-width: 0 !important;
+    }
+
     @container media-root (width < 22.5rem) {
       :where(.media-skin[data-theme="compat"][data-preset="video"]) .video-controls-center-play-icon {
         width: calc(var(--media-spacing) * 5) !important;

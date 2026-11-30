@@ -50,9 +50,12 @@ export function createLayer({ root, media, options, emit }: LayerInit): Layer {
   // A direct child of <media-container>: its CSS hides the controls while it shows
   const errorDisplay = createErrorDisplay(player.querySelector('media-container') as HTMLElement);
 
-  // Controls that v4 showed only on request
+  // Controls that v4 showed only on request, and the big play button that v4 could turn off
   if (!options.showJumpControls) for (const button of player.querySelectorAll('media-seek-button')) button.remove();
   if (!options.pictureInPictureToggle) player.querySelector('media-pip-button')?.remove();
+  if (!options.bigPlayButton) player.querySelector('.video-controls-center-play')?.remove();
+  // `init` (v4): the big play button shows until each source starts (skin.css)
+  root.classList.toggle('cld-big-play-init', options.bigPlayButton === 'init');
 
   // The skin draws the controls; the native ones would sit on top
   media.controls = false;

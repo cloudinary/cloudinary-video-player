@@ -329,3 +329,8 @@ The developer answered the §7 questions the same day.
   - The menus keep base 85%, not the v4 60%: at 60%, a hovered menu item has about 3.7:1 over a white video.
   - In the opaque modes, the volume indicator uses the tokens, not `#000`/`#fff`, so it shows in the light skin.
 - **Presets**: `light-skin` and `colors` (one player per skin, with custom colors). `a11y.spec.ts` runs axe on both skins (`@smoke` on the default).
+- **`bigPlayButton` and `playbackRates` (T085)**:
+  - `bigPlayButton: false` removes the center play button; `true` keeps the Compat behavior (it shows while paused). `'init'` (v4) shows it only until each source starts: `create.ts` sets `cld-big-play-init` on the root, and `skin.css` hides the button once the play button has `data-started`. `test/browser/skin/big-play-button.test.ts`.
+  - `playbackRates` is a feature chunk (`src/features/playback-rates/`), loaded only when the integrator lists rates, as in v4 (no speed button by default). It adds the speed button and its menu from the Compat audio skin template at the start of the end group, where v4 had its speed button. The rates go in with `setAttribute`, not markup, because option validation only reports. The CSS is in `skin.css`. `test/browser/features/playback-rates.test.ts` sets a rate with the keyboard.
+  - Open: a separate speed button (v4, this task) or a settings submenu (the upstream video skins). Kept as v4 for now; a question in the PR.
+  - The Video.js 10 mobile controls are the Compat ones: a touch tap toggles the controls (`media-gesture` in the template). No extra work.
