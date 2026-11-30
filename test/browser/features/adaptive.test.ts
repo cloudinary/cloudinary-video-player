@@ -148,6 +148,22 @@ describe('adaptive streaming', () => {
     expect(settingsButtons(mounted)).toHaveLength(0);
   });
 
+  // The chunk loads with the first source that needs it, which can be a later one
+  it('sets up for an HLS source after an MP4 one, and removes the menu for the next MP4 source', LIVE_TEST, async () => {
+    const { mounted } = play(DEMO.seaTurtle, 'mp4');
+    await loaded(mounted);
+    expect(settingsButtons(mounted)).toHaveLength(0);
+
+    mounted.layer.source(DEMO.dog, { sourceTypes: ['hls'] });
+    await expect.poll(() => qualityItems(mounted), LIVE).toBeGreaterThan(1);
+    expect(settingsButtons(mounted)).toHaveLength(1);
+
+    mounted.layer.source(DEMO.seaTurtle, { sourceTypes: ['mp4'] });
+    await expect.poll(() => mounted.engine(), LIVE).toBe('native');
+    await loaded(mounted);
+    expect(settingsButtons(mounted)).toHaveLength(0);
+  });
+
   it('emits qualitychanged with the size of each rendition that plays', LIVE_TEST, async () => {
     const { mounted } = play(DEMO.seaTurtle, 'hls');
     await loaded(mounted);
