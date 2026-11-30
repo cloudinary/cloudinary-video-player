@@ -232,7 +232,7 @@ description: "Task list for the Cloudinary Video Player v5 rewrite on Video.js 1
 - [x] T112 [P] [US7] Add `test/browser/features/<name>.test.ts` for each feature: setup, source change without leftover state (US7-1), teardown leaves nothing (US7-2)
 - [x] T113 [US4] Add presets `captions`, `ads`, `playlist`, `overlay` and one per remaining kept feature in `examples/presets/` (SC-003, FR-033)
 - [x] T114 [P] Add `test/unit/presets.test.ts`: every kept feature in the 5.0 feature list has a preset; preset ids are unique (SC-003)
-- [ ] T115 [US4] Add `test/e2e/*.spec.ts` for quickstart S9–S13, S17 and S18; tag one case each as `@smoke`
+- [x] T115 [US4] Add `test/e2e/*.spec.ts` for quickstart S9–S13, S17 and S18; tag one case each as `@smoke`
 
 **Checkpoint**: feature-complete 5.0.
 

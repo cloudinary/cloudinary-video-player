@@ -30,6 +30,27 @@ for (const { name, preset, tag } of SKINS) {
   });
 }
 
+// SC-009 on the feature presets: axe once each feature's control or part is in the player. Not `error-message`: the
+// browser logs the 404 of its missing asset as console errors, which fail the fixture.
+const FEATURES = [
+  { preset: 'captions', part: '.media-captions-button' },
+  { preset: 'chapters', part: '.media-chapters-button' },
+  { preset: 'playlist', part: '.cld-playlist-next' },
+  { preset: 'source-switcher', part: '.cld-source-switcher-button' },
+  { preset: 'download', part: '.cld-download-button' },
+  { preset: 'logo', part: '.cld-logo' },
+  { preset: 'ads', part: '.cld-ads' },
+];
+
+for (const { preset, part } of FEATURES) {
+  test(`a11y: the ${preset} preset has no axe violations`, async ({ examplePage, page }) => {
+    await examplePage.open(preset);
+    await expect(page.locator(part).first()).toBeAttached({ timeout: 15_000 });
+    await page.locator('.media-container').first().hover();
+    expect(await examplePage.axe()).toEqual([]);
+  });
+}
+
 // The skin's high-contrast tokens win over the v4 colors: an opaque bar, and a fill in the text color.
 test('a11y: with prefers-contrast: more, the light skin has an opaque bar and a black fill', async ({ examplePage, page }) => {
   await page.emulateMedia({ contrast: 'more' });
