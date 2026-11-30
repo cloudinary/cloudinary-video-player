@@ -2669,6 +2669,26 @@
       object-fit: contain;
     }
 
+    /* The context menu (`hideContextMenu: false`): the skin's menu, at the pointer, over the controls */
+    :where(.media-skin[data-theme="compat"][data-preset="video"]) .cld-context-menu {
+      z-index: 40;
+      position: absolute;
+    }
+
+    :where(.media-skin[data-theme="compat"][data-preset="video"]) .cld-context-menu > .media-menu-item {
+      width: 100%;
+    }
+
+    :where(.media-skin[data-theme="compat"][data-preset="video"]) .cld-context-menu > [aria-disabled] {
+      cursor: default;
+    }
+
+    @media (hover: hover) {
+      :where(.media-skin[data-theme="compat"][data-preset="video"]) .cld-context-menu > .media-menu-item:not([aria-disabled]):hover {
+        background-color: var(--media-button-highlight);
+      }
+    }
+
     @container media-root (width < 22.5rem) {
       :where(.media-skin[data-theme="compat"][data-preset="video"]) .video-controls-center-play-icon {
         width: calc(var(--media-spacing) * 5) !important;

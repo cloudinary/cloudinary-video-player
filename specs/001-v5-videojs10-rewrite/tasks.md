@@ -182,7 +182,7 @@ description: "Task list for the Cloudinary Video Player v5 rewrite on Video.js 1
 - [x] T087 [P] [US7] Implement `src/features/logo/` (`showLogo`, `logoImageUrl`, `logoOnclickUrl`; URL checked, text only) (log.md §12)
 - [x] T088 [P] [US7] Implement `src/features/jump/` (±10 s buttons, `showJumpControls`) (no chunk: the Compat seek buttons, removed in `create.ts` when off; log.md §12)
 - [x] T089 [P] [US7] Implement the picture-in-picture toggle (`pictureInPictureToggle`) through the public Video.js 10 control in `src/skins/` (removed in `create.ts` when off; log.md §12)
-- [ ] T090 [P] [US7] Implement `src/features/context-menu/` (`hideContextMenu`)
+- [x] T090 [P] [US7] Implement `src/features/context-menu/` (`hideContextMenu`) (log.md §12)
 - [ ] T091 [US4] Accessibility pass on the default skin in `src/skins/` and the base-UI features: keyboard order, visible focus (no text-shadow focus), accessible names, contrast in dark and light (FR-019)
 - [ ] T092 [P] [US4] Add `test/browser/skin/*.test.ts` (keyboard and names per control) and `test/e2e/a11y.spec.ts` (axe on both skins, `@smoke` on the default skin)
 
