@@ -1978,6 +1978,14 @@
       display: none;
     }
 
+    /* The track without the chapters element (it loads with the chapters feature): one segment */
+    :where(.media-skin[data-theme="compat"][data-preset="video"]) .media-time-slider > .media-time-slider-track {
+      --media-slider-chapter-start: 0%;
+      --media-slider-chapter-end: 100%;
+      --media-chapter-inset-start: 0;
+      --media-chapter-inset-end: 0;
+    }
+
     :where(.media-skin[data-theme="compat"][data-preset="video"]) .media-time-slider-chapters {
       align-items: center;
       width: 100%;
