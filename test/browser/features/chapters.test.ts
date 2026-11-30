@@ -122,6 +122,39 @@ describe('chapters', () => {
     await expect.poll(() => document.activeElement, LIVE).toBe(chapters);
   });
 
+  it('cuts a long title in the control bar, and keeps the menu inside a narrow player', LIVE_TEST, async () => {
+    const long = 'A very long chapter title that goes on and on, much longer than the control bar of a small player';
+    const mounted = load(DEMO.seaTurtle, { chapters: { 0: long, 5: 'Short' } }, { chaptersButton: true });
+    const { root } = mounted;
+    // Over 22.5rem, so the current chapter shows
+    root.style.width = '400px';
+    await expect.poll(() => current(mounted), LIVE).toBe(long);
+    await mounted.media.play();
+    mounted.media.pause();
+    const chapters = button(mounted) as HTMLElement;
+    await expect.poll(() => getComputedStyle(chapters).visibility, LIVE).toBe('visible');
+
+    const row = root.querySelector('.video-controls-row') as HTMLElement;
+    const display = root.querySelector('.media-chapter-display') as HTMLElement;
+    expect(row.scrollWidth).toBeLessThanOrEqual(row.clientWidth);
+    expect(display.scrollWidth).toBeGreaterThan(display.clientWidth);
+    expect(display.getBoundingClientRect().right).toBeLessThanOrEqual(chapters.getBoundingClientRect().left);
+
+    chapters.click();
+    const popup = root.querySelector('.media-chapters-popup') as HTMLElement;
+    await expect.poll(() => popup.matches(':popover-open'), LIVE).toBe(true);
+    const box = root.getBoundingClientRect();
+    const menu = popup.getBoundingClientRect();
+    expect(menu.left).toBeGreaterThanOrEqual(box.left);
+    expect(menu.right).toBeLessThanOrEqual(box.right);
+  });
+
+  it('loads without the control bar, which can show later', LIVE_TEST, async () => {
+    const mounted = load(DEMO.seaTurtle, { chapters: STARTS }, { controls: false, chaptersButton: true });
+    await expect.poll(() => chapterTitles(mounted), LIVE).toEqual(TITLES);
+    expect(items(mounted)).toHaveLength(TITLES.length);
+  });
+
   it('places the button after the speed button and before the captions button, in any load order', LIVE_TEST, async () => {
     const mounted = load(DEMO.seaTurtle, { chapters: STARTS, textTracks: { captions: { label: 'English', url: `${FILES}/en.vtt` } } }, {
       chaptersButton: true,
