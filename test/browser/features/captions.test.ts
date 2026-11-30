@@ -224,4 +224,95 @@ describe('captions', () => {
     expect(trigger.hasAttribute('data-active')).toBe(true);
     await expect.poll(() => status(mounted), LIVE).toBe('Captions on');
   });
+
+  // Manifest subtitles (hls.js): Apple's public test stream, one WebVTT subtitles group (English, DEFAULT=YES) with a cue
+  // each second, and CEA-608 captions. No `demo` asset lists subtitles in its manifest.
+  const HLS = 'https://devstreaming-cdn.apple.com/videos/streaming/examples/img_bipbop_adv_example_fmp4/master.m3u8';
+  const SUBTITLE = /^Subtitles: B[io]p!$/;
+  const isCaption = (track: TextTrack): boolean => track.kind === 'captions' || track.kind === 'subtitles';
+  const manifestTrack = ({ media }: MountedLayer): TextTrack | undefined => [...media.textTracks].find((track) => track.kind === 'subtitles' && !track.label.startsWith('Own'));
+  const showing = ({ media }: MountedLayer): TextTrack[] => [...media.textTracks].filter((track) => isCaption(track) && track.mode === 'showing');
+  const subtitleTrack = ({ media }: MountedLayer): number | undefined => (media.parentElement as HTMLElement & { engine?: { subtitleTrack: number } }).engine?.subtitleTrack;
+  const pressC = ({ root }: MountedLayer): void => {
+    root.querySelector('media-container')?.dispatchEvent(new KeyboardEvent('keydown', { key: 'c', bubbles: true }));
+  };
+
+  /** A layer with the controls, playing the HLS stream from 1 s. */
+  async function playHls(sourceOptions = {}): Promise<MountedLayer> {
+    const mounted = mountLayer({ controls: true });
+    mounted.layer.source(HLS, sourceOptions);
+    await seek(mounted, 1);
+    await mounted.media.play();
+    return mounted;
+  }
+
+  it('shows the manifest default subtitles of an HLS source in the own renderer', LIVE_TEST, async () => {
+    const mounted = await playHls();
+    await expect.poll(() => shown(mounted), LIVE).toMatch(SUBTITLE);
+    expect(manifestTrack(mounted)?.mode).toBe('hidden');
+    expect(showing(mounted)).toEqual([]);
+    expect(subtitleTrack(mounted)).toBe(0);
+    expect(menuItems(mounted).slice(0, 2)).toEqual(['Off', 'English']);
+    expect(button(mounted)?.hidden).toBe(false);
+    expect(button(mounted)?.hasAttribute('data-active')).toBe(true);
+
+    // Off stops the hls.js subtitles; on again, their cues flow again
+    pressC(mounted);
+    expect([manifestTrack(mounted)?.mode, subtitleTrack(mounted), shown(mounted)]).toEqual(['disabled', -1, '']);
+    pressC(mounted);
+    expect([manifestTrack(mounted)?.mode, subtitleTrack(mounted)]).toEqual(['hidden', 0]);
+    await expect.poll(() => shown(mounted), LIVE).toMatch(SUBTITLE);
+  });
+
+  it('keeps the integrator\'s default and the viewer\'s off over the manifest default', LIVE_TEST, async () => {
+    mockFiles({ '/own.vtt': () => text('WEBVTT\n\n00:00:00.000 --> 00:01:00.000\nOwn cue\n') });
+    const mounted = await playHls({ textTracks: { subtitles: { label: 'Own', default: true, url: `${FILES}/own.vtt` } } });
+    await expect.poll(() => shown(mounted), LIVE).toBe('Own cue');
+    await expect.poll(() => menuItems(mounted).slice(0, 3), LIVE).toEqual(['Off', 'Own', 'English']);
+    expect([manifestTrack(mounted)?.mode, subtitleTrack(mounted), showing(mounted)]).toEqual(['disabled', -1, []]);
+
+    pressC(mounted);
+    // hls.js loads its subtitles later; off stays off
+    await expect.poll(() => mounted.media.currentTime, LIVE).toBeGreaterThan(3);
+    expect([manifestTrack(mounted)?.mode, subtitleTrack(mounted), showing(mounted), shown(mounted)]).toEqual(['disabled', -1, [], '']);
+  });
+
+  it('lets the browser draw in the iPhone native fullscreen, and keeps its menu choice on exit', LIVE_TEST, async () => {
+    const mounted = await playHls();
+    await expect.poll(() => shown(mounted), LIVE).toMatch(SUBTITLE);
+    const track = manifestTrack(mounted) as TextTrack;
+    mounted.media.dispatchEvent(new Event('webkitbeginfullscreen'));
+    expect([track.mode, shown(mounted)]).toEqual(['showing', '']);
+    // The native menu turns the subtitles off
+    track.mode = 'disabled';
+    mounted.media.dispatchEvent(new Event('webkitendfullscreen'));
+    expect([track.mode, subtitleTrack(mounted), button(mounted)?.hasAttribute('data-active')]).toEqual(['disabled', -1, false]);
+
+    mounted.media.dispatchEvent(new Event('webkitbeginfullscreen'));
+    // The native menu turns them on again
+    track.mode = 'showing';
+    mounted.media.dispatchEvent(new Event('webkitendfullscreen'));
+    expect([track.mode, subtitleTrack(mounted), button(mounted)?.hasAttribute('data-active')]).toEqual(['hidden', 0, true]);
+    await expect.poll(() => shown(mounted), LIVE).toMatch(SUBTITLE);
+  });
+
+  it('lists only the tracks of the new source after HLS (FR-018)', LIVE_TEST, async () => {
+    mockFiles({ '/en.vtt': () => text(VTT) });
+    const mounted = await playHls();
+    await expect.poll(() => menuItems(mounted), LIVE).toContain('English');
+    mounted.layer.source(DEMO.seaTurtle, { sourceTypes: ['mp4'], textTracks: { captions: { label: 'Turtle', url: `${FILES}/en.vtt` } } });
+    await expect.poll(() => menuItems(mounted), LIVE).toEqual(['Off', 'Turtle']);
+    // The hls.js tracks left with their source; the own file loads on selection
+    expect([...mounted.media.textTracks].filter(isCaption)).toEqual([]);
+  });
+
+  it('has no captions button and no `c` key for an HLS source without subtitles', LIVE_TEST, async () => {
+    const mounted = mountLayer({ controls: true });
+    mounted.layer.source(DEMO.seaTurtle, { sourceTypes: ['hls'] });
+    await expect.poll(() => button(mounted), LIVE).not.toBeNull();
+    await expect.poll(() => mounted.media.readyState, LIVE).toBeGreaterThanOrEqual(HTMLMediaElement.HAVE_METADATA);
+    expect(button(mounted)?.hidden).toBe(true);
+    pressC(mounted);
+    expect([status(mounted), button(mounted)?.hasAttribute('data-active')]).toEqual(['', false]);
+  });
 });
