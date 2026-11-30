@@ -1,5 +1,5 @@
 import type { QueryParams } from '../video-service.js';
-import type { CloudConfig, TextTrackOptions, Transformation } from '../options/types.js';
+import type { CloudConfig, TextTrackOptions, Transformation, VideoSourceItem } from '../options/types.js';
 import type { ChaptersSpec } from '../tracks/chapters.js';
 import type { TextTrackSpec } from '../tracks/text-tracks.js';
 
@@ -63,6 +63,8 @@ export interface Source {
 export interface SourceFeatures {
   /** `download`: a download button. */
   readonly download: boolean;
+  /** `videoSources`: the source switcher items that can load, and the index of this source among them (`-1`: none). */
+  readonly videoSources: { readonly items: readonly VideoSourceItem[]; readonly current: number };
 }
 
 /** Title, subtitle and description of a source: `''` when not set. */

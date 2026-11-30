@@ -104,8 +104,8 @@ export function createMenu(player: HTMLElement, onSelect: (index: number | null)
 
   const elements = [...fragment.children];
   const end = player.querySelector('.video-controls-row > .video-controls-group:last-child') as Element;
-  // After the speed and chapters buttons, also when those load later (each goes after the ones before it)
-  const previous = [...end.querySelectorAll(':scope > :is(.media-menu-rate-popup, .media-chapters-popup)')].at(-1);
+  // After the speed, source switcher and chapters buttons, also when those load later (each goes after the ones before it)
+  const previous = [...end.querySelectorAll(':scope > :is(.media-menu-rate-popup, .cld-source-switcher-popup, .media-chapters-popup)')].at(-1);
   if (previous) previous.after(fragment);
   else end.prepend(fragment);
 

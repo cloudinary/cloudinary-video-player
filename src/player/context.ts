@@ -1,5 +1,6 @@
 // The narrow surface a feature gets (research.md R-03). Features import only core and this file.
 import type { NormalizedOptions } from '../core/options/normalize.js';
+import type { SourceOptions } from '../core/options/types.js';
 import type { Source } from '../core/source/types.js';
 import type { Emit } from '../shell/types.js';
 import type { VideojsPlayer } from './element.js';
@@ -18,6 +19,8 @@ export interface FeatureContext {
   /** Aborts on the next source change and on dispose. */
   readonly signal: AbortSignal;
   readonly emit: Emit;
+  /** Loads another source, as `player.source()` does; a playlist goes on. */
+  readonly loadSource: (publicId: string, options: SourceOptions) => void;
 }
 
 /** What `setup` may return: a teardown, run before the next source and on dispose. */

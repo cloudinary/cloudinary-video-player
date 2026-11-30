@@ -15,13 +15,14 @@ for (const [path, module] of Object.entries(import.meta.glob<Record<string, stri
 const shapes = (root: ParentNode): string[] => [...root.querySelectorAll('path')].map((path) => path.getAttribute('d') ?? '');
 const parse = (svg: string): Document => new DOMParser().parseFromString(svg, 'image/svg+xml');
 
-/** Every control (and the speed, chapters and captions menu chunks, an overlay, the playlist and download buttons), started so that all of them show. */
+/** Every control (and the speed, source, chapters and captions menu chunks, an overlay, the playlist and download buttons), started so that all of them show. */
 async function startAll(options = {}): Promise<MountedLayer> {
   const mounted = mountLayer({ controls: true, showJumpControls: true, pictureInPictureToggle: true, playbackRates: [1, 2], chaptersButton: true, ...options });
   // No default track, so no caption file loads; the object form of chapters loads no file either
   mounted.layer.source(DEMO.seaTurtle, {
     sourceTypes: ['mp4'],
     download: true,
+    videoSources: [{ publicId: DEMO.seaTurtle }],
     chapters: { 0: 'One', 2: 'Two' },
     textTracks: { captions: { url: 'https://captions.example.com/en.vtt' } },
   });
@@ -30,7 +31,7 @@ async function startAll(options = {}): Promise<MountedLayer> {
   // The close button of an overlay
   (await mounted.layer.addOverlay({ content: { title: 'Icons' }, placement: 'corner' })).show();
   mounted.layer.attachPlaylist(new PlaylistController({ player: null, load: () => {}, created: () => {} }));
-  for (const name of ['check', 'captions-on', 'chapters', 'close', 'next-item', 'download']) await expect.poll(() => mounted.root.querySelector(`media-icon[name="${name}"] svg`), LIVE).not.toBeNull();
+  for (const name of ['check', 'captions-on', 'chapters', 'close', 'next-item', 'download', 'source-switcher']) await expect.poll(() => mounted.root.querySelector(`media-icon[name="${name}"] svg`), LIVE).not.toBeNull();
   return mounted;
 }
 

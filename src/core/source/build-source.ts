@@ -8,6 +8,7 @@ import { VIDEO_EXTENSIONS, transformationValue } from './codecs.js';
 import { resolvePoster } from './poster.js';
 import { rawUrlRenditions, renditions } from './renditions.js';
 import type { Source, SourceKind } from './types.js';
+import { videoSourceItems } from './video-sources.js';
 
 /** Facts about the page that the URLs depend on; inputs, so the core stays pure. */
 export interface Display {
@@ -56,6 +57,7 @@ export function resolveSource(options: SourceOptions, cloud: CloudConfig, displa
       query: queryParams,
     });
   const poster = resolvePoster({ kind, asset, poster: options.poster, posterOptions: options.posterOptions, live, query: queryParams });
+  const switcher = videoSourceItems(options.videoSources);
   return Object.freeze({
     kind,
     ...(raw ? { url: publicId } : { publicId: id }),
@@ -71,7 +73,11 @@ export function resolveSource(options: SourceOptions, cloud: CloudConfig, displa
     textTrackOptions: Object.freeze(structuredClone(options.textTracks?.options ?? {})),
     chapters: chapters && Object.freeze('starts' in chapters ? { starts: freezeAll([...chapters.starts]) } : chapters),
     ...sourceText(options, raw),
-    features: Object.freeze({ download: options.download === true }),
+    features: Object.freeze({
+      download: options.download === true,
+      // Copies: the integrator's items stay as they are
+      videoSources: Object.freeze({ items: freezeAll(switcher.map((item) => ({ ...item }))), current: switcher.findIndex((item) => item.publicId === publicId) }),
+    }),
   });
 }
 

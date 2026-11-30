@@ -21,6 +21,8 @@ export const FEATURES: Readonly<Record<string, FeatureLoader>> = {
   // The `textTracks` files of the source, and the subtitles an HLS manifest can list
   captions: (_, { textTracks, renditions }) =>
     textTracks.length || renditions.some(({ engine }) => engine === 'hls') ? import('../features/captions/index.js') : undefined,
+  // `videoSources` of the source (v4: no button without a list)
+  sourceSwitcher: (_, source) => (source.features.videoSources.items.length ? import('../features/source-switcher/index.js') : undefined),
   // `chapters` of the source (the menu with `chaptersButton`)
   chapters: (_, { chapters }) => (chapters ? import('../features/chapters/index.js') : undefined),
   // On by default (v4): the Cloudinary sprite of a video asset (none for audio, live and raw URLs)

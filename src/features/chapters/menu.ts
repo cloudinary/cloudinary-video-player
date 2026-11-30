@@ -72,9 +72,10 @@ export function createMenu(player: HTMLElement, onSelect: (index: number) => voi
 
   const elements = [...fragment.children];
   const end = player.querySelector('.video-controls-row > .video-controls-group:last-child') as Element;
-  // After the speed button, before the captions button, also when those load later (they place themselves)
-  const speed = end.querySelector(':scope > .media-menu-rate-popup');
-  if (speed) speed.after(fragment);
+  // After the speed button and the source switcher, before the captions button, also when those load later (each
+  // goes after the ones before it)
+  const previous = [...end.querySelectorAll(':scope > :is(.media-menu-rate-popup, .cld-source-switcher-popup)')].at(-1);
+  if (previous) previous.after(fragment);
   else end.prepend(fragment);
 
   return {

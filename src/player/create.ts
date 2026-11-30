@@ -7,6 +7,7 @@ import { buildSource } from '../core/source/build-source.js';
 import type { Overlay, OverlaySpec } from '../core/overlay.js';
 import type { PlaylistItem } from '../core/playlist/types.js';
 import type { Rendition, Source } from '../core/source/types.js';
+import { itemSource, videoSourceItems } from '../core/source/video-sources.js';
 import { environment } from '../shell/environment.js';
 import { setAspectRatio } from '../shell/layout.js';
 import { measureDisplay } from '../shell/poster-url.js';
@@ -95,7 +96,7 @@ export function createLayer({ root, media, options, emit }: LayerInit): Layer {
 
   const setUp = async (next: Source, signal: AbortSignal, feature: Promise<FeatureModule>): Promise<void> => {
     try {
-      const teardown = await (await feature).setup({ media, root, player, options, source: next, signal, emit });
+      const teardown = await (await feature).setup({ media, root, player, options, source: next, signal, emit, loadSource: load });
       if (!teardown) return;
       if (signal.aborted) teardown();
       else teardowns.push(teardown);
@@ -210,7 +211,10 @@ export function createLayer({ root, media, options, emit }: LayerInit): Layer {
     emit('sourcechanged', { source: next, sourceOptions: own });
   };
 
+  // v4: without a public ID, the first item of the source switcher loads
+  const items = videoSourceItems(options.videoSources);
   if (options.publicId) load(options.publicId);
+  else if (items[0]) load(...itemSource(items[0], items));
 
   const addOverlay = (spec: OverlaySpec): Promise<Overlay> => {
     // The source at the call: its overlays go with it
