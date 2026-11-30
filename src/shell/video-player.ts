@@ -3,6 +3,7 @@ import type { PlayerEventMap, PlayerEventName } from '../core/events.js';
 import { MUTED_VOLUME } from '../core/options/defaults.js';
 import type { NormalizedOptions } from '../core/options/normalize.js';
 import type { SourceOptions } from '../core/options/types.js';
+import { deferredOverlay, type Overlay, type OverlaySpec } from '../core/overlay.js';
 import { whenLoadable } from './gate.js';
 import { setAspectRatio, setSkin } from './layout.js';
 import { removeLazyCover } from './lazy.js';
@@ -214,6 +215,14 @@ export class VideoPlayer {
 
   exitMaximize(): this {
     return this.#run((layer) => layer.exitMaximize());
+  }
+
+  /**
+   * Content over the video (FR-039), for the current source: the next source and `dispose()` remove it. The handle
+   * works at once; before `ready` and while the overlay code loads, its calls wait.
+   */
+  addOverlay(spec: OverlaySpec): Overlay {
+    return deferredOverlay(new Promise((resolve) => this.#run((layer) => resolve(layer.addOverlay(spec)))));
   }
 
   /** The root element: `<cld-video-player>`, or the wrapper around the `<video>`. */

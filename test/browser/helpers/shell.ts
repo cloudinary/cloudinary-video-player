@@ -54,6 +54,11 @@ export function createFakeLayer(init: LayerInit): FakeLayer {
     setFluid: record('setFluid'),
     maximize: record('maximize'),
     exitMaximize: record('exitMaximize'),
+    addOverlay: (spec) => {
+      record('addOverlay')(spec);
+      const overlay = { visible: false, show: record('overlay.show'), hide: record('overlay.hide'), remove: record('overlay.remove') };
+      return Promise.resolve(overlay);
+    },
     dispose: record('dispose'),
     state: LIVE_STATE,
     videojs: document.createElement('div'),

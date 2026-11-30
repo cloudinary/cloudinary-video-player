@@ -77,6 +77,18 @@ describe('before ready: the call queue (US1-4)', () => {
     ]);
   });
 
+  it('returns an overlay handle before ready; the overlay is added in call order and its calls wait (FR-039)', async () => {
+    const player = videoPlayer(addVideo(), { cloudName: 'demo' });
+    const spec = { content: { title: 'Hi' } };
+    player.source('sea_turtle');
+    const overlay = player.addOverlay(spec);
+    overlay.show();
+    expect(overlay.visible).toBe(false);
+    await nextEvent(player, 'ready');
+
+    await vi.waitFor(() => expect(layers[0]?.calls).toEqual([['source', 'sea_turtle', undefined], ['addOverlay', spec], ['overlay.show']]));
+  });
+
   it('runs calls at once after ready', async () => {
     const player = videoPlayer(addVideo(), { cloudName: 'demo' });
     await nextEvent(player, 'ready');

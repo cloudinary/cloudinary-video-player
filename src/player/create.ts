@@ -238,6 +238,13 @@ export function createLayer({ root, media, options, emit }: LayerInit): Layer {
     },
     maximize: () => void player.store.requestFullscreen().catch(ignore),
     exitMaximize: () => void player.store.exitFullscreen().catch(ignore),
+    addOverlay: (spec) => {
+      // The source at the call: its overlays go with it
+      const { signal } = loading;
+      const created = import('../features/overlay/index.js').then(({ createOverlay }) => createOverlay({ media, player, signal }, spec));
+      created.catch(reportError);
+      return created;
+    },
     state: {
       get currentPublicId() {
         return publicId;

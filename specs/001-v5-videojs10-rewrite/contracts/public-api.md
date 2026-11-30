@@ -92,7 +92,12 @@ interface Overlay { show(): void; hide(): void; remove(): void; readonly visible
 - Strings are rendered as text, never HTML (FR-030). Elements are inserted as given (the integrator owns their content).
 - Keyboard: focus moves into a `full` overlay and returns on close; `Escape` closes a dismissible overlay (FR-019).
 - Overlays are removed on source change and on dispose (US7-3). The upcoming-video overlay and the recommendations end screen use this API (FR-021).
-- Final shape is confirmed by the overlay spike (research R-06).
+- Final shape confirmed by the overlay spike (S-7) and built in T098. Behavior:
+  - The handle works at once. Before `ready`, and while the overlay code loads, its calls wait and run in call order; `visible` is `false` until then.
+  - A trigger shows the overlay when its condition starts to hold and hides it when the condition stops (a seek back, a replay, or the end for `beforeEnd`). `hide()` hides it until the condition starts to hold again. A close by the user (button or `Escape`) is final for the trigger; `show()` still works.
+  - A factory is called on the first show. Text parts: `title` names the dialog (`role="dialog"`, not modal: the control bar stays usable over it); `image` is decorative (`alt=""`). Actions do not close the overlay.
+  - `pausesPlayback`: pauses while shown, and plays again on `hide()` or a user close, only if the overlay paused it. `remove()` and a source change never resume.
+  - Keys and pointer presses in an overlay stay in it: the player's hotkeys and tap-to-play never act behind it.
 
 ## 6. `player.videojs` (FR-035, D-30)
 

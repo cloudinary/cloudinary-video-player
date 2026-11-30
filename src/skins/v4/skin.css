@@ -2722,6 +2722,73 @@
       }
     }
 
+    /* Overlays (T098, `addOverlay`): one layer over the media and the captions, under the controls (S-7), so the
+       control bar stays usable. Each overlay is the skin's dialog: `full` with its backdrop, `bottom` and `corner` the
+       popup alone, at the bottom, moving up with the controls as the captions do. */
+    :where(.media-skin[data-theme="compat"][data-preset="video"]) .cld-overlays {
+      position: absolute;
+      inset: 0;
+      z-index: 25;
+      pointer-events: none;
+    }
+
+    /* `:not([hidden])` keeps the browser's `display: none` for `hidden`; the parts inherit `pointer-events` */
+    :where(.media-skin[data-theme="compat"][data-preset="video"]) .cld-overlay:not([hidden]) {
+      display: contents;
+      pointer-events: auto;
+    }
+
+    :where(.media-skin[data-theme="compat"][data-preset="video"]) .cld-overlay:not([data-placement="full"]) > .media-dialog-popup {
+      top: auto;
+      left: auto;
+      bottom: 0;
+      inset-inline-end: calc(var(--media-spacing) * 3);
+      width: auto;
+      max-width: min(calc(var(--media-spacing) * 80), calc(100% - var(--media-spacing) * 6));
+      max-height: calc(100% + var(--media-caption-track-y) - var(--media-spacing) * 3);
+      transform: translateY(var(--media-caption-track-y));
+      transition-property: opacity, scale, transform;
+    }
+
+    :where(.media-skin[data-theme="compat"][data-preset="video"]) .cld-overlay[data-placement="bottom"] > .media-dialog-popup {
+      inset-inline-start: calc(var(--media-spacing) * 3);
+      max-width: none;
+    }
+
+    :where(.media-skin[data-theme="compat"][data-preset="video"]) .cld-overlay-popup:has(> .cld-overlay-close) {
+      padding-inline-end: calc(var(--media-spacing) * 12);
+    }
+
+    :where(.media-skin[data-theme="compat"][data-preset="video"]) .cld-overlay-close {
+      position: absolute;
+      top: calc(var(--media-spacing) * 2);
+      inset-inline-end: calc(var(--media-spacing) * 2);
+    }
+
+    :where(.media-skin[data-theme="compat"][data-preset="video"]) .cld-overlay-image {
+      max-width: 100%;
+      height: auto;
+      border-radius: calc(var(--media-spacing) * 2);
+    }
+
+    :where(.media-skin[data-theme="compat"][data-preset="video"]) .cld-overlay-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: calc(var(--media-spacing) * 2);
+    }
+
+    /* The center play and jump buttons sit over the layer: a full overlay replaces them */
+    :where(.media-skin[data-theme="compat"][data-preset="video"]):has(> .cld-overlays > .cld-overlay[data-placement="full"]:not([hidden])) .video-controls-center {
+      display: none;
+    }
+
+    /* Fades in with the dialog transitions; the motion tokens collapse under prefers-reduced-motion */
+    @starting-style {
+      :where(.media-skin[data-theme="compat"][data-preset="video"]) .cld-overlay > * {
+        opacity: 0;
+      }
+    }
+
     @container media-root (width < 42rem) {
       :where(.media-skin[data-theme="compat"][data-preset="video"]) .cld-title-bar {
         inset-inline-start: calc(var(--media-spacing) * 2);

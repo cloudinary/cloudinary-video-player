@@ -14,7 +14,7 @@ for (const [path, module] of Object.entries(import.meta.glob<Record<string, stri
 const shapes = (root: ParentNode): string[] => [...root.querySelectorAll('path')].map((path) => path.getAttribute('d') ?? '');
 const parse = (svg: string): Document => new DOMParser().parseFromString(svg, 'image/svg+xml');
 
-/** Every control (and the speed, chapters and captions menu chunks), started so that all of them show. */
+/** Every control (and the speed, chapters and captions menu chunks, and an overlay), started so that all of them show. */
 async function startAll(options = {}): Promise<MountedLayer> {
   const mounted = mountLayer({ controls: true, showJumpControls: true, pictureInPictureToggle: true, playbackRates: [1, 2], chaptersButton: true, ...options });
   // No default track, so no caption file loads; the object form of chapters loads no file either
@@ -25,7 +25,9 @@ async function startAll(options = {}): Promise<MountedLayer> {
   });
   await mounted.media.play();
   mounted.media.pause();
-  for (const name of ['check', 'captions-on', 'chapters']) await expect.poll(() => mounted.root.querySelector(`media-icon[name="${name}"] svg`), LIVE).not.toBeNull();
+  // The close button of an overlay
+  (await mounted.layer.addOverlay({ content: { title: 'Icons' }, placement: 'corner' })).show();
+  for (const name of ['check', 'captions-on', 'chapters', 'close']) await expect.poll(() => mounted.root.querySelector(`media-icon[name="${name}"] svg`), LIVE).not.toBeNull();
   return mounted;
 }
 
