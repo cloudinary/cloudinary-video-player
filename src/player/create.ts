@@ -78,8 +78,6 @@ export function createLayer({ root, media, options, emit }: LayerInit): Layer {
   };
   // The hls.js settings of the ABR strategy, which DEFAULTS sets (the type keeps it optional)
   const hlsJs = options.adaptiveStreaming && hlsJsConfig(options.adaptiveStreaming.strategy as Strategy, measureDisplay(root).hdr);
-  // The modules of the features these options turn on: loaded once, set up for each source
-  const features = Object.values(FEATURES).flatMap((load) => load(options) ?? []);
   let teardowns: Array<() => void> = [];
   let publicId = '';
   let sourceOptions: SourceOptions = {};
@@ -200,7 +198,11 @@ export function createLayer({ root, media, options, emit }: LayerInit): Layer {
     emit('posterchange');
     watch(signal);
     void play(next, signal);
-    for (const feature of features) void setUp(next, signal, feature);
+    // A feature module loads with the first source that needs it (`import()` loads it once), and sets up per source
+    for (const loadFeature of Object.values(FEATURES)) {
+      const feature = loadFeature(options, next);
+      if (feature) void setUp(next, signal, feature);
+    }
     emit('sourcechanged', { source: next, sourceOptions: own });
   };
 

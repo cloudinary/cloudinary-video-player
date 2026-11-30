@@ -5,10 +5,9 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import { hlsJsConfig } from '../../../src/core/adaptive.ts';
 import type { VideoResolution } from '../../../src/core/events.ts';
-import type { NormalizedOptions } from '../../../src/core/options/normalize.ts';
 import { bridgeDashAudio, type DashVideo } from '../../../src/features/adaptive/dash-audio.ts';
 import type { FeatureModule, VideojsPlayer } from '../../../src/player/context.ts';
-import { FEATURES } from '../../../src/player/features.ts';
+import { FEATURES, type FeatureLoader } from '../../../src/player/features.ts';
 import { DEMO, LIVE, LIVE_TEST, type MountedLayer, mountLayer, unmountLayers } from '../helpers/layer.ts';
 
 /** Six languages of one forest video, one audio adaptation set (DASH-IF test vectors). */
@@ -53,14 +52,14 @@ function play(publicId: string, sourceType: string, options = {}): { mounted: Mo
 
 const loaded = (mounted: MountedLayer): Promise<void> => expect.poll(() => mounted.media.readyState, LIVE).toBeGreaterThanOrEqual(HTMLMediaElement.HAVE_METADATA);
 
-const features = FEATURES as Record<string, (options: NormalizedOptions) => Promise<FeatureModule> | undefined>;
+const features = FEATURES as Record<string, FeatureLoader>;
 const adaptive = features.adaptiveStreaming as (typeof features)[string];
 
 /** Holds the adaptive chunk of the next layer until the returned function runs. */
 function holdAdaptive(): () => void {
   let release = (): void => {};
-  features.adaptiveStreaming = (options) => {
-    const module = adaptive(options);
+  features.adaptiveStreaming = (options, source) => {
+    const module = adaptive(options, source);
     return module && new Promise<FeatureModule>((resolve) => (release = () => resolve(module)));
   };
   return () => release();
@@ -118,8 +117,8 @@ describe('adaptive streaming', () => {
     expect(button?.textContent?.trim()).toBe('Settings');
 
     mounted.layer.source(DEMO.dog, { sourceTypes: ['hls'] });
-    await expect.poll(() => mounted.media.currentSrc, LIVE).toMatch(/^blob:/);
-    await loaded(mounted);
+    // The new source's menu: its setup ran (the module comes through `import()` again)
+    await expect.poll(() => qualityItems(mounted), LIVE).toBeGreaterThan(1);
     expect(settingsButtons(mounted)).toHaveLength(1);
   });
 

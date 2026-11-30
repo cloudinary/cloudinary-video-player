@@ -294,16 +294,19 @@ The developer answered the §7 questions the same day.
 - **Fluid layout**: the shell sets `cld-fluid` and `--cld-aspect-ratio` before the layer loads, so the height does not jump. The layer sets the ratio from `aspectRatio`, then from the video size on `loadedmetadata` (v4).
 - **Watchdog and live retry** (US2-5): the not-ready watchdog stops on `play`, `canplaythrough`, the final error and a source change. On iOS, `HAVE_METADATA` counts as ready (v4). The live retry requests the stream URL with the same request as the error probe (`probeRequest`: `HEAD`, or `GET` with `Range: bytes=0-0`; cookies only with `withCredentials`).
 - **hls.js settings seam** (`src/core/adaptive.ts`, new core module): the ABR strategy presets go in with the source (`source = { src, engine: { hlsJs }, minAutoResolution }`), so a late adaptive chunk never rebuilds hls.js. `minAutoResolution` is `270p`. **Ask-first item** (new core seam): in the PR.
-- **Adaptive chunk**: `adaptiveStreaming` is on by default, so the chunk (11.3 KB gzip, with the Quality and Audio menus) loads for every player, MP4 too. Loading it only for HLS and DASH sources is open (size question below).
+- **Adaptive chunk** (decision 2026-11-30): `adaptiveStreaming` is on by default. The chunk (11.5 KB gzip, with the Quality and Audio menus) loads with the first HLS or DASH source, and only then: each `FEATURES` loader in `src/player/features.ts` takes the options and the source. An e2e test checks that an MP4 player requests no adaptive chunk.
 - **Audio only**: the root gets `cld-audio`; the waveform poster stays and the controls never hide.
 - **New classes for the migration guide**: `.cld-lazy`, `.cld-lazy-play`, `.cld-audio`, `.cld-error-display`.
 - **Test streams**: AES-128 HLS, live TS HLS and two-audio HLS come from third-party test hosts (`test/e2e/assets.ts`); Cloudinary has no public sample of these formats. Needs approval.
 - **Presets** take `calls` (actions after start) and `factory: 'player'`.
 - **Known axe issue (T081 must fix)**: the upstream skin's 12 px seek thumb fails `target-size` (WCAG 2.5.8) at some playback positions, in every player. The e2e axe fixture skips this one node for this one rule; SC-009 allows no exception at RC.
-- **Sizes after the skin fix** (gzip -9, each file once, MP4 source, no engine):
-  - CDN: loader 6.3 + CSS 9.9 + layer and its chunks 70.6 + adaptive chunk 11.3 = **98.4 KB**; 86.8 KB without the adaptive chunk. The layer chunks repeat about 2.6 KB of shell code that the IIFE already holds.
-  - npm: **95.7 KB**; 84.2 KB without the adaptive chunk.
+- **Sizes after the skin fix** (gzip -9, each file once, no engine):
+  - CDN: loader 6.3 + CSS 9.9 + layer and its chunks 70.6 = **86.8 KB** with an MP4 source; 98.3 KB with an HLS or DASH source (+ adaptive chunk 11.5). The layer chunks repeat about 2.6 KB of shell code that the IIFE already holds.
+  - npm: **84.2 KB** (MP4); 95.7 KB (HLS or DASH).
+  - v4 4.1.5, same method (MP4 source, JS and CSS): 163.5 KB. v5 downloads about 47% less (40% less with HLS or DASH).
   - Layer split: Video.js packages about 55 KB, own code about 14 KB (core 7.7, player 3.1, skin script 2.1, profiles 0.6, shell 0.3).
   - S-1 design B estimated 33.7 KB of Video.js JS. The ejected Compat template adds tooltips, the volume popover, seven input indicators, the status announcer, seek buttons, slider value, time separator and the controls backdrop. Measured savings on the layer: tooltips and volume popover 7.5 KB (shared popover code), indicators 2.5 KB, the small controls 1.5 KB, all 12.5 KB.
-  - **Over SC-007 (never > 70 KB): stop and ask** before the T081 control set is chosen.
-- **Verified locally** (Chrome, Firefox): 40 e2e tests, 160 browser tests, 405 unit tests. WebKit does not start on this machine (§9).
+  - **SC-007 decision (2026-11-30)**: the default player is over the 70 KB target. The developer decided not to cut it now: parts can lazy-load later. The Compat controls stay (T081 keeps the full control set). The adaptive chunk loads only for HLS and DASH sources (done, above).
+  - [SUGGESTION] Reword SC-007 and the plan's size numbers to match this decision. SC-007 says "about 140 KB" for v4; the measured v4 is 163.5 KB. Budgets change only with approval.
+- **WebKit on Linux** (decision 2026-11-30): Playwright's Linux WebKit build does not play hls.js or dash.js media (`currentTime` stays 0 in CI). The tests that need that playback skip there (`noStreamingPlayback` in `test/e2e/fixtures/example-page.ts`); the other WebKit tests still run. No test run now verifies hls.js or dash.js playback in WebKit: Safari goes on the device checklist.
+- **Verified locally** (Chrome, Firefox): 46 e2e tests, 160 browser tests, 405 unit tests. WebKit does not start on this machine (§9).

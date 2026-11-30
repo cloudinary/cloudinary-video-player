@@ -23,9 +23,7 @@ const watchQuality = ({ media, player: { store }, emit }: FeatureContext): (() =
 };
 
 export function setup(context: FeatureContext): Teardown {
-  const { media, player, source } = context;
-  // Nothing to choose from in a progressive file
-  if (source.renditions.every((rendition) => rendition.engine === 'native')) return;
+  const { media, player } = context;
   const bridged = new Set<Element>();
   const teardowns = [addSettingsMenu(player), watchQuality(context)];
 

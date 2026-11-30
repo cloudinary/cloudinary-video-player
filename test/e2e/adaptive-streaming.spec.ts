@@ -1,10 +1,15 @@
 import type { Locator, Page } from '@playwright/test';
 import { assets } from './assets.ts';
-import { expect, test } from './fixtures/example-page.ts';
+import { expect, NO_STREAMING_PLAYBACK, noStreamingPlayback, test } from './fixtures/example-page.ts';
 import { expectPlays } from './fixtures/media.ts';
 import { callPlayer, playerRegion, playerVideo } from './fixtures/player.ts';
 
+test.skip(({ browserName }) => noStreamingPlayback(browserName), NO_STREAMING_PLAYBACK);
+
 const region = (page: Page, n: number): Locator => playerRegion(page, `Adaptive streaming ${n}`);
+
+/** The adaptive feature chunk: `chunks/` on the CDN, `assets/` in the npm build of the examples. */
+const ADAPTIVE_CHUNK = /\/(chunks|assets)\/adaptive-[\w-]+\.js$/;
 
 /** Opens the settings menu of player `n`, then one of its parts, and returns the choices in it. */
 async function openSettings(page: Page, n: number, part: 'Quality' | 'Audio'): Promise<Locator> {
@@ -59,6 +64,20 @@ for (const delivery of ['cdn', 'npm', 'element'] as const) {
     await examplePage.open('adaptive-streaming', delivery);
     await expectQualityMenus(page, examplePage.requests);
     expect(await examplePage.axe()).toEqual([]);
+  });
+}
+
+// The chunk (menus and ABR) loads with the first HLS or DASH source: an MP4 player never downloads it.
+for (const delivery of ['cdn', 'npm'] as const) {
+  test(`adaptive-streaming: the chunk loads for HLS and DASH sources only, delivery=${delivery}`, async ({ examplePage, page }) => {
+    await examplePage.open('minimal-v4', delivery);
+    await callPlayer(page, 1, 'mute');
+    await callPlayer(page, 1, 'play');
+    await expectPlays(playerVideo(page));
+    expect(examplePage.requests.filter((url) => ADAPTIVE_CHUNK.test(url))).toEqual([]);
+
+    await examplePage.open('adaptive-streaming', delivery);
+    await expect.poll(() => examplePage.requests.some((url) => ADAPTIVE_CHUNK.test(url))).toBe(true);
   });
 }
 
