@@ -14,22 +14,23 @@ const ITEMS: PlaylistItem[] = [
   { publicId: DEMO.dog, sourceTypes: ['mp4'] },
 ];
 
-/** A playlist on the layer, as the shell runs it. */
-function start(mounted: MountedLayer, options: PlaylistOptions = {}): PlaylistController {
-  const { layer } = mounted;
+/** A playlist on the layer, as the shell runs it; with `items`, ready at once. */
+function start(mounted: MountedLayer, options: PlaylistOptions = {}, items: PlaylistItem[] | null = ITEMS): PlaylistController {
+  const { layer, emitted } = mounted;
   const playlist = new PlaylistController(
     {
       player: null,
-      load: (item, play) => {
+      load: (item, play, change) => {
         layer.source(item.publicId, item);
         if (play) layer.play();
+        emitted.push({ type: 'playlistitemchanged', eventData: change });
       },
       created: () => {},
     },
     options,
   );
   layer.attachPlaylist(playlist);
-  playlist.ready(ITEMS);
+  if (items) playlist.ready(items);
   return playlist;
 }
 
@@ -70,6 +71,8 @@ describe('playlist buttons', () => {
     expect([previous?.type, previous?.getAttribute('aria-label'), next?.getAttribute('aria-label')]).toEqual(['button', 'Previous video', 'Next video']);
     for (const name of ['previous-item', 'next-item']) await expect.poll(() => group.querySelector(`media-icon[name="${name}"] svg`), LIVE).not.toBeNull();
     expect(disabled(mounted)).toEqual(['true', 'false']);
+    // The layer tells the source changed before the playlist tells the item changed (v4 order)
+    expect(mounted.emitted.map(({ type }) => type).filter((type) => type.endsWith('changed'))).toEqual(['sourcechanged', 'playlistitemchanged']);
 
     // The controls show once the video started
     await mounted.media.play();
@@ -95,6 +98,17 @@ describe('playlist buttons', () => {
     await expect.poll(() => buttonOf(mounted, 'next')?.checkVisibility(), LIVE).toBe(true);
     mounted.root.style.width = '200px';
     await expect.poll(() => [buttonOf(mounted, 'previous'), buttonOf(mounted, 'next')].map((button) => button?.checkVisibility()), LIVE).toEqual([false, false]);
+  });
+
+  it('do nothing while a list by tag loads', LIVE_TEST, async () => {
+    const mounted = mountLayer({ controls: true });
+    const playlist = start(mounted, {}, null);
+    await expect.poll(() => buttonOf(mounted, 'next'), LIVE).not.toBeNull();
+    expect(disabled(mounted)).toEqual(['true', 'true']);
+    // A direct click: the control bar hides until a video starts, and Playwright does not click a dimmed button
+    buttonOf(mounted, 'next')?.click();
+    playlist.ready(ITEMS);
+    expect([playlist.currentIndex(), mounted.layer.state.currentPublicId, mounted.media.paused]).toEqual([0, DEMO.seaTurtle, true]);
   });
 
   it('go away with their tooltips when the playlist ends', LIVE_TEST, async () => {
@@ -139,9 +153,14 @@ describe('playlist auto-advance', () => {
 
 describe('lists by tag', () => {
   it('gives the videos with a tag of the demo cloud, with their contextual metadata as `info`', LIVE_TEST, async () => {
-    const { layer } = mountLayer();
+    const { layer, media } = mountLayer();
     const items = await layer.sourcesByTag('video_race', { sourceParams: { sourceTypes: ['mp4'] } });
-    expect(items).toContainEqual(expect.objectContaining({ publicId: 'dirt_bike', sourceTypes: ['mp4'], info: expect.objectContaining({ title: 'Dirt Bike Race' }) }));
+    const item = items.find(({ publicId }) => publicId === 'dirt_bike');
+    expect(item).toEqual(expect.objectContaining({ sourceTypes: ['mp4'], info: expect.objectContaining({ title: 'Dirt Bike Race' }) }));
+    // An item plays as the source options it is
+    layer.source((item as PlaylistItem).publicId, item);
+    await expect.poll(() => media.readyState, LIVE).toBeGreaterThanOrEqual(HTMLMediaElement.HAVE_METADATA);
+    expect(media.currentSrc).toMatch(/\/video\/upload\/(.*\/)?dirt_bike\.mp4(\?|$)/);
   });
 
   it('rejects for a tag with no list', LIVE_TEST, async () => {

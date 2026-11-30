@@ -42,8 +42,13 @@ export function addControls({ media, player }: Pick<FeatureContext, 'media' | 'p
   const next = fragmentOf(button(id, 'next', 'Next video'));
   const [previousButton, nextButton] = [previous, next].map((part) => part.querySelector('button') as HTMLButtonElement);
   const parts = [...previous.children, ...next.children];
-  previousButton.addEventListener('click', () => playlist.playPrevious());
-  nextButton.addEventListener('click', () => playlist.playNext());
+  // A dimmed button does nothing: while a list by tag loads, a move would otherwise wait for the list
+  const onClick = (target: HTMLButtonElement, move: () => void): void =>
+    target.addEventListener('click', () => {
+      if (target.getAttribute('aria-disabled') !== 'true') move();
+    });
+  onClick(previousButton, () => playlist.playPrevious());
+  onClick(nextButton, () => playlist.playNext());
   // Around the play button of the control bar (after its tooltip), as v4
   const play = player.querySelector('.video-controls-start > media-play-button') as HTMLElement;
   play.before(previous);
