@@ -15,9 +15,12 @@
   }
 }
 
-/* After the Compat preset in the same layer, and more specific; the preference overrides still win. */
+/*
+ * After the Compat tokens in the same layer, with the same specificity (0,2,0), so these win. The Compat
+ * high-contrast, reduced-transparency and forced-colors tokens (0,3,0) still win over these.
+ */
 @layer base.preset {
-  .cld-video-player .media-skin[data-theme="compat"] {
+  .cld-video-player [data-theme="compat"] {
     --media-background: var(--color-base);
     --media-backdrop: var(--color-base);
     --media-foreground: var(--color-text);
@@ -39,5 +42,14 @@
       transparent 40% 60%,
       color-mix(in srgb, var(--color-base) 40%, transparent)
     );
+    /* The v4 control surfaces (control bar, big play button): base at 60%, 80% in the light skin. Over any video,
+       the text keeps 4.5:1 and the icons 3:1. The menus keep 85%: at 60%, a hovered item has less than 4.5:1. */
+    --cld-surface: color-mix(in srgb, var(--color-base) 60%, transparent);
+    --cld-surface-hover: color-mix(in srgb, var(--color-base) 75%, transparent);
+  }
+
+  .cld-video-player-skin-light [data-theme="compat"] {
+    --cld-surface: color-mix(in srgb, var(--color-base) 80%, transparent);
+    --cld-surface-hover: color-mix(in srgb, var(--color-base) 90%, transparent);
   }
 }

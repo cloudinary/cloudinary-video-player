@@ -1016,8 +1016,8 @@
 
     @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
       :where(.media-skin[data-theme="compat"][data-preset="video"]) .media-volume-indicator {
-        outline: 1px solid #fff;
-        background-color: #000 !important;
+        outline: 1px solid var(--media-foreground);
+        background-color: var(--media-background) !important;
       }
     }
 
@@ -2371,10 +2371,15 @@
       }
     }
 
+    /* The v4 control bar (theme.css), in the shape of the opaque mode below */
     :where(.media-skin[data-theme="compat"][data-preset="video"]) .video-controls-bottom {
       pointer-events: auto;
       inset-inline: calc(var(--media-spacing) * 2);
       bottom: calc(var(--media-spacing) * 2);
+      background-color: var(--cld-surface);
+      border-radius: 0.5rem;
+      -webkit-backdrop-filter: blur(10px);
+      backdrop-filter: blur(10px);
       transition-property: opacity, transform;
       transition-duration: 0.15s;
       transition-duration: var(--media-duration-instant);
@@ -2472,20 +2477,20 @@
       }
     }
 
-    /* 50%, not 40%: the icon keeps 3:1 over a poster of the text color */
+    /* The v4 big play button surface (theme.css): the icon keeps 3:1 over any poster */
     :where(.media-skin[data-theme="compat"][data-preset="video"]) .video-controls-center-button {
-      background-color: color-mix(in srgb, var(--media-background) 50%, transparent) !important;
+      background-color: var(--cld-surface) !important;
     }
 
     @media (hover: hover) {
       :where(.media-skin[data-theme="compat"][data-preset="video"]) .video-controls-center-button:hover {
-        background-color: color-mix(in srgb, var(--media-background) 60%, transparent) !important;
+        background-color: var(--cld-surface-hover) !important;
       }
     }
 
     :where(.media-skin[data-theme="compat"][data-preset="video"]) .video-controls-center-button:focus-visible,
     :where(.media-skin[data-theme="compat"][data-preset="video"]) .video-controls-center-button[aria-expanded="true"] {
-      background-color: color-mix(in srgb, var(--media-background) 60%, transparent) !important;
+      background-color: var(--cld-surface-hover) !important;
     }
 
     @media (forced-colors: active) {
@@ -2578,10 +2583,13 @@
       min-width: 0;
     }
 
+    /* The same surface as the control bar: the icons keep 3:1 over any video */
     :where(.media-skin[data-theme="compat"][data-preset="video"]) .video-controls-top {
       pointer-events: auto;
       inset-inline-end: calc(var(--media-spacing) * 3);
       top: calc(var(--media-spacing) * 2.5);
+      background-color: var(--cld-surface);
+      border-radius: 0.5rem;
       align-items: center;
       gap: var(--media-spacing);
       transition-property: opacity, transform;

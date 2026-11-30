@@ -322,3 +322,10 @@ The developer answered the §7 questions the same day.
   - `--media-ring` uses the text color, not the accent: `#0D9AFF` on white is about 2.97:1, less than 3:1.
   - The center buttons and the lazy play button use the base color at 50% (was black at 40%), so the icon keeps 3:1 over a poster of the text color.
   - The hardcoded black and white in `skin.css` (indicators, title, thumbnails, volume) now come from the tokens, so the light skin is complete.
+- **Theme specificity (found in review)**: the first `theme.css` selector (`.cld-video-player .media-skin[data-theme="compat"]`, 0,3,0) came after the skin's high-contrast, reduced-transparency and forced-colors tokens with the same specificity, so it overrode them. It is now `.cld-video-player [data-theme="compat"]` (0,2,0): it still beats the Compat defaults (0,2,0, earlier), and loses to those modes. `a11y.spec.ts` checks `prefers-contrast: more` on the light skin; it fails with the old selector.
+- **v4 control surfaces (T081)**: the control bar, the top group, the center buttons and the lazy play button get the v4 surface: base at 60% (dark) or 80% (light), from the v4 `colors.scss`; hover 75% or 90%. The bar also has the v4 `blur(10px)`. The shape (background, 0.5rem radius) is the one the Compat skin uses in its opaque mode. The control positions stay as in Compat (open question in the PR).
+  - Contrast over any video: text on the bar 5.7:1 (dark, over white video) and 13:1 (light, over black video); icons on the center buttons the same.
+  - The Compat gradient gave about 2.5:1 for white icons over a white video, so the surface is also an a11y fix.
+  - The menus keep base 85%, not the v4 60%: at 60%, a hovered menu item has about 3.7:1 over a white video.
+  - In the opaque modes, the volume indicator uses the tokens, not `#000`/`#fff`, so it shows in the light skin.
+- **Presets**: `light-skin` and `colors` (one player per skin, with custom colors). `a11y.spec.ts` runs axe on both skins (`@smoke` on the default).
