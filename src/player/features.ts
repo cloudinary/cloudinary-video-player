@@ -36,6 +36,9 @@ export const FEATURES: Readonly<Record<string, FeatureLoader>> = {
   playbackRates: (options) => (options.playbackRates?.length ? import('../features/playback-rates/index.js') : undefined),
   // On by default (v4); appended, so it stays last in the control bar
   logo: (options) => (options.showLogo ? import('../features/logo/index.js') : undefined),
+  // On by default (v4): a view per source of a cloud (none without a cloud name)
+  cloudinaryAnalytics: (options, { cloud }) =>
+    options.cloudinaryAnalytics && cloud.cloudName ? import('../features/cloudinary-analytics/index.js') : undefined,
   // Google Analytics, opt-in (v4): the page loads `gtag`
   analytics: (options) => (options.analytics ? import('../features/analytics-ga/index.js') : undefined),
   // `autoplayMode: 'on-scroll'` (v4)

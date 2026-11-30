@@ -320,13 +320,19 @@ export interface PlaylistWidgetOptions {
   selector?: string;
 }
 
-/** Custom data sent with Cloudinary analytics. */
-export interface CloudinaryAnalyticsOptions {
+/** Custom data of Cloudinary analytics: up to five strings. */
+export interface CloudinaryAnalyticsCustomData {
   customData1?: string;
   customData2?: string;
   customData3?: string;
   customData4?: string;
   customData5?: string;
+}
+
+/** Cloudinary analytics settings (v4). */
+export interface CloudinaryAnalyticsOptions {
+  /** Sent with each view: the data, or a function that gives it when a view starts. */
+  customData?: CloudinaryAnalyticsCustomData | (() => CloudinaryAnalyticsCustomData);
 }
 
 /** Lazy loading settings. */

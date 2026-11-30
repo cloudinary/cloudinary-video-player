@@ -225,7 +225,7 @@ description: "Task list for the Cloudinary Video Player v5 rewrite on Video.js 1
 - [ ] T108 [P] [US7] Implement `src/features/floating/` (`floatingWhenNotVisible`)
 - [x] T109 [P] [US7] Implement `src/features/autoplay-on-scroll/` (`autoplayMode: 'on-scroll'`)
 - [x] T110 [P] [US9] Implement `src/features/analytics-ga/` (opt-in `analytics`)
-- [ ] T111 [P] [US9] Implement `src/features/cloudinary-analytics/` (`cloudinaryAnalytics`) with `cloudinary-video-analytics` (on by default) and send the usage report from T046 (FR-028)
+- [x] T111 [P] [US9] Implement `src/features/cloudinary-analytics/` (`cloudinaryAnalytics`) with `cloudinary-video-analytics` (on by default) and send the usage report from T046 (FR-028)
 
 ### Feature tests and demos
 

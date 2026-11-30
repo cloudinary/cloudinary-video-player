@@ -98,7 +98,7 @@ describe('seek thumbnails', () => {
     let answer: (response: Response) => void = () => {};
     const files = mockSprites(() => new Promise((resolve) => (answer = resolve)));
     const mounted = load(DEMO.seaTurtle);
-    await expect.poll(() => files.mock.calls.length, LIVE).toBe(1);
+    await expect.poll(() => files.mock.calls.filter(([input]) => String(input).includes('/fl_sprite/')).length, LIVE).toBe(1);
     const late = answer;
 
     files.mockRestore();

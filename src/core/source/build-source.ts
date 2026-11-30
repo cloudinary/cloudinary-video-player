@@ -156,6 +156,11 @@ function posterTransformation(posterOptions: PosterOptions, video: Transformatio
   return poster;
 }
 
+/** The options of one source: the player's, with the source's own (cleaned: `cleanOptions`) over them. */
+export function mergeOptions(own: SourceOptions, { cloud: _cloud, ...player }: NormalizedOptions): SourceOptions {
+  return { ...player, ...own };
+}
+
 /**
  * The one place where player options and source options merge (data-model §3). Pure: the result
  * depends only on the inputs, and nothing is shared with another call (FR-009). Adds, as the v4
@@ -164,9 +169,8 @@ function posterTransformation(posterOptions: PosterOptions, video: Transformatio
  */
 export function buildSource(options: SourceOptions, player: NormalizedOptions, display: Display = {}): Source {
   const own = cleanOptions(options as RawOptions) as SourceOptions;
-  const { cloud: playerCloud, ...playerOptions } = player;
-  const merged: SourceOptions = { ...playerOptions, ...own };
-  const cloud = resolveCloudConfig(own, playerCloud);
+  const merged = mergeOptions(own, player);
+  const cloud = resolveCloudConfig(own, player.cloud);
   const dpr = Math.min(merged.maxDpr ?? DEFAULT_DPR, display.dpr ?? DEFAULT_DPR, DEFAULT_DPR);
   const transformation = mergeTransformation(player.transformation,
     mergeTransformation(own.transformation, sizingStep({ ...merged, transformation: own.transformation }, display, dpr)));

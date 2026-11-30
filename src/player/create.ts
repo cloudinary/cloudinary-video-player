@@ -2,8 +2,9 @@ import { hlsJsConfig, type Strategy } from '../core/adaptive.js';
 import { ERROR_CODE, LIVE_NOT_STARTED_ERROR, probeCloudinaryError, probeRequest, startLiveRetry, startNotReadyWatchdog } from '../core/errors.js';
 import type { PlayerErrorData } from '../core/events.js';
 import { MUTED_VOLUME } from '../core/options/defaults.js';
+import { cleanOptions, normalizeOptions, type RawOptions } from '../core/options/normalize.js';
 import type { SourceOptions } from '../core/options/types.js';
-import { buildSource } from '../core/source/build-source.js';
+import { buildSource, mergeOptions } from '../core/source/build-source.js';
 import type { Overlay, OverlaySpec } from '../core/overlay.js';
 import type { PlaylistItem } from '../core/playlist/types.js';
 import type { Rendition, Source } from '../core/source/types.js';
@@ -20,6 +21,7 @@ import { bridgeEvents } from './event-bridge.js';
 import { featureEvents } from './feature-events.js';
 import { FEATURES } from './features.js';
 import { attachRendition } from './media.js';
+import { sendUsageReport } from './usage-report.js';
 
 let players = 0;
 
@@ -92,6 +94,10 @@ export function createLayer({ root, media, options, emit: send }: LayerInit): La
   let publicId = '';
   let sourceOptions: SourceOptions = {};
   let source: Source | undefined;
+  // Aborts when the attached playlist ends
+  let playlist: AbortSignal | undefined;
+  // The usage report leaves out the options at these values
+  const defaults = normalizeOptions([], environment());
   let stopWatchdog = ignore;
   // v4: iOS never buffers ahead before play, so metadata counts as ready there
   const readyState = environment().ios ? HTMLMediaElement.HAVE_METADATA : HTMLMediaElement.HAVE_ENOUGH_DATA;
@@ -190,7 +196,10 @@ export function createLayer({ root, media, options, emit: send }: LayerInit): La
     tearDown();
     loading = new AbortController();
     const { signal } = loading;
-    const next = buildSource({ ...own, publicId: id }, options, measureDisplay(root));
+    // Cleaned once: a secret in the source options warns once
+    const clean = cleanOptions(own as RawOptions) as SourceOptions;
+    const next = buildSource({ ...clean, publicId: id }, options, measureDisplay(root));
+    sendUsageReport({ options: mergeOptions(clean, options), defaults, cloudName: next.cloud.cloudName, playlist: playlist?.aborted === false });
     publicId = id;
     sourceOptions = own;
     source = next;
@@ -261,9 +270,10 @@ export function createLayer({ root, media, options, emit: send }: LayerInit): La
     maximize: () => void player.store.requestFullscreen().catch(ignore),
     exitMaximize: () => void player.store.exitFullscreen().catch(ignore),
     addOverlay,
-    attachPlaylist: (playlist) => {
+    attachPlaylist: (link) => {
+      playlist = link.signal;
       import('../features/playlist/index.js')
-        .then(({ addControls }) => addControls({ media, player, emit, addOverlay, sourceOf }, playlist))
+        .then(({ addControls }) => addControls({ media, player, emit, addOverlay, sourceOf }, link))
         .catch(reportError);
     },
     sourcesByTag: (tag, byTag) => import('../features/playlist/index.js').then(({ sourcesByTag }) => sourcesByTag(tag, options.cloud, byTag)),
