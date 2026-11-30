@@ -50,6 +50,12 @@ describe('sendUsageReport', () => {
     expect(send({}, {}, { cloudName: '' })).toEqual([]);
   });
 
+  it('sends nothing and does not throw for an option it cannot read (v4)', () => {
+    const textTracks: Record<string, unknown> = { captions: { url: 'captions.vtt' } };
+    textTracks.self = textTracks;
+    expect(send({ textTracks } as unknown as SourceOptions)).toEqual([]);
+  });
+
   it('changes nothing when the request fails', async () => {
     const fetch = vi.fn(() => Promise.reject(new TypeError('Failed to fetch')));
     vi.stubGlobal('fetch', fetch);

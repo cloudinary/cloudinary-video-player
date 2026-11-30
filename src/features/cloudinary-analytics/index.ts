@@ -62,9 +62,18 @@ export function setup({ media, options, source, signal }: FeatureContext): Teard
     trackers.set(media, tracker);
   }
   const custom = typeof options.cloudinaryAnalytics === 'object' ? options.cloudinaryAnalytics : {};
-  tracker.startManualTracking(
-    { cloudName, publicId, ...(source.type === 'live' && { type: 'live' }) },
-    { ...custom, videoPlayerType: 'cloudinary video player', videoPlayerVersion: VERSION },
-  );
-  return () => tracker.stopManualTracking();
+  let started = false;
+  const start = (): void => {
+    started = true;
+    tracker.startManualTracking(
+      { cloudName, publicId, ...(source.type === 'live' && { type: 'live' }) },
+      { ...custom, videoPlayerType: 'cloudinary video player', videoPlayerVersion: VERSION },
+    );
+  };
+  // On a desktop, the library starts the view only at the page `load`, and it throws when it stops a view that waits
+  if (document.readyState === 'complete') start();
+  else window.addEventListener('load', start, { once: true, signal });
+  return () => {
+    if (started) tracker.stopManualTracking();
+  };
 }

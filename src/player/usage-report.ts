@@ -22,6 +22,10 @@ export function sendUsageReport({ options, defaults, cloudName, playlist }: Usag
   if (!options.allowUsageReport || !cloudName) return;
   // v4 marked a playlist in `playlistWidget`
   const reported: UsageReportOptions = playlist ? { ...options, playlistWidget: { ...options.playlistWidget, playlist: true } } : options;
-  const report = buildUsageReport({ version: VERSION, cloudName, options: reported, defaults });
-  fetch(`${REPORT_URL}?${new URLSearchParams(report)}`).catch(() => {});
+  try {
+    const report = buildUsageReport({ version: VERSION, cloudName, options: reported, defaults });
+    fetch(`${REPORT_URL}?${new URLSearchParams(report)}`).catch(() => {});
+  } catch {
+    // v4: the report never stops the source (`JSON.stringify` throws on a cyclic option)
+  }
 }

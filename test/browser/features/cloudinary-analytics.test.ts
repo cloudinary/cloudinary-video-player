@@ -99,6 +99,23 @@ describe('Cloudinary analytics', () => {
     expect(beacons.map(names)).toEqual([['viewStart', 'viewEnd']]);
   });
 
+  it('starts the view at the page load: a source that changes before then stops nothing and sends nothing', () => {
+    const readyState = vi.spyOn(document, 'readyState', 'get').mockReturnValue('loading');
+    const media = document.createElement('video');
+    // As the layer does: the signal aborts, then the teardown runs
+    const changed = new AbortController();
+    const end = start(media, { signal: changed.signal });
+    changed.abort();
+    end();
+    const next = start(media, { publicId: 'sea_turtle' });
+    readyState.mockReturnValue('complete');
+    window.dispatchEvent(new Event('load'));
+    next();
+
+    expect(beacons.map(names)).toEqual([['viewStart', 'viewEnd']]);
+    expect(beacons[0]?.events[0]?.eventDetails).toMatchObject({ customerData: { videoData: { cloudName: 'demo', publicId: 'sea_turtle' } } });
+  });
+
   it('sends a live stream to its own endpoint when the view starts', () => {
     start(document.createElement('video'), { publicId: 'my-stream', type: 'live' });
     expect(beacons.map(({ url }) => url)).toEqual([LIVE_VIEWS]);

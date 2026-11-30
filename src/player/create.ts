@@ -118,7 +118,14 @@ export function createLayer({ root, media, options, emit: send }: LayerInit): La
   };
 
   const tearDown = (): void => {
-    for (const teardown of teardowns) teardown();
+    for (const teardown of teardowns) {
+      try {
+        teardown();
+      } catch (error) {
+        // A broken feature never stops the next source or dispose
+        reportError(error);
+      }
+    }
     teardowns = [];
   };
 
