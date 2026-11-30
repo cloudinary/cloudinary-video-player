@@ -214,9 +214,9 @@ description: "Task list for the Cloudinary Video Player v5 rewrite on Video.js 1
 
 ### Ads
 
-- [ ] T103 [US5] Implement `src/features/ads/`: load `ima3.js` with timeout and error = "no ads, play content"; one `AdDisplayContainer` and `AdsLoader`; states `idle → waiting → ad → content → postroll-wait → done`; idempotent resume; `ResizeObserver` resize; iPhone branch (R-04, FR-020)
-- [ ] T104 [US5] In `src/features/ads/`, map the ad settings (`locale`, `adTagUrl`, `showCountdown`, `adLabel`, `prerollTimeout`, `postrollTimeout`) and implement `adsInPlaylist` (`first-video`, `every-video`) with the v4 behavior recorded by S-4 (ads are requested once per page; a per-item fix is a future option, `log.md` §8); honor `postrollTimeout` (v4 ignored it; default 5000 ms)
-- [ ] T105 [P] [US5] Add `test/browser/features/ads.test.ts` with a fake `google.ima` (pre-roll, blocked SDK, ad error, playlist ads, post-roll hold)
+- [x] T103 [US5] Implement `src/features/ads/`: load `ima3.js` with timeout and error = "no ads, play content"; one `AdDisplayContainer` and `AdsLoader`; states `idle → waiting → ad → content → postroll-wait → done`; idempotent resume; `ResizeObserver` resize; iPhone branch (R-04, FR-020)
+- [x] T104 [US5] In `src/features/ads/`, map the ad settings (`locale`, `adTagUrl`, `showCountdown`, `adLabel`, `prerollTimeout`, `postrollTimeout`) and implement `adsInPlaylist` (`first-video`, `every-video`) with the v4 behavior recorded by S-4 (ads are requested once per page; a per-item fix is a future option, `log.md` §8); honor `postrollTimeout` (v4 ignored it; default 5000 ms)
+- [x] T105 [P] [US5] Add `test/browser/features/ads.test.ts` with a fake `google.ima` (pre-roll, blocked SDK, ad error, playlist ads, post-roll hold)
 
 ### Other features
 

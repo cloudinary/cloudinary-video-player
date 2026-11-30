@@ -1,9 +1,9 @@
 import { hlsJsConfig, type Strategy } from '../core/adaptive.js';
 import { ERROR_CODE, LIVE_NOT_STARTED_ERROR, probeCloudinaryError, probeRequest, startLiveRetry, startNotReadyWatchdog } from '../core/errors.js';
 import type { PlayerErrorData } from '../core/events.js';
-import { MUTED_VOLUME } from '../core/options/defaults.js';
+import { AD_DEFAULTS, MUTED_VOLUME } from '../core/options/defaults.js';
 import { cleanOptions, normalizeOptions, type RawOptions } from '../core/options/normalize.js';
-import type { SourceOptions } from '../core/options/types.js';
+import type { AdOptions, SourceOptions } from '../core/options/types.js';
 import { buildSource, mergeOptions } from '../core/source/build-source.js';
 import type { Overlay, OverlaySpec } from '../core/overlay.js';
 import type { PlaylistItem } from '../core/playlist/types.js';
@@ -14,6 +14,7 @@ import { setAspectRatio } from '../shell/layout.js';
 import { measureDisplay } from '../shell/poster-url.js';
 import type { Layer, LayerInit } from '../shell/types.js';
 import { skinTemplate } from '../skins/v4/template.js';
+import { createAdGate } from './ad-gate.js';
 import type { FeatureModule } from './context.js';
 import { PLAYER_TAG, type VideojsPlayer } from './element.js';
 import { createErrorDisplay } from './error-display.js';
@@ -83,7 +84,12 @@ export function createLayer({ root, media, options, emit: send }: LayerInit): La
   // The public events, also to the features that listen to them
   const events = featureEvents(send);
   const { emit } = events;
-  const bridge = bridgeEvents(media, player, options, emit);
+  // Aborts on dispose
+  const life = new AbortController();
+  // Ads (R-04): the gate holds the content from the first play request, also while the ads chunk loads
+  const ads = options.ads?.adTagUrl ? ({ ...AD_DEFAULTS, ...options.ads } as Required<AdOptions>) : undefined;
+  const gate = ads && createAdGate(media, ads.prerollTimeout, emit, life.signal);
+  const bridge = bridgeEvents(media, player, options, emit, gate);
   const report = (error: PlayerErrorData): void => {
     errorDisplay.show(error);
     emit('error', error);
@@ -188,6 +194,8 @@ export function createLayer({ root, media, options, emit: send }: LayerInit): La
       if (!failure) {
         // Errors after the media loaded are public as they are
         const onError = (event: Event): void => {
+          // iPhone: an ad plays in the content `<video>`, and IMA reports its errors
+          if (gate?.hides('error')) return;
           stopWatchdog();
           report(errorData(event, media));
         };
@@ -217,7 +225,7 @@ export function createLayer({ root, media, options, emit: send }: LayerInit): La
     // The fluid height: `aspectRatio` (or 16:9) until the delivered video tells its own ratio, as v4
     setAspectRatio(root, own.aspectRatio ?? options.aspectRatio);
     media.addEventListener('loadedmetadata', () => {
-      if (media.videoWidth) setAspectRatio(root, `${media.videoWidth}:${media.videoHeight}`);
+      if (media.videoWidth && !gate?.hides('loadedmetadata')) setAspectRatio(root, `${media.videoWidth}:${media.videoHeight}`);
     }, { signal });
     bridge.reset();
     events.reset();
@@ -237,6 +245,16 @@ export function createLayer({ root, media, options, emit: send }: LayerInit): La
   const items = videoSourceItems(options.videoSources);
   if (options.publicId) load(options.publicId);
   else if (items[0]) load(...itemSource(items[0], items));
+  if (ads && gate) {
+    import('../features/ads/index.js')
+      .then(({ startAds }) => startAds({ media, player, emit, on: events.listen(life.signal), options: ads, signal: life.signal, gate: gate.hooks }))
+      .catch((error: unknown) => {
+        // No ads: the content plays
+        reportError(error);
+        gate.hooks.setBreak(false);
+        gate.hooks.release();
+      });
+  }
 
   const addOverlay = (spec: OverlaySpec): Promise<Overlay> => {
     // The source at the call: its overlays go with it
@@ -250,7 +268,10 @@ export function createLayer({ root, media, options, emit: send }: LayerInit): La
 
   return {
     source: load,
-    play: () => void attached.then(() => media.play()).catch(ignore),
+    play: () => {
+      gate?.requestPlay();
+      void attached.then(() => media.play()).catch(ignore);
+    },
     pause: () => void attached.then(() => media.pause()),
     stop: () =>
       void attached.then(() => {
@@ -280,7 +301,7 @@ export function createLayer({ root, media, options, emit: send }: LayerInit): La
     attachPlaylist: (link) => {
       playlist = link.signal;
       import('../features/playlist/index.js')
-        .then(({ addControls }) => addControls({ media, player, emit, addOverlay, sourceOf }, link))
+        .then(({ addControls }) => addControls({ media, player, emit, on: events.listen(link.signal), addOverlay, sourceOf }, link))
         .catch(reportError);
     },
     sourcesByTag: (tag, byTag) => import('../features/playlist/index.js').then(({ sourcesByTag }) => sourcesByTag(tag, options.cloud, byTag)),
@@ -321,6 +342,7 @@ export function createLayer({ root, media, options, emit: send }: LayerInit): La
     },
     videojs: player,
     dispose: () => {
+      life.abort();
       loading.abort();
       tearDown();
       bridge.dispose();

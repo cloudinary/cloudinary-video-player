@@ -35,8 +35,8 @@ const fragmentOf = (html: string): DocumentFragment => document.createRange().cr
 let controls = 0;
 
 /** Adds the buttons, the auto-advance and the upcoming card of `playlist` until it ends. */
-export function addControls(context: Pick<FeatureContext, 'player'> & UpcomingContext, playlist: PlaylistLink): void {
-  const { media, player } = context;
+export function addControls(context: Pick<FeatureContext, 'player' | 'on'> & UpcomingContext, playlist: PlaylistLink): void {
+  const { media, player, on } = context;
   const { signal } = playlist;
   if (signal.aborted) return;
   const id = `cld-vp-playlist-${++controls}`;
@@ -65,20 +65,17 @@ export function addControls(context: Pick<FeatureContext, 'player'> & UpcomingCo
   update();
   playlist.onChange(update);
 
-  // The next item after the delay, unless the viewer played or sought meanwhile (the media is no longer ended)
+  // The next item after the delay, unless the viewer played or sought meanwhile (the media is no longer ended). The
+  // public `ended`: it comes after a post-roll.
   let timer = 0;
-  media.addEventListener(
-    'ended',
-    () => {
-      const delay = playlist.autoAdvance();
-      if (delay === false) return;
-      window.clearTimeout(timer);
-      timer = window.setTimeout(() => {
-        if (media.ended) playlist.playNext();
-      }, delay * 1000);
-    },
-    { signal },
-  );
+  on('ended', () => {
+    const delay = playlist.autoAdvance();
+    if (delay === false) return;
+    window.clearTimeout(timer);
+    timer = window.setTimeout(() => {
+      if (media.ended) playlist.playNext();
+    }, delay * 1000);
+  });
   signal.addEventListener(
     'abort',
     () => {

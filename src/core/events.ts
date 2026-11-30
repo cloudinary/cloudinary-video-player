@@ -19,7 +19,7 @@ export interface VideoResolution {
 
 /**
  * The one typed list of public events: event name → `eventData` (`undefined` when there is none).
- * Internal events are not in it. Ad events are added when R-04 fixes their names.
+ * Internal events are not in it.
  */
 export interface PlayerEventMap {
   // Media events, forwarded from the media element.
@@ -67,6 +67,17 @@ export interface PlayerEventMap {
   playlistitemchanged: PlaylistItemChange;
   upcomingvideoshow: undefined;
   upcomingvideohide: undefined;
+  // Ad events, with the v4 names (videojs-ima and videojs-contrib-ads).
+  /** An ad break starts: the content waits. */
+  adstart: undefined;
+  /** An ad break ends: the content goes on. */
+  adend: undefined;
+  /** An ad of a break starts. */
+  'ads-ad-started': undefined;
+  /** The IMA error code and message. The ads stop and the content plays. */
+  adserror: PlayerErrorData;
+  /** No pre-roll in `prerollTimeout`, or no post-roll in `postrollTimeout`: the content goes on. */
+  adtimeout: undefined;
 }
 
 export type PlayerEventName = keyof PlayerEventMap;

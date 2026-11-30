@@ -1,0 +1,249 @@
+// Ads (T103–T105, R-04, US5) on the real layer with live `demo` media and a fake `google.ima`: the tests drive the IMA
+// events. No request goes to Google.
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import type { PlayerEventName } from '../../../src/core/events.ts';
+import type { AdOptions } from '../../../src/core/options/types.ts';
+import { PlaylistController } from '../../../src/shell/playlist.ts';
+import { DEMO, LIVE, LIVE_TEST, type MountedLayer, mountLayer, unmountLayers } from '../helpers/layer.ts';
+
+const TAG = 'https://ads.example/vast.xml';
+const AD_EVENTS: ReadonlySet<PlayerEventName> = new Set(['adstart', 'adend', 'ads-ad-started', 'adserror', 'adtimeout']);
+
+type Listener = (event: unknown) => void;
+
+/** One fake SDK for the file: the ads chunk keeps the first `google.ima` it finds. */
+const fake = {
+  calls: [] as string[],
+  loader: {} as Record<string, Listener>,
+  manager: {} as Record<string, Listener>,
+  cues: [] as number[],
+  custom: false,
+};
+
+const manager = {
+  addEventListener: (type: string, listener: Listener) => (fake.manager[type] = listener),
+  getCuePoints: () => fake.cues,
+  init: () => fake.calls.push('init'),
+  start: () => fake.calls.push('start'),
+  resize: () => {},
+  setVolume: (volume: number) => fake.calls.push(`volume ${volume}`),
+  isCustomPlaybackUsed: () => fake.custom,
+  destroy: () => fake.calls.push('manager.destroy'),
+};
+
+(window as unknown as { google: unknown }).google = {
+  ima: {
+    settings: { setLocale: (locale: string) => fake.calls.push(`locale ${locale}`) },
+    AdDisplayContainer: class {
+      initialize = (): number => fake.calls.push('initialize');
+      destroy = (): number => fake.calls.push('display.destroy');
+    },
+    AdsLoader: class {
+      addEventListener = (type: string, listener: Listener): Listener => (fake.loader[type] = listener);
+      requestAds = (request: { adTagUrl: string }): number => fake.calls.push(`requestAds ${request.adTagUrl}`);
+      contentComplete = (): number => fake.calls.push('contentComplete');
+      destroy = (): number => fake.calls.push('loader.destroy');
+    },
+    AdsRequest: class {
+      setAdWillAutoPlay = (): void => {};
+      setAdWillPlayMuted = (): void => {};
+    },
+    AdsRenderingSettings: class {},
+    AdsManagerLoadedEvent: { Type: { ADS_MANAGER_LOADED: 'adsManagerLoaded' } },
+    AdErrorEvent: { Type: { AD_ERROR: 'adError' } },
+    AdEvent: {
+      Type: { CONTENT_PAUSE_REQUESTED: 'contentPauseRequested', CONTENT_RESUME_REQUESTED: 'contentResumeRequested', STARTED: 'start', ALL_ADS_COMPLETED: 'allAdsCompleted' },
+    },
+    UiElements: { AD_ATTRIBUTION: 'adAttribution', COUNTDOWN: 'countdown' },
+    ViewMode: { NORMAL: 'normal' },
+  },
+};
+
+/** The ad tag answers: an ads manager with these cue points (none: a VAST pre-roll; -1: a post-roll). */
+const load = (cues: number[]): void => {
+  fake.cues = cues;
+  fake.loader.adsManagerLoaded?.({ getAdsManager: () => manager });
+};
+const fire = (type: string): void => fake.manager[type]?.({});
+const adError = { getError: () => ({ getErrorCode: () => 1009, getMessage: () => 'No ads' }) };
+
+/** A player with ads on `sea_turtle` (MP4), and the ad request sent. */
+async function withAds(ads: AdOptions = {}): Promise<MountedLayer> {
+  const mounted = mountLayer({ ads: { adTagUrl: TAG, ...ads } });
+  mounted.layer.source(DEMO.seaTurtle, { sourceTypes: ['mp4'] });
+  await expect.poll(() => fake.calls).toContain(`requestAds ${TAG}`);
+  return mounted;
+}
+
+/** The public ad events and the play events, in order. */
+const PLAY_EVENTS: ReadonlySet<PlayerEventName> = new Set(['play', 'pause', 'ended']);
+const story = ({ emitted }: MountedLayer): PlayerEventName[] =>
+  emitted.filter(({ type }) => AD_EVENTS.has(type) || PLAY_EVENTS.has(type)).map(({ type }) => type);
+
+const host = ({ root }: MountedLayer): HTMLElement | null => root.querySelector('.cld-ads');
+
+beforeEach(() => {
+  Object.assign(fake, { calls: [], loader: {}, manager: {}, cues: [], custom: false });
+});
+
+afterEach(() => {
+  unmountLayers();
+  vi.restoreAllMocks();
+});
+
+it('holds a play that comes before the ads chunk loads, plays the pre-roll, then the content', LIVE_TEST, async () => {
+  const mounted = mountLayer({ ads: { adTagUrl: TAG } });
+  const { layer, media } = mounted;
+  layer.source(DEMO.seaTurtle, { sourceTypes: ['mp4'] });
+  layer.play();
+  await expect.poll(() => fake.calls).toContain(`requestAds ${TAG}`);
+  load([]);
+  expect(fake.calls).toEqual(['locale en', `requestAds ${TAG}`, 'initialize', 'init', 'volume 0', 'start']);
+
+  fire('contentPauseRequested');
+  fire('start');
+  expect([media.paused, host(mounted)?.hidden, story(mounted)]).toEqual([true, false, ['adstart', 'ads-ad-started']]);
+
+  fire('contentResumeRequested');
+  fire('allAdsCompleted');
+  await expect.poll(() => media.currentTime, LIVE).toBeGreaterThan(0);
+  expect([host(mounted)?.hidden, story(mounted)]).toEqual([true, ['adstart', 'ads-ad-started', 'adend', 'play']]);
+});
+
+it('calls IMA in the user gesture: a click on the player initializes it, and `play()` starts the loaded pre-roll', async () => {
+  const mounted = await withAds();
+  load([0]);
+  mounted.layer.videojs.dispatchEvent(new MouseEvent('click'));
+  expect(fake.calls.slice(-1)).toEqual(['initialize']);
+  mounted.layer.play();
+  expect(fake.calls.slice(-3)).toEqual(['init', 'volume 0', 'start']);
+});
+
+it('keeps the content under a mid-roll: its media events are not public, and a play during the ad is paused again', LIVE_TEST, async () => {
+  const mounted = await withAds();
+  const { media } = mounted;
+  load([30]);
+  expect(fake.calls.at(-1)).toBe('start');
+  await media.play();
+  await expect.poll(() => media.currentTime, LIVE).toBeGreaterThan(0);
+
+  fire('contentPauseRequested');
+  expect(media.paused).toBe(true);
+  await media.play().catch(() => {});
+  await expect.poll(() => media.paused).toBe(true);
+
+  fire('contentResumeRequested');
+  await expect.poll(() => story(mounted)).toEqual(['play', 'adstart', 'adend', 'play']);
+});
+
+it('plays the content when the pre-roll does not come in `prerollTimeout`, and drops the ads that come later (v4)', LIVE_TEST, async () => {
+  const mounted = await withAds({ prerollTimeout: 300 });
+  void mounted.media.play().catch(() => {});
+  // Well before the default 5 s
+  await expect.poll(() => story(mounted), { timeout: 2000 }).toEqual(['adtimeout', 'play']);
+
+  load([0]);
+  expect([fake.calls.includes('start'), fake.calls.includes('manager.destroy'), host(mounted)]).toEqual([false, true, null]);
+});
+
+it('reports an ad error and plays the held content', LIVE_TEST, async () => {
+  const mounted = await withAds();
+  void mounted.media.play().catch(() => {});
+  fake.loader.adError?.(adError);
+  await expect.poll(() => story(mounted), LIVE).toEqual(['adserror', 'play']);
+  expect([mounted.dataOf('adserror'), host(mounted)]).toEqual([[{ code: 1009, message: 'No ads' }], null]);
+});
+
+it('delays the public `ended` until the post-roll ends', LIVE_TEST, async () => {
+  const mounted = await withAds();
+  const { media } = mounted;
+  load([-1]);
+  await media.play();
+  media.currentTime = media.duration - 0.3;
+  await expect.poll(() => fake.calls, LIVE).toContain('contentComplete');
+  expect(story(mounted)).toEqual(['play', 'pause']);
+
+  fire('contentPauseRequested');
+  fire('contentResumeRequested');
+  fire('allAdsCompleted');
+  await expect.poll(() => story(mounted)).toEqual(['play', 'pause', 'adstart', 'adend', 'ended']);
+});
+
+it('auto-advances a playlist after the post-roll', LIVE_TEST, async () => {
+  const mounted = await withAds();
+  const { layer, media } = mounted;
+  const playlist = new PlaylistController(
+    {
+      player: null,
+      load: (item, play) => {
+        layer.source(item.publicId, item);
+        if (play) layer.play();
+      },
+      created: () => {},
+    },
+    { autoAdvance: 0 },
+  );
+  layer.attachPlaylist(playlist);
+  playlist.ready([
+    { publicId: DEMO.seaTurtle, sourceTypes: ['mp4'] },
+    { publicId: DEMO.dog, sourceTypes: ['mp4'] },
+  ]);
+  load([-1]);
+  await media.play();
+  media.currentTime = media.duration - 0.3;
+  await expect.poll(() => fake.calls, LIVE).toContain('contentComplete');
+  expect(layer.state.currentPublicId).toBe(DEMO.seaTurtle);
+
+  fire('contentPauseRequested');
+  fire('contentResumeRequested');
+  await expect.poll(() => layer.state.currentPublicId).toBe(DEMO.dog);
+});
+
+it('sends the public `ended` after `postrollTimeout` when the post-roll does not come', LIVE_TEST, async () => {
+  const mounted = await withAds({ postrollTimeout: 300 });
+  const { media } = mounted;
+  load([-1]);
+  await media.play();
+  media.currentTime = media.duration - 0.3;
+  await expect.poll(() => fake.calls, LIVE).toContain('contentComplete');
+  // Well before the default 5 s
+  await expect.poll(() => story(mounted), { timeout: 2000 }).toEqual(['play', 'pause', 'adtimeout', 'ended']);
+});
+
+it('ends the ads with a source change after they started: the next source plays at once (v4: ads once per page)', LIVE_TEST, async () => {
+  const mounted = await withAds();
+  const { layer, media } = mounted;
+  void media.play().catch(() => {});
+  load([0]);
+  await expect.poll(() => fake.calls).toContain('start');
+  fire('contentPauseRequested');
+
+  layer.source(DEMO.dog, { sourceTypes: ['mp4'] });
+  expect([fake.calls.includes('manager.destroy'), host(mounted)]).toEqual([true, null]);
+  layer.play();
+  await expect.poll(() => media.currentTime, LIVE).toBeGreaterThan(0);
+  expect([layer.state.currentPublicId, story(mounted).filter((type) => AD_EVENTS.has(type))]).toEqual([DEMO.dog, ['adstart', 'adend']]);
+});
+
+it('removes the ads on dispose during an ad', async () => {
+  const mounted = await withAds();
+  void mounted.media.play().catch(() => {});
+  load([0]);
+  await expect.poll(() => fake.calls).toContain('start');
+  fire('contentPauseRequested');
+  mounted.layer.dispose();
+  expect(fake.calls.slice(-3)).toEqual(['manager.destroy', 'loader.destroy', 'display.destroy']);
+});
+
+it('iPhone: lets the ad play in the content `<video>` and hides its media events and `ended`', LIVE_TEST, async () => {
+  const mounted = await withAds();
+  const { media } = mounted;
+  fake.custom = true;
+  void media.play().catch(() => {});
+  load([0]);
+  await expect.poll(() => fake.calls).toContain('start');
+  fire('contentPauseRequested');
+  await media.play();
+  media.dispatchEvent(new Event('ended'));
+  expect([media.paused, fake.calls.includes('contentComplete'), story(mounted)]).toEqual([false, false, ['adstart']]);
+});
