@@ -1,6 +1,7 @@
 // Shell test helpers: a fake layer module (no Video.js, no network), a fake video service and page clean-up.
 import { vi } from 'vitest';
 import type { PlayerEventName } from '../../../src/core/events.ts';
+import type { PlaylistItem } from '../../../src/core/playlist/types.ts';
 import { setLoaders } from '../../../src/shell/load-player.ts';
 import type { Layer, LayerInit, LayerModule, LayerState, PosterModule } from '../../../src/shell/types.ts';
 import type { PlayerEvent, VideoPlayer } from '../../../src/shell/video-player.ts';
@@ -30,6 +31,15 @@ export interface FakeLayer extends Layer {
 /** Every fake layer call of the page, in order; a test may push event names into it too. */
 export const journal: unknown[][] = [];
 
+/** One `sourcesByTag()` call of a fake layer, held until the test answers it. */
+export interface TagRequest {
+  readonly tag: string;
+  resolve(items: PlaylistItem[]): void;
+  reject(error: Error): void;
+}
+
+export const tagRequests: TagRequest[] = [];
+
 /** A layer that records its calls. */
 export function createFakeLayer(init: LayerInit): FakeLayer {
   const calls: unknown[][] = [];
@@ -58,6 +68,11 @@ export function createFakeLayer(init: LayerInit): FakeLayer {
       record('addOverlay')(spec);
       const overlay = { visible: false, show: record('overlay.show'), hide: record('overlay.hide'), remove: record('overlay.remove') };
       return Promise.resolve(overlay);
+    },
+    attachPlaylist: record('attachPlaylist'),
+    sourcesByTag: (tag, options) => {
+      record('sourcesByTag')(tag, options);
+      return new Promise((resolve, reject) => tagRequests.push({ tag, resolve, reject }));
     },
     dispose: record('dispose'),
     state: LIVE_STATE,
@@ -94,6 +109,7 @@ export function useFakeModules(): void {
 export function resetFakeModules(): void {
   layers.length = 0;
   journal.length = 0;
+  tagRequests.length = 0;
 }
 
 /** One video service request, held until the test answers it. */

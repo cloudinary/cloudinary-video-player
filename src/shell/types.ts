@@ -6,6 +6,7 @@ import type { PlayerEventArgs, PlayerEventName } from '../core/events.js';
 import type { NormalizedOptions } from '../core/options/normalize.js';
 import type { SourceOptions } from '../core/options/types.js';
 import type { Overlay, OverlaySpec } from '../core/overlay.js';
+import type { ByTagOptions, PlaylistItem, PlaylistLink } from '../core/playlist/types.js';
 
 /** Dispatches one public event to the player's listeners (contracts/events.md). */
 export type Emit = <K extends PlayerEventName>(type: K, ...args: PlayerEventArgs<K>) => void;
@@ -51,6 +52,10 @@ export interface Layer {
   exitMaximize(): void;
   /** An overlay of the current source, once its code loads (FR-039). */
   addOverlay(spec: OverlaySpec): Promise<Overlay>;
+  /** Adds the controls and the auto-advance of `playlist` (FR-021), until its `signal` aborts. */
+  attachPlaylist(playlist: PlaylistLink): void;
+  /** The playlist items of the videos with `tag`; rejects when the cloud gives no list. */
+  sourcesByTag(tag: string, options?: ByTagOptions): Promise<PlaylistItem[]>;
   readonly state: LayerState;
   /** The Video.js 10 player element (FR-035): an escape hatch with no stability promise. */
   readonly videojs: HTMLElement;

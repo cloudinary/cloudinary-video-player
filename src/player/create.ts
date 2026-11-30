@@ -245,6 +245,10 @@ export function createLayer({ root, media, options, emit }: LayerInit): Layer {
       created.catch(reportError);
       return created;
     },
+    attachPlaylist: (playlist) => {
+      import('../features/playlist/index.js').then(({ addControls }) => addControls({ media, player }, playlist)).catch(reportError);
+    },
+    sourcesByTag: (tag, byTag) => import('../features/playlist/index.js').then(({ sourcesByTag }) => sourcesByTag(tag, options.cloud, byTag)),
     state: {
       get currentPublicId() {
         return publicId;

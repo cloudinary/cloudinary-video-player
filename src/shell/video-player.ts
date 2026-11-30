@@ -4,10 +4,13 @@ import { MUTED_VOLUME } from '../core/options/defaults.js';
 import type { NormalizedOptions } from '../core/options/normalize.js';
 import type { SourceOptions } from '../core/options/types.js';
 import { deferredOverlay, type Overlay, type OverlaySpec } from '../core/overlay.js';
+import type { PlaylistOptions } from '../core/playlist/state.js';
+import type { ByTagOptions, Playlist, PlaylistItem } from '../core/playlist/types.js';
 import { whenLoadable } from './gate.js';
 import { setAspectRatio, setSkin } from './layout.js';
 import { removeLazyCover } from './lazy.js';
 import { load } from './load-player.js';
+import { PlaylistController } from './playlist.js';
 import { paintPoster } from './poster.js';
 import type { Emit, Layer, LayerState } from './types.js';
 
@@ -41,6 +44,7 @@ export class VideoPlayer {
   #layer: Layer | undefined;
   #disposed = false;
   #publicId: string;
+  #playlist: PlaylistController<VideoPlayer> | null = null;
   readonly #abort = new AbortController();
 
   /**
@@ -159,12 +163,96 @@ export class VideoPlayer {
     return this;
   }
 
-  /** Loads a source. The last call wins; an earlier load stops. */
+  /** Loads a source. The last call wins; an earlier load stops. It ends the playlist. */
   source(source: SourceInput, options?: SourceOptions): this {
     const [publicId, own] = typeof source === 'string' ? [source, options] : [source.publicId, { ...source, ...options }];
+    this.#endPlaylist();
+    this.#willLoad(publicId, own);
+    return this.#run((layer) => layer.source(publicId, own));
+  }
+
+  // The public ID at once, and the poster before the layer: the layer shows the poster of every later source
+  #willLoad(publicId: string, own: SourceOptions | undefined): void {
     this.#publicId = publicId;
     if (!this.#layer) this.#paintPoster(publicId, own);
-    return this.#run((layer) => layer.source(publicId, own));
+  }
+
+  /** The playlist (FR-021), or `null`: it ends on the next playlist, a `source()` call and dispose. */
+  playlist(): Playlist<VideoPlayer> | null;
+  /** Plays `sources` as a playlist: the first one loads. */
+  playlist(sources: readonly SourceInput[], options?: PlaylistOptions): this;
+  playlist(sources?: readonly SourceInput[], options?: PlaylistOptions): Playlist<VideoPlayer> | null | this {
+    if (!sources) return this.#playlist;
+    this.#startPlaylist(options).ready(sources.map((source) => (typeof source === 'string' ? { publicId: source } : source)));
+    return this;
+  }
+
+  /**
+   * Plays the videos with `tag` as a playlist (the cloud must allow the "Resource list" type). The playlist exists
+   * at once: `playNext()` and the other moves wait for the list. Rejects, and ends the playlist, when no list comes.
+   */
+  playlistByTag(tag: string, options: PlaylistOptions & ByTagOptions = {}): Promise<this> {
+    const playlist = this.#startPlaylist(options);
+    return this.sourcesByTag(tag, options).then(
+      (items) => {
+        playlist.ready(items);
+        return this;
+      },
+      (error: unknown) => {
+        if (this.#playlist === playlist) this.#endPlaylist();
+        throw error;
+      },
+    );
+  }
+
+  /** The playlist items of the videos with `tag`, as `playlist()` takes them (v4). */
+  sourcesByTag(tag: string, options?: ByTagOptions): Promise<PlaylistItem[]> {
+    return new Promise((resolve, reject) => this.#run((layer) => void layer.sourcesByTag(tag, options).then(resolve, reject)));
+  }
+
+  /** Plays the next playlist item; while a list by tag loads, it waits for the list. */
+  playNext(): this {
+    this.#playlist?.playNext();
+    return this;
+  }
+
+  playPrevious(): this {
+    this.#playlist?.playPrevious();
+    return this;
+  }
+
+  #startPlaylist(options: PlaylistOptions = {}): PlaylistController<VideoPlayer> {
+    this.#endPlaylist();
+    // Queued player calls: in call order with the others, and none once the playlist ended
+    const playlist: PlaylistController<VideoPlayer> = new PlaylistController(
+      {
+        player: this,
+        load: (item, play, change) => {
+          this.#willLoad(item.publicId, item);
+          this.#run((layer) => {
+            if (playlist.signal.aborted) return;
+            layer.source(item.publicId, item);
+            if (play) layer.play();
+            this.#emit('playlistitemchanged', change);
+          });
+        },
+        created: () =>
+          this.#run(() => {
+            if (!playlist.signal.aborted) this.#emit('playlistcreated');
+          }),
+      },
+      options,
+    );
+    this.#playlist = playlist;
+    this.#run((layer) => {
+      if (!playlist.signal.aborted) layer.attachPlaylist(playlist);
+    });
+    return playlist;
+  }
+
+  #endPlaylist(): void {
+    this.#playlist?.end();
+    this.#playlist = null;
   }
 
   play(): this {
@@ -280,6 +368,7 @@ export class VideoPlayer {
     if (this.#disposed) return;
     this.#disposed = true;
     this.#abort.abort();
+    this.#endPlaylist();
     this.#queue = [];
     this.#layer?.dispose();
     this.#layer = undefined;

@@ -72,6 +72,16 @@ New in v5: `addOverlay(spec)` (§5).
 | `currentIndex(i?)` | `currentIndex()` getter; set with `playAtIndex(i)` |
 | `repeat(b?)`, `autoAdvance(delay?)`, `presentUpcoming(delay?)` | Getters keep the name; setters become `setRepeat(b)`, `setAutoAdvance(delay)`, `setPresentUpcoming(delay)` (same policy as §3) |
 
+Decided (T099):
+
+- An item is the source options of `player.source()` with its `publicId` (data-model §8). `list()`, `currentSource()` and the `current` and `next` of `playlistitemchanged` are items, not v4 `VideoSource` objects: v4 `source.publicId()` becomes `item.publicId`.
+- `player.playlist()` gives the playlist at once, also before `ready`, or `null` when there is none. A playlist ends on the next `playlist()` or `playlistByTag()`, on a `source()` call and on dispose. The handle of an ended playlist does nothing.
+- `player()` gives the `VideoPlayer`.
+- `playlistByTag()` makes the playlist at once: moves before the list comes wait for it. It rejects, and ends the playlist, when the cloud gives no list. `sourcesByTag()` resolves to items `{ info, ...sourceParams, publicId }` (`info` is the contextual metadata) and waits for `ready`, as the other actions do.
+- Without a playlist, `playNext()` and `playPrevious()` of the player do nothing (v4 threw).
+- Events: `sourcechanged`, then `playlistitemchanged`, then `playlistcreated` after the first item (v4 order).
+- While a playlist exists, the control bar has previous and next buttons around the play button (v4). They are `aria-disabled` at the ends of the list, and hidden below 15rem, as the captions and chapters buttons.
+
 ## 5. Overlay API (FR-039, new)
 
 ```ts

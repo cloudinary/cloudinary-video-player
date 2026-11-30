@@ -1,5 +1,6 @@
 // The v4 icons (T084, D-20): the skin and the feature menus draw the v4 SVGs, in the text color of each skin.
 import { afterEach, describe, expect, it } from 'vitest';
+import { PlaylistController } from '../../../src/shell/playlist.ts';
 import { DEMO, LIVE, LIVE_TEST, type MountedLayer, mountLayer, unmountLayers } from '../helpers/layer.ts';
 
 afterEach(unmountLayers);
@@ -14,7 +15,7 @@ for (const [path, module] of Object.entries(import.meta.glob<Record<string, stri
 const shapes = (root: ParentNode): string[] => [...root.querySelectorAll('path')].map((path) => path.getAttribute('d') ?? '');
 const parse = (svg: string): Document => new DOMParser().parseFromString(svg, 'image/svg+xml');
 
-/** Every control (and the speed, chapters and captions menu chunks, and an overlay), started so that all of them show. */
+/** Every control (and the speed, chapters and captions menu chunks, an overlay and the playlist buttons), started so that all of them show. */
 async function startAll(options = {}): Promise<MountedLayer> {
   const mounted = mountLayer({ controls: true, showJumpControls: true, pictureInPictureToggle: true, playbackRates: [1, 2], chaptersButton: true, ...options });
   // No default track, so no caption file loads; the object form of chapters loads no file either
@@ -27,7 +28,8 @@ async function startAll(options = {}): Promise<MountedLayer> {
   mounted.media.pause();
   // The close button of an overlay
   (await mounted.layer.addOverlay({ content: { title: 'Icons' }, placement: 'corner' })).show();
-  for (const name of ['check', 'captions-on', 'chapters', 'close']) await expect.poll(() => mounted.root.querySelector(`media-icon[name="${name}"] svg`), LIVE).not.toBeNull();
+  mounted.layer.attachPlaylist(new PlaylistController({ player: null, load: () => {}, created: () => {} }));
+  for (const name of ['check', 'captions-on', 'chapters', 'close', 'next-item']) await expect.poll(() => mounted.root.querySelector(`media-icon[name="${name}"] svg`), LIVE).not.toBeNull();
   return mounted;
 }
 

@@ -1,0 +1,83 @@
+// The playlist controls (T099, FR-021): the previous and next buttons around the play button of the control bar and
+// the auto-advance, as v4; and the list by tag. The shell keeps the playlist; the layer loads this chunk on the first
+// `playlist()`, `playlistByTag()` or `sourcesByTag()` call. The buttons reuse the skin's button look, also when
+// disabled at the ends of the list.
+import { registerIcons } from '@videojs/html/icons';
+import { itemsFromList, listUrl } from '../../core/playlist/by-tag.js';
+import type { ByTagOptions, PlaylistItem, PlaylistLink } from '../../core/playlist/types.js';
+import type { CloudConfig } from '../../core/options/types.js';
+import { nextItemIcon } from '../../icons/next-item.js';
+import { previousItemIcon } from '../../icons/previous-item.js';
+import type { FeatureContext } from '../../player/context.js';
+
+registerIcons('compat', { 'previous-item': previousItemIcon, 'next-item': nextItemIcon });
+
+/** The items of the videos with `tag` (v4 `sourcesByTag`). Rejects when the cloud gives no list. */
+export async function sourcesByTag(tag: string, cloud: CloudConfig, options?: ByTagOptions): Promise<PlaylistItem[]> {
+  const response = await fetch(listUrl(tag, cloud));
+  if (!response.ok) throw new Error(`cloudinary: no video list for the tag "${tag}" (HTTP ${response.status})`);
+  return itemsFromList(await response.json(), options);
+}
+
+// `type="button"`: never submits a form the integrator put the player in. Video.js has no text for these: English
+// until a locale has one.
+const button = (id: string, name: string, label: string): string => `
+<button type="button" class="media-button cld-playlist-${name}" id="${id}-${name}" aria-label="${label}">
+<media-icon family="compat" name="${name}-item" class="media-button-icon">
+</media-icon>
+</button>
+<media-tooltip trigger="${id}-${name}" side="top" class="media-popup media-popup-safe-area media-popup-transition media-tooltip-popup">${label}</media-tooltip>`;
+
+const fragmentOf = (html: string): DocumentFragment => document.createRange().createContextualFragment(html);
+
+// `trigger` finds its button by document ID: unique per player
+let controls = 0;
+
+/** Adds the buttons and the auto-advance of `playlist` until it ends. */
+export function addControls({ media, player }: Pick<FeatureContext, 'media' | 'player'>, playlist: PlaylistLink): void {
+  const { signal } = playlist;
+  if (signal.aborted) return;
+  const id = `cld-vp-playlist-${++controls}`;
+  const previous = fragmentOf(button(id, 'previous', 'Previous video'));
+  const next = fragmentOf(button(id, 'next', 'Next video'));
+  const [previousButton, nextButton] = [previous, next].map((part) => part.querySelector('button') as HTMLButtonElement);
+  const parts = [...previous.children, ...next.children];
+  previousButton.addEventListener('click', () => playlist.playPrevious());
+  nextButton.addEventListener('click', () => playlist.playNext());
+  // Around the play button of the control bar (after its tooltip), as v4
+  const play = player.querySelector('.video-controls-start > media-play-button') as HTMLElement;
+  play.before(previous);
+  (play.nextElementSibling ?? play).after(next);
+
+  // `aria-disabled`, not `disabled`: the focus stays on the button at the end of the list
+  const update = (): void => {
+    const index = playlist.currentIndex();
+    previousButton.setAttribute('aria-disabled', String(index <= 0));
+    nextButton.setAttribute('aria-disabled', String(index < 0 || (!playlist.repeat() && index >= playlist.length() - 1)));
+  };
+  update();
+  playlist.onChange(update);
+
+  // The next item after the delay, unless the viewer played or sought meanwhile (the media is no longer ended)
+  let timer = 0;
+  media.addEventListener(
+    'ended',
+    () => {
+      const delay = playlist.autoAdvance();
+      if (delay === false) return;
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => {
+        if (media.ended) playlist.playNext();
+      }, delay * 1000);
+    },
+    { signal },
+  );
+  signal.addEventListener(
+    'abort',
+    () => {
+      window.clearTimeout(timer);
+      for (const part of parts) part.remove();
+    },
+    { once: true },
+  );
+}

@@ -2,6 +2,7 @@
  * Public player events (contracts/events.md, FR-027) and the extended-event logic.
  * The extended events are pure: the layer feeds media state in, the tracker emits typed events out.
  */
+import type { PlaylistItemChange } from './playlist/types.js';
 
 /** `eventData` of `error`: a media error or a Cloudinary error. */
 export interface PlayerErrorData {
@@ -62,9 +63,8 @@ export interface PlayerEventMap {
   /** Media or Cloudinary error. */
   error: PlayerErrorData;
   dispose: undefined;
-  // Playlist events. `unknown` until the playlist state types land (T044).
   playlistcreated: undefined;
-  playlistitemchanged: { readonly playlist: unknown; readonly current: unknown; readonly next: unknown };
+  playlistitemchanged: PlaylistItemChange;
   upcomingvideoshow: undefined;
   upcomingvideohide: undefined;
 }
