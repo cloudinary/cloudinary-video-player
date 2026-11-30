@@ -2649,6 +2649,26 @@
       }
     }
 
+    /* The logo link (`showLogo`), last in the control bar after a divider, as v4 */
+    :where(.media-skin[data-theme="compat"][data-preset="video"]) .cld-logo {
+      margin-inline-start: calc(var(--media-spacing) * 2);
+    }
+
+    :where(.media-skin[data-theme="compat"][data-preset="video"]) .cld-logo::before {
+      content: "";
+      inset-block: calc(var(--media-spacing) * 2);
+      inset-inline-start: calc(var(--media-spacing) * -1);
+      border-inline-start: 1px solid;
+      opacity: 0.25;
+      position: absolute;
+    }
+
+    :where(.media-skin[data-theme="compat"][data-preset="video"]) .cld-logo-icon {
+      width: calc(var(--media-spacing) * 6);
+      height: calc(var(--media-spacing) * 6);
+      object-fit: contain;
+    }
+
     @container media-root (width < 22.5rem) {
       :where(.media-skin[data-theme="compat"][data-preset="video"]) .video-controls-center-play-icon {
         width: calc(var(--media-spacing) * 5) !important;

@@ -31,7 +31,7 @@ export const oneOf =
   (...values: unknown[]): Check =>
   (value) =>
     values.includes(value);
-const isHttpUrl: Check = (value) => isString(value) && /^https?:\/\//i.test(value as string);
+export const isHttpUrl = (value: unknown): value is string => isString(value) && /^https?:\/\//i.test(value as string);
 const isTransformation: Check = (value) =>
   isString(value) || isPlainObject(value) || (Array.isArray(value) && value.every((step) => isString(step) || isPlainObject(step)));
 

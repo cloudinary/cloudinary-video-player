@@ -179,7 +179,7 @@ description: "Task list for the Cloudinary Video Player v5 rewrite on Video.js 1
 - [ ] T084 [P] [US1] Add SVG icons in `src/icons/` (v10 icons plus our own; no icon font)
 - [x] T085 [US1] Implement `bigPlayButton: 'init'`, the Video.js 10 mobile controls and `playbackRates` (speed button with the `rates` list) in `src/skins/` (the speed button is a feature chunk, `src/features/playback-rates/`; the mobile controls are the Compat ones; log.md §12)
 - [x] T086 [P] [US7] Implement `src/features/title/` (title and description from options or `info`, rendered as text) (`true` reads the metadata; `Source.info`; log.md §12)
-- [ ] T087 [P] [US7] Implement `src/features/logo/` (`showLogo`, `logoImageUrl`, `logoOnclickUrl`; URL checked, text only)
+- [x] T087 [P] [US7] Implement `src/features/logo/` (`showLogo`, `logoImageUrl`, `logoOnclickUrl`; URL checked, text only) (log.md §12)
 - [ ] T088 [P] [US7] Implement `src/features/jump/` (±10 s buttons, `showJumpControls`)
 - [ ] T089 [P] [US7] Implement the picture-in-picture toggle (`pictureInPictureToggle`) through the public Video.js 10 control in `src/skins/`
 - [ ] T090 [P] [US7] Implement `src/features/context-menu/` (`hideContextMenu`)
