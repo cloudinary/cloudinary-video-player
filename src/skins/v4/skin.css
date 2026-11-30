@@ -1953,6 +1953,28 @@
       display: none;
     }
 
+    /* The AI highlights graph (highlights-graph feature), above the track while the slider is in use, as v4 */
+    :where(.media-skin[data-theme="compat"][data-preset="video"]) .cld-highlights-graph {
+      pointer-events: none;
+      opacity: 0;
+      height: calc(var(--media-spacing) * 5);
+      transition: opacity var(--media-duration-fast) cubic-bezier(0, 0, 0.2, 1);
+      position: absolute;
+      inset-inline: 0;
+      bottom: 50%;
+    }
+
+    :where(.media-skin[data-theme="compat"][data-preset="video"]) :where(.media-time-slider:is([data-pointing], [data-dragging], :has(:focus-visible))) .cld-highlights-graph {
+      opacity: 0.8;
+    }
+
+    :where(.media-skin[data-theme="compat"][data-preset="video"]) .cld-highlights-graph > svg {
+      fill: currentColor;
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
     /* The track without the chapters element (it loads with the chapters feature): one segment */
     :where(.media-skin[data-theme="compat"][data-preset="video"]) .media-time-slider > .media-time-slider-track {
       --media-slider-chapter-start: 0%;
