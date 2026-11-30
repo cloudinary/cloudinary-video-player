@@ -5,6 +5,7 @@ import type { PlayerEventName } from '../../../src/core/events.ts';
 import { normalizeOptions } from '../../../src/core/options/normalize.ts';
 import type { PlayerOptions } from '../../../src/core/options/types.ts';
 import { createLayer } from '../../../src/player/index.ts';
+import { setSkin } from '../../../src/shell/layout.ts';
 import type { Emit, Layer } from '../../../src/shell/types.ts';
 
 /**
@@ -52,7 +53,10 @@ export function mountLayer(options: PlayerOptions = {}): MountedLayer {
 
   const emitted: MountedLayer['emitted'] = [];
   const emit = ((type: PlayerEventName, eventData?: unknown) => emitted.push({ type, eventData })) as Emit;
-  const layer = createLayer({ root, media, options: normalizeOptions([{ cloudName: DEMO.cloudName, muted: true, ...options }]), emit });
+  const normalized = normalizeOptions([{ cloudName: DEMO.cloudName, muted: true, ...options }]);
+  // As the shell does before it loads the layer
+  setSkin(root, normalized.skin, normalized.colors);
+  const layer = createLayer({ root, media, options: normalized, emit });
 
   const engines: string[] = [];
   const observer = new MutationObserver((records) => {

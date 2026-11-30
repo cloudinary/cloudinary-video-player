@@ -174,7 +174,7 @@ description: "Task list for the Cloudinary Video Player v5 rewrite on Video.js 1
 **Exit**: SC-009 on the default skin (zero axe violations, keyboard only); default CSS ≤ 12 KB.
 
 - [ ] T081 [US1] Restyle the ejected skin in `src/skins/` to the v4 dark and light skins (FR-040); one set of CSS tokens; `skin` option switches dark/light
-- [ ] T082 [P] [US7] Implement `src/features/colors/`: `colors` → CSS variables (`--color-*`)
+- [x] T082 [P] [US7] Implement `src/features/colors/`: `colors` → CSS variables (`--color-*`) (done in the shell, `setSkin`, so the colors do not jump; log.md §12)
 - [ ] T083 [P] [US1] Add Inter (Latin subset, ≤ 2 weights, `woff2`) served from Cloudinary with `@font-face` in `src/skins/` and `font-display: swap`; `fontFace` loads a named font when set (FR-041)
 - [ ] T084 [P] [US1] Add SVG icons in `src/icons/` (v10 icons plus our own; no icon font)
 - [ ] T085 [US1] Implement `bigPlayButton: 'init'`, the Video.js 10 mobile controls and `playbackRates` (speed button with the `rates` list) in `src/skins/`

@@ -49,7 +49,6 @@ export function createLayer({ root, media, options, emit }: LayerInit): Layer {
   root.append(player);
   // A direct child of <media-container>: its CSS hides the controls while it shows
   const errorDisplay = createErrorDisplay(player.querySelector('media-container') as HTMLElement);
-  root.classList.add(`cld-video-player-skin-${options.skin}`);
 
   // Controls that v4 showed only on request
   if (!options.showJumpControls) for (const button of player.querySelectorAll('media-seek-button')) button.remove();

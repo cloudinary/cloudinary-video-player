@@ -1,0 +1,43 @@
+/*
+ * The v4 look (T081): the v4 color variables drive the skin tokens. The shell sets the skin class (`skin` option)
+ * and the given `colors` on the root as `--color-*` before the layer loads. Layered, so customer CSS wins.
+ */
+@layer base.theme {
+  .cld-video-player {
+    --color-base: #000000;
+    --color-accent: #0D9AFF;
+    --color-text: #FFFFFF;
+  }
+
+  .cld-video-player.cld-video-player-skin-light {
+    --color-base: #FFFFFF;
+    --color-text: #000000;
+  }
+}
+
+/* After the Compat preset in the same layer, and more specific; the preference overrides still win. */
+@layer base.preset {
+  .cld-video-player .media-skin[data-theme="compat"] {
+    --media-background: var(--color-base);
+    --media-backdrop: var(--color-base);
+    --media-foreground: var(--color-text);
+    --media-popover: color-mix(in srgb, var(--color-base) 85%, transparent);
+    --media-popover-foreground: var(--color-text);
+    /* Menu items: the v4 hover and selected background */
+    --media-accent: color-mix(in srgb, var(--color-text) 20%, transparent);
+    --media-accent-foreground: var(--color-text);
+    --media-muted: color-mix(in srgb, var(--color-text) 20%, transparent);
+    --media-primary: var(--color-accent);
+    --media-primary-foreground: var(--color-base);
+    /* The text color, not the accent: the v4 accent has less than 3:1 on the light base */
+    --media-ring: var(--color-text);
+    --media-button-highlight: color-mix(in srgb, var(--color-text) 15%, transparent);
+    --media-scrollbar-thumb-color: color-mix(in srgb, var(--color-text) 30%, transparent);
+    --media-controls-gradient: linear-gradient(
+      to top,
+      color-mix(in srgb, var(--color-base) 50%, transparent),
+      transparent 40% 60%,
+      color-mix(in srgb, var(--color-base) 40%, transparent)
+    );
+  }
+}

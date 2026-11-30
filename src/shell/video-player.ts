@@ -4,7 +4,7 @@ import { MUTED_VOLUME } from '../core/options/defaults.js';
 import type { NormalizedOptions } from '../core/options/normalize.js';
 import type { SourceOptions } from '../core/options/types.js';
 import { whenLoadable } from './gate.js';
-import { setAspectRatio } from './layout.js';
+import { setAspectRatio, setSkin } from './layout.js';
 import { removeLazyCover } from './lazy.js';
 import { load } from './load-player.js';
 import { paintPoster } from './poster.js';
@@ -71,6 +71,7 @@ export class VideoPlayer {
       // The layout first: a lazy or scheduled player keeps its final size while it waits (v4)
       this.#root.classList.toggle('cld-fluid', applied.fluid ?? false);
       setAspectRatio(this.#root, applied.aspectRatio);
+      setSkin(this.#root, applied.skin, applied.colors);
       // A click on the lazy play button asks to play too: queued, it runs at `ready`
       if (await whenLoadable(this.#root, applied, signal)) this.play();
       const module = await load('player');
