@@ -2,6 +2,7 @@ import { cleanOptions, resolveCloudConfig, type NormalizedOptions, type RawOptio
 import type { CloudConfig, PosterOptions, SourceOptions, Transformation, TransformationStep } from '../options/types.js';
 import { isRawUrl, mediaUrl, queryParamsOf } from '../url/media-url.js';
 import { transformationString } from '../url/transformation.js';
+import { chaptersSpec } from '../tracks/chapters.js';
 import { textTrackSpecs } from '../tracks/text-tracks.js';
 import { VIDEO_EXTENSIONS, transformationValue } from './codecs.js';
 import { resolvePoster } from './poster.js';
@@ -38,6 +39,9 @@ export function resolveSource(options: SourceOptions, cloud: CloudConfig, displa
   const kind: SourceKind = raw ? 'raw-url' : sourceTypes.includes('audio') ? 'audio' : 'video';
   const id = raw ? undefined : publicId.replace(kind === 'audio' ? AUDIO_EXTENSION : VIDEO_EXTENSION, '');
   const asset = { cloud, publicId: id, resourceType, type };
+  // The video service serves a Cloudinary asset only
+  const target = id === undefined ? undefined : { ...asset, publicId: id };
+  const chapters = chaptersSpec(options.chapters, target, queryParams);
   const sources = id === undefined
     ? rawUrlRenditions(publicId, sourceTypes)
     : renditions({
@@ -63,8 +67,9 @@ export function resolveSource(options: SourceOptions, cloud: CloudConfig, displa
     poster: poster && Object.freeze(poster),
     withCredentials: options.withCredentials === true,
     queryParams,
-    textTracks: freezeAll(textTrackSpecs(options.textTracks, id === undefined ? undefined : { ...asset, publicId: id }, queryParams)),
+    textTracks: freezeAll(textTrackSpecs(options.textTracks, target, queryParams)),
     textTrackOptions: Object.freeze(structuredClone(options.textTracks?.options ?? {})),
+    chapters: chapters && Object.freeze('starts' in chapters ? { starts: freezeAll([...chapters.starts]) } : chapters),
     ...sourceText(options, raw),
   });
 }
