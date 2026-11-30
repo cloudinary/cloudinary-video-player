@@ -8,6 +8,13 @@ const ALLOWED_CONSOLE_ERRORS: RegExp[] = [];
 const MEDIA_HOSTS = /res\.cloudinary\.com|video_service/;
 const AXE_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
 
+/**
+ * Playwright's Linux WebKit build does not play hls.js or dash.js media: `currentTime` stays 0 (CI). Tests that need
+ * that playback skip there; the other WebKit tests still run. Safari plays it: see the device checklist.
+ */
+export const noStreamingPlayback = (browserName: string): boolean => browserName === 'webkit' && process.platform === 'linux';
+export const NO_STREAMING_PLAYBACK = 'Linux WebKit (Playwright build) does not play hls.js or dash.js media';
+
 interface ExamplePage {
   /** Opens `player.html` with a preset and waits for `window.examples.ready`. */
   open(preset: string, delivery?: Delivery): Promise<void>;
