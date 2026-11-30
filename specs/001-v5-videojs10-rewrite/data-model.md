@@ -117,7 +117,7 @@ Loading captions never removes chapters or thumbnail tracks (FR-018): each track
 
 ## 7. ChaptersSpec
 
-`true` (auto: video-service `chapters/…vtt`), a VTT URL, or an object `{ [seconds]: title }`. Resolved to a list of `{ start, end, title }`. Shown as seek-bar segments and in the optional chapters menu (`chaptersButton`).
+`true` (auto: video-service `chapters/…vtt`; none for a raw URL source), a VTT URL (`{ url }` or a string), or an object `{ [seconds]: title }`. Resolved to `{ url }` or `{ starts: [{ start, title }] }` (sorted, non-time keys dropped); the player makes the starts a WebVTT file in which each chapter ends at the next start and the last one with the media. Shown as seek-bar segments, as the current chapter in the control bar, and in the optional chapters menu (`chaptersButton`).
 
 ## 8. Playlist
 
