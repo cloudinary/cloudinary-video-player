@@ -2,7 +2,12 @@
 // pause while floating, and no scroll control once something else played or paused the player.
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { PlayerOptions } from '../../../src/core/options/types.ts';
+import type { FeatureModule } from '../../../src/player/context.ts';
+import { FEATURES, type FeatureLoader } from '../../../src/player/features.ts';
 import { DEMO, LIVE, LIVE_TEST, type MountedLayer, mountLayer, unmountLayers } from '../helpers/layer.ts';
+
+const features = FEATURES as Record<string, FeatureLoader>;
+const loadFeature = features.autoplayOnScroll as FeatureLoader;
 
 // A page taller than the viewport, with the player under it
 let spacer: HTMLElement;
@@ -11,6 +16,7 @@ beforeEach(() => {
   document.body.prepend(spacer);
 });
 afterEach(() => {
+  features.autoplayOnScroll = loadFeature;
   unmountLayers();
   spacer.remove();
   window.scrollTo(0, 0);
@@ -55,9 +61,15 @@ describe('autoplay on scroll', () => {
     expect(media.paused).toBe(true);
     await scroll(mounted, true);
     expect(media.paused).toBe(false);
-    // A new source in view plays
+    // A new source in view plays, and the scroll still controls it: the player resumed it, not the viewer. The
+    // feature sets up before that play here (its module at once), as with a source that waits for its engine.
+    // (`import()` gives the module that it loaded for the first source)
+    const module = (await loadFeature({ autoplayMode: 'on-scroll' } as never, undefined as never)) as FeatureModule;
+    features.autoplayOnScroll = () => Promise.resolve(module);
     mounted.layer.source(DEMO.seaTurtle, { sourceTypes: ['mp4'] });
     await expect.poll(() => !media.paused && media.currentSrc.includes('sea_turtle'), LIVE).toBe(true);
+    await scroll(mounted, false);
+    expect(media.paused).toBe(true);
   });
 
   it('keeps playing out of view while the player floats (v4)', LIVE_TEST, async () => {

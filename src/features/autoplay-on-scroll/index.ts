@@ -8,12 +8,15 @@ const VISIBLE = 0.5;
 
 // Players that something else than the scroll played or paused
 const released = new WeakSet<Element>();
+// Players that played when their source changed: the player resumes them on the new source (`create.ts`), not the
+// viewer
+const resuming = new WeakSet<Element>();
 
 export function setup({ media, root, player, options, signal }: FeatureContext): Teardown {
   if (released.has(player)) return;
   const floats = options.floatingWhenNotVisible !== 'none';
-  // The event that the last scroll action gives: not a release
-  let asked: string | null = null;
+  // The event that the last scroll action (or the resume) gives: not a release
+  let asked: string | null = resuming.delete(player) ? 'play' : null;
   const observer = new IntersectionObserver(([entry]) => {
     const visible = (entry?.intersectionRatio ?? 0) >= VISIBLE;
     if (visible && media.paused) {
@@ -39,5 +42,8 @@ export function setup({ media, root, player, options, signal }: FeatureContext):
   };
   media.addEventListener('play', onPlayback, { signal });
   media.addEventListener('pause', onPlayback, { signal });
-  return () => observer.disconnect();
+  return () => {
+    observer.disconnect();
+    if (!media.paused) resuming.add(player);
+  };
 }
