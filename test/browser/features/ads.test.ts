@@ -18,6 +18,8 @@ const fake = {
   manager: {} as Record<string, Listener>,
   cues: [] as number[],
   custom: false,
+  // IMA's area, as `<width>x<height>`
+  sizes: [] as string[],
 };
 
 const manager = {
@@ -27,7 +29,7 @@ const manager = {
   start: () => fake.calls.push('start'),
   pause: () => fake.calls.push('pause'),
   resume: () => fake.calls.push('resume'),
-  resize: () => {},
+  resize: (width: number, height: number) => fake.sizes.push(`${width}x${height}`),
   setVolume: (volume: number) => fake.calls.push(`volume ${volume}`),
   isCustomPlaybackUsed: () => fake.custom,
   destroy: () => fake.calls.push('manager.destroy'),
@@ -57,6 +59,7 @@ const manager = {
       Type: {
         CONTENT_PAUSE_REQUESTED: 'contentPauseRequested',
         CONTENT_RESUME_REQUESTED: 'contentResumeRequested',
+        LOADED: 'loaded',
         STARTED: 'start',
         PAUSED: 'pause',
         RESUMED: 'resume',
@@ -112,8 +115,22 @@ async function inBreak(mounted: MountedLayer): Promise<void> {
   fire('start');
 }
 
+/** IMA starts a non-linear ad over the playing content, shown `seconds` (its minimum suggested duration). */
+async function withOverlay(mounted: MountedLayer, seconds: number): Promise<void> {
+  void mounted.media.play().catch(() => {});
+  load([]);
+  await expect.poll(() => fake.calls).toContain('start');
+  loadNonLinear(seconds);
+  fire('start');
+}
+
+const loadNonLinear = (seconds: number): void =>
+  fake.manager.loaded?.({ getAd: () => ({ isLinear: () => false, getMinSuggestedDuration: () => seconds }) });
+
+const size = (element: HTMLElement): string => `${element.clientWidth}x${element.clientHeight}`;
+
 beforeEach(() => {
-  Object.assign(fake, { calls: [], loader: {}, manager: {}, cues: [], custom: false });
+  Object.assign(fake, { calls: [], loader: {}, manager: {}, cues: [], custom: false, sizes: [] });
 });
 
 afterEach(() => {
@@ -370,4 +387,33 @@ it('frees the player when a break ends with a source change or a dispose', async
   await inBreak(other);
   other.layer.dispose();
   expect(other.media.inert).toBe(false);
+});
+
+it('shows a non-linear ad in a band of a third over the playing content, until its minimum suggested duration', LIVE_TEST, async () => {
+  const mounted = await withAds({ prerollTimeout: 300 });
+  const container = mounted.root.querySelector('media-container') as HTMLElement;
+  await withOverlay(mounted, 1);
+  const band = host(mounted) as HTMLElement;
+  // No bar, and the rest of the player stays the player's
+  expect([band.hidden, barButton(mounted, 'pause').checkVisibility(), held(mounted), fake.sizes.at(-1)]).toEqual([false, false, [false, 0], size(band)]);
+  expect(Math.abs(band.clientHeight - container.clientHeight / 3)).toBeLessThan(1);
+  await expect.poll(() => mounted.media.currentTime, LIVE).toBeGreaterThan(0);
+
+  // IMA takes the ad away then, with no event
+  await expect.poll(() => band.hidden, { timeout: 3000 }).toBe(true);
+  expect([band.hasAttribute('data-overlay'), fake.sizes.at(-1), story(mounted)]).toEqual([false, size(container), ['ads-ad-started', 'play']]);
+});
+
+it('ends a non-linear ad at a linear break, which takes the whole player, and at the end of the ads', async () => {
+  const mounted = await withAds();
+  await withOverlay(mounted, 60);
+  fire('contentPauseRequested');
+  const container = mounted.root.querySelector('media-container') as HTMLElement;
+  const band = host(mounted) as HTMLElement;
+  expect([band.hidden, band.hasAttribute('data-overlay'), held(mounted), fake.sizes.at(-1)]).toEqual([false, false, [true, -1], size(container)]);
+
+  fire('contentResumeRequested');
+  loadNonLinear(60);
+  fire('allAdsCompleted');
+  expect([band.hidden, band.hasAttribute('data-overlay')]).toEqual([true, false]);
 });

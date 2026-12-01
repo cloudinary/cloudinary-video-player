@@ -4,14 +4,19 @@
 // content and the public media events.
 import type { AdContext } from '../../player/context.js';
 import { HIDDEN_LABEL, playerText } from '../shared/text.js';
-import type { AdErrorEvent, AdsManager, Ima, ImaWindow } from './ima.js';
+import type { Ad, AdErrorEvent, AdsManager, Ima, ImaWindow } from './ima.js';
 
 const SDK_URL = 'https://imasdk.googleapis.com/js/sdkloader/ima3.js';
 
 // The host covers the controls (30) and the overlays (25), below the context menu (40). A shadow root keeps IMA's
 // `<video>` elements out of the player's media discovery (S-4). Its `<slot>` shows the ad bar, which stays in the
-// player's tree for the skin CSS and the player locale.
+// player's tree for the skin CSS and the player locale. For a non-linear ad, the host is the request's non-linear slot:
+// a band of a third of the player at the bottom, under the controls and moving up with them as the captions do, with
+// no label and no bar.
 const STYLE = `:host{position:absolute;inset:0;z-index:35}:host([hidden]){display:none}div{width:100%;height:100%}
+:host([data-overlay]){top:auto;height:calc(100%/3);z-index:25;transform:translateY(var(--media-caption-track-y,0px));
+transition:transform var(--media-caption-track-duration,0s) ease-out var(--media-caption-track-delay,0s)}
+:host([data-overlay]) :is(span,slot){display:none}
 span{position:absolute;top:calc(var(--media-spacing)*2);inset-inline-start:calc(var(--media-spacing)*2);
 padding:var(--media-spacing) calc(var(--media-spacing)*2);border-radius:var(--media-spacing);
 background:var(--media-popover);color:var(--media-popover-foreground);font-size:calc(var(--media-spacing)*2.75);
@@ -202,6 +207,26 @@ export function startAds({ media, player, emit, on, options, signal, gate }: AdC
     };
     for (const type of ['click', 'keydown']) player.addEventListener(type, guard(initialize), { capture: true, signal: session.signal });
 
+    // IMA's area: the host when it shows, else the player
+    const resize = (): void => {
+      const box = host.hidden ? container : host;
+      if (started) manager?.resize(box.clientWidth, box.clientHeight, ima.ViewMode.NORMAL);
+    };
+
+    // A non-linear ad, over the playing content (v4 `videojs-ima`): IMA's frame takes the host's band, so the rest of
+    // the player stays the player's. IMA refuses an area smaller than the slot it chose the ad for (error 501), and
+    // takes the ad away after its minimum suggested duration with no event: the band goes then too.
+    let overlayTimer = 0;
+    cleanups.push(() => window.clearTimeout(overlayTimer));
+    const showOverlay = (ad: Ad | null): void => {
+      window.clearTimeout(overlayTimer);
+      host.toggleAttribute('data-overlay', ad !== null);
+      if (!inBreak) host.hidden = !ad;
+      resize();
+      const seconds = ad?.getMinSuggestedDuration() ?? 0;
+      if (seconds > 0) overlayTimer = window.setTimeout(guard(() => showOverlay(null)), seconds * 1000);
+    };
+
     const start = (): void => {
       if (started || !manager) return;
       // v4: ads that load after the pre-roll timeout do not play
@@ -237,12 +262,29 @@ export function startAds({ media, player, emit, on, options, signal, gate }: AdC
             gate.setBreak(true, loaded.isCustomPlaybackUsed());
             media.pause();
             host.hidden = false;
+            showOverlay(null);
             holdFocus(true);
             emit('adstart');
           }),
         );
         loaded.addEventListener(ima.AdEvent.Type.CONTENT_RESUME_REQUESTED, guard(resume));
-        loaded.addEventListener(ima.AdEvent.Type.ALL_ADS_COMPLETED, guard(resume));
+        loaded.addEventListener(
+          ima.AdEvent.Type.ALL_ADS_COMPLETED,
+          guard(() => {
+            showOverlay(null);
+            resume();
+          }),
+        );
+        loaded.addEventListener(
+          ima.AdEvent.Type.LOADED,
+          guard((event) => {
+            const ad = event.getAd();
+            if (!ad || ad.isLinear()) return;
+            showOverlay(ad);
+            // The content plays under it: no pre-roll timeout
+            gate.release();
+          }),
+        );
         loaded.addEventListener(ima.AdEvent.Type.STARTED, guard(() => {
           showPaused(false);
           emit('ads-ad-started');
@@ -286,11 +328,7 @@ export function startAds({ media, player, emit, on, options, signal, gate }: AdC
     });
 
     media.addEventListener('volumechange', () => manager?.setVolume(media.muted ? 0 : media.volume), { signal: session.signal });
-    const observer = new ResizeObserver(
-      guard(() => {
-        if (started) manager?.resize(container.clientWidth, container.clientHeight, ima.ViewMode.NORMAL);
-      }),
-    );
+    const observer = new ResizeObserver(guard(resize));
     observer.observe(container);
     cleanups.push(() => observer.disconnect());
 
@@ -299,6 +337,7 @@ export function startAds({ media, player, emit, on, options, signal, gate }: AdC
     request.linearAdSlotWidth = container.clientWidth;
     request.linearAdSlotHeight = container.clientHeight;
     request.nonLinearAdSlotWidth = container.clientWidth;
+    // The host's band for a non-linear ad
     request.nonLinearAdSlotHeight = container.clientHeight / 3;
     request.setAdWillAutoPlay(media.autoplay);
     request.setAdWillPlayMuted(media.muted);

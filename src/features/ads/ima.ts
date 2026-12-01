@@ -10,13 +10,23 @@ export interface AdErrorEvent {
   getError(): AdError;
 }
 
+export interface Ad {
+  isLinear(): boolean;
+  /** In seconds. */
+  getMinSuggestedDuration(): number;
+}
+
+export interface AdEvent {
+  getAd(): Ad | null;
+}
+
 export interface AdsRenderingSettings {
   restoreCustomPlaybackStateOnAdBreakComplete: boolean;
   uiElements: string[] | null;
 }
 
 export interface AdsManager {
-  addEventListener(type: string, listener: (event: AdErrorEvent) => void): void;
+  addEventListener(type: string, listener: (event: AdEvent & AdErrorEvent) => void): void;
   getCuePoints(): number[];
   init(width: number, height: number, viewMode: string): void;
   start(): void;
@@ -63,7 +73,15 @@ export interface Ima {
   AdsManagerLoadedEvent: { Type: { ADS_MANAGER_LOADED: string } };
   AdErrorEvent: { Type: { AD_ERROR: string } };
   AdEvent: {
-    Type: { CONTENT_PAUSE_REQUESTED: string; CONTENT_RESUME_REQUESTED: string; STARTED: string; PAUSED: string; RESUMED: string; ALL_ADS_COMPLETED: string };
+    Type: {
+      CONTENT_PAUSE_REQUESTED: string;
+      CONTENT_RESUME_REQUESTED: string;
+      LOADED: string;
+      STARTED: string;
+      PAUSED: string;
+      RESUMED: string;
+      ALL_ADS_COMPLETED: string;
+    };
   };
   UiElements: { AD_ATTRIBUTION: string; COUNTDOWN: string };
   ViewMode: { NORMAL: string };
