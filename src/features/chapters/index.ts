@@ -1,12 +1,13 @@
 // Chapters (T094, FR-023): the `chapters` of a source as a `<track kind="chapters">`, which Video.js shows as segments
 // of the time slider, with the chapter title in its preview. As v4, the control bar shows the current chapter, and
-// `chaptersButton` adds a menu of the chapters. A file is fetched with the source's credentials and given to the track
-// as a Blob URL, as the caption files: the media element needs no `crossorigin`. A failed file gives no chapters (v4).
+// `chaptersButton` adds a menu of the chapters. A file is a Blob URL track (`shared/blob-track.ts`), as the caption
+// files. A failed file gives no chapters (v4).
 import '@videojs/html/ui/time-slider-chapters';
 import '@videojs/html/ui/time-slider-chapter-title';
 import { warn } from '../../core/log.js';
 import { type ChaptersSpec, chaptersVtt } from '../../core/tracks/chapters.js';
 import type { FeatureContext, Teardown } from '../../player/context.js';
+import { addTrack, fetchText, removeTrack } from '../shared/blob-track.js';
 import { createMenu } from './menu.js';
 
 // The time slider track of the Video.js 10.7.0 Compat skin template (Apache-2.0): one segment per chapter. Without
@@ -41,14 +42,7 @@ function showOnSlider(player: HTMLElement): () => void {
 
 /** The WebVTT text of the chapters, or `null` when the file does not load (an HTTP error, the network, or `signal`). */
 async function chaptersText({ withCredentials }: FeatureContext['source'], spec: ChaptersSpec, signal: AbortSignal): Promise<string | null> {
-  if ('starts' in spec) return chaptersVtt(spec.starts);
-  try {
-    const response = await fetch(spec.url, { signal, ...(withCredentials && { credentials: 'include' }) });
-    return response.ok ? await response.text() : null;
-  } catch {
-    // Network error or abort
-    return null;
-  }
+  return 'starts' in spec ? chaptersVtt(spec.starts) : fetchText(spec.url, withCredentials, signal);
 }
 
 export function setup({ media, player, options, source, signal }: FeatureContext): Teardown {
@@ -63,17 +57,15 @@ export function setup({ media, player, options, source, signal }: FeatureContext
   }) : null;
   let element: HTMLTrackElement | null = null;
 
-  const removeTrack = (): void => {
-    if (!element) return;
-    element.remove();
-    URL.revokeObjectURL(element.src);
+  const dropTrack = (): void => {
+    if (element) removeTrack(element);
     element = null;
   };
 
   // The video service answers 202, without a file, while it still makes the chapters
   const fail = (): void => {
     warn('Chapters could not be loaded');
-    removeTrack();
+    dropTrack();
   };
 
   // The chapter at the playhead: before playback, the browser has no active cues yet
@@ -103,18 +95,16 @@ export function setup({ media, player, options, source, signal }: FeatureContext
       fail();
       return;
     }
-    const src = URL.createObjectURL(new Blob([vtt], { type: 'text/vtt' }));
-    element = Object.assign(document.createElement('track'), { kind: 'chapters', src });
+    element = addTrack(media, vtt, { kind: 'chapters' });
     const { track } = element;
     element.addEventListener('load', () => show(track), { signal });
     element.addEventListener('error', fail, { signal });
-    media.append(element);
     // Loads the file; Video.js reads the cues in any mode, and `cuechange` needs one that is not `disabled`
     track.mode = 'hidden';
   });
 
   return () => {
-    removeTrack();
+    dropTrack();
     undoSlider();
     current.remove();
     menu?.remove();

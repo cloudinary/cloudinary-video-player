@@ -53,7 +53,10 @@ describe('source switcher', () => {
     const mounted = mountLayer({ controls: true });
     await show(mounted, DEMO.seaTurtle, { videoSources: SOURCES }, 1);
     const button = buttonOf(mounted) as HTMLButtonElement;
-    expect([button.type, button.getAttribute('aria-label'), button.nextElementSibling?.textContent]).toEqual(['button', 'Sources', 'Sources']);
+    // One name, a Video.js text: the button, its tooltip and the list
+    const group = mounted.root.querySelector('.cld-source-switcher-popup media-menu-radio-group') as HTMLElement;
+    const listName = document.getElementById(group.getAttribute('aria-labelledby') as string);
+    expect([button.type, button.textContent?.trim(), button.nextElementSibling?.textContent?.trim(), listName && button.contains(listName)]).toEqual(['button', 'Sources', 'Sources', true]);
     expect([labels(mounted), checked(mounted)]).toEqual([['Dog', 'sea_turtle'], ['sea_turtle']]);
     await expect.poll(() => button.querySelector('media-icon[name="source-switcher"] svg'), LIVE).not.toBeNull();
     // A source that is not in the list: none checked (v4 checked the first)

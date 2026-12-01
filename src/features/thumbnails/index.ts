@@ -1,19 +1,19 @@
 // Seek thumbnails (T095, `seekThumbnails`, on by default as v4): the Cloudinary sprite of the asset as a
 // `<track kind="metadata" label="thumbnails">`, which Video.js shows in the time slider preview of the skin. As the
-// chapters, the file is fetched with the source's credentials and given to the track as a Blob URL, so the media needs
-// no `crossorigin`. A failed file gives no thumbnails; the video still plays.
+// chapters, it is a Blob URL track (`shared/blob-track.ts`). A failed file gives no thumbnails; the video still plays.
 import { warn } from '../../core/log.js';
 import { thumbnailSpriteUrl } from '../../core/source/build-source.js';
 import { thumbnailsVtt } from '../../core/tracks/thumbnails.js';
 import type { FeatureContext, Teardown } from '../../player/context.js';
+import { addTrack, fetchText, removeTrack } from '../shared/blob-track.js';
 
 /** The sprite file with absolute image URLs, or `null` when it does not load (an HTTP error, the network, or `signal`). */
 async function spriteText(url: string, withCredentials: boolean, signal: AbortSignal): Promise<string | null> {
+  const text = await fetchText(url, withCredentials, signal);
   try {
-    const response = await fetch(url, { signal, ...(withCredentials && { credentials: 'include' }) });
-    return response.ok ? thumbnailsVtt(await response.text(), url) : null;
+    return text === null ? null : thumbnailsVtt(text, url);
   } catch {
-    // Network error, abort, or an image path that is not a URL
+    // An image path that is not a URL
     return null;
   }
 }
@@ -21,16 +21,14 @@ async function spriteText(url: string, withCredentials: boolean, signal: AbortSi
 export function setup({ media, source, signal }: FeatureContext): Teardown {
   let element: HTMLTrackElement | null = null;
 
-  const removeTrack = (): void => {
-    if (!element) return;
-    element.remove();
-    URL.revokeObjectURL(element.src);
+  const dropTrack = (): void => {
+    if (element) removeTrack(element);
     element = null;
   };
 
   const fail = (): void => {
     warn('Seek thumbnails could not be loaded');
-    removeTrack();
+    dropTrack();
   };
 
   void spriteText(thumbnailSpriteUrl(source) as string, source.withCredentials, signal).then((vtt) => {
@@ -40,13 +38,11 @@ export function setup({ media, source, signal }: FeatureContext): Teardown {
       fail();
       return;
     }
-    const src = URL.createObjectURL(new Blob([vtt], { type: 'text/vtt' }));
-    element = Object.assign(document.createElement('track'), { kind: 'metadata', label: 'thumbnails', src });
+    element = addTrack(media, vtt, { kind: 'metadata', label: 'thumbnails' });
     element.addEventListener('error', fail, { signal });
-    media.append(element);
     // Loads the file; Video.js reads the cues of a track that is not `disabled`
     element.track.mode = 'hidden';
   });
 
-  return removeTrack;
+  return dropTrack;
 }

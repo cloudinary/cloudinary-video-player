@@ -183,7 +183,7 @@ examples/                      # index.html, player.html?preset=<id>&delivery=cd
 docs/v5/                       # written docs: MIGRATION.md, options.md, release checklist
 ```
 
-**Structure Decision**: single package, three rings (core → shell → layer/features). The ring rule is enforced by lint (`no-restricted-imports`): `core` imports nothing from the others; `shell` imports only `core` (and only the small parts: cloud prefix, poster, attributes); features import `core` and `player/context` only, never each other. The v4 tree (`src/`, `webpack/`, `test/` except the recorded fixtures) is deleted on the `v5` branch in Phase 1 (T013), after Phase 0 records the v4 baselines; `master` keeps v4.
+**Structure Decision**: single package, three rings (core → shell → layer/features). The ring rule is enforced by lint (`no-restricted-imports`): `core` imports nothing from the others; `shell` imports only `core` (and only the small parts: cloud prefix, poster, attributes); features import `core` and `player/context` only, never each other; code that several features use is in `src/features/shared/`, which imports no feature (developer, 2026-12-01). The v4 tree (`src/`, `webpack/`, `test/` except the recorded fixtures) is deleted on the `v5` branch in Phase 1 (T013), after Phase 0 records the v4 baselines; `master` keeps v4.
 
 ## Delivery phases and estimate (D-28)
 

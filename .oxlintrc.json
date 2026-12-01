@@ -285,8 +285,11 @@
             ],
             "patterns": [
               {
-                "regex": "^\\.\\./[^.]",
-                "message": "features never import each other."
+                "group": [
+                  "../[!.]*/**",
+                  "!../shared/**"
+                ],
+                "message": "features never import each other; they share code in features/shared."
               },
               {
                 "regex": "(^|/)(shell|entries|features)(/|$)",

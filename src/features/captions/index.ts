@@ -10,7 +10,8 @@ import type { TextTrackSpec } from '../../core/tracks/text-tracks.js';
 import type { FeatureContext, Teardown } from '../../player/context.js';
 import { createMenu, playerText } from './menu.js';
 import { createOverlay } from './overlay.js';
-import { addTrack, fetchVtt, removeTrack } from './tracks.js';
+import { addTrack, removeTrack } from '../shared/blob-track.js';
+import { fetchVtt } from './tracks.js';
 
 /** A track to choose: one of `textTracks` (its `track` once its file has loaded), or a caption track of the media. */
 interface Choice {
@@ -106,7 +107,7 @@ export function setup({ media, player, source, signal }: FeatureContext): Teardo
       if (active === choice) select(null);
       return;
     }
-    choice.element = addTrack(media, spec, vtt);
+    choice.element = addTrack(media, vtt, { kind: spec.kind, label: spec.label, srclang: spec.language });
     choice.track = choice.element.track;
     if (active === choice) select(choice);
   };

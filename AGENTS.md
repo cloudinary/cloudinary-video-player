@@ -208,7 +208,7 @@ On the `v5` branch, this section overrides the rules above where they conflict. 
   - `src/core/` — Cloudinary logic. **Never import Video.js here.**
   - `src/shell/` — the ≤ 10 KB first load: `VideoPlayer`, factories, `<cld-video-player>`, lazy, schedule, poster.
   - `src/player/` — the only place that talks to Video.js 10.
-  - `src/features/<name>/` — one lazy module per feature: `setup(ctx)` returns `teardown`. Features never import each other.
+  - `src/features/<name>/` — one lazy module per feature: `setup(ctx)` returns `teardown`. Features never import each other; code that several use is in `src/features/shared/`.
 - **Contracts:** `specs/001-v5-videojs10-rewrite/contracts/` (public API, options, events, element, video service, distribution). Change them only with approval.
 
 ### Commands
