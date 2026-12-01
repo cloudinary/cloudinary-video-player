@@ -1,6 +1,6 @@
 // Cloudinary analytics (T111, v4 `cloudinaryAnalytics`): one view per source, sent when it ends, with the asset, the
 // player and the custom data; no view for a source that changed before the chunk set up; a live stream on its own
-// endpoint; and the views of the real layer, also when a new source resumes the playback.
+// endpoint; each view from `videoload`; and the views of the real layer, also for an HLS source change while playing.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { VERSION } from '../../../src/core/version.ts';
 import { setup } from '../../../src/features/cloudinary-analytics/index.ts';
@@ -43,9 +43,13 @@ afterEach(() => {
 /** The context of one source on a detached `<video>`, and its teardown (the next source, or dispose). */
 function start(
   media: HTMLVideoElement,
-  { publicId = 'dog', type = 'upload', cloudinaryAnalytics = true as unknown, signal = new AbortController().signal } = {},
+  { publicId = 'dog', type = 'upload', cloudinaryAnalytics = true as unknown, signal = new AbortController().signal, loaded = true } = {},
 ): () => void {
-  const ctx = { media, options: { cloudinaryAnalytics }, source: { publicId, type, cloud: { cloudName: 'demo' } }, signal };
+  // `videoload` of the source came already, or never comes
+  const on = (event: string, handler: () => void): void => {
+    if (event === 'videoload' && loaded) handler();
+  };
+  const ctx = { media, options: { cloudinaryAnalytics }, source: { publicId, type, cloud: { cloudName: 'demo' } }, signal, on };
   const teardown = setup(ctx as unknown as FeatureContext) ?? (() => {});
   teardowns.push(teardown);
   return teardown;
@@ -99,6 +103,12 @@ describe('Cloudinary analytics', () => {
     expect(beacons.map(names)).toEqual([['viewStart', 'viewEnd']]);
   });
 
+  it('starts the view at `videoload`: a source that never loads sends nothing', () => {
+    const media = document.createElement('video');
+    start(media, { loaded: false })();
+    expect(beacons).toEqual([]);
+  });
+
   it('starts the view at the page load: a source that changes before then stops nothing and sends nothing', () => {
     const readyState = vi.spyOn(document, 'readyState', 'get').mockReturnValue('loading');
     const media = document.createElement('video');
@@ -122,24 +132,30 @@ describe('Cloudinary analytics', () => {
     expect(beacons[0]?.events[0]?.eventDetails).toMatchObject({ liveStreamData: { cloudName: 'demo', publicId: 'my-stream' } });
   });
 
-  it('sends the views of the real layer, with the play of a source that the layer resumes', LIVE_TEST, async () => {
+  it('sends the views of the real layer; after an HLS source change while playing, the view has the next source', LIVE_TEST, async () => {
     const mounted = mountLayer();
-    mounted.layer.source(DEMO.dog, { sourceTypes: ['mp4'] });
-    await mounted.media.play();
+    mounted.layer.source(DEMO.dog, { sourceTypes: ['hls'] });
+    mounted.layer.play();
     await expect.poll(() => mounted.count('start'), LIVE).toBe(1);
 
-    // Playing: the next source plays on, and its view starts with that play
-    mounted.layer.source(DEMO.seaTurtle, { sourceTypes: ['mp4'] });
+    // The engine attaches after the change: the view starts at `videoload`, with the next source's duration
+    mounted.layer.source(DEMO.seaTurtle, { sourceTypes: ['hls'] });
+    mounted.layer.play();
     await expect.poll(() => beacons.length, LIVE).toBe(1);
     await expect.poll(() => mounted.count('start'), LIVE).toBe(2);
     mounted.media.pause();
     await expect.poll(() => mounted.count('pause'), LIVE).toBe(1);
+    const { duration } = mounted.media;
     unmountLayers();
 
-    const [first = [], second] = beacons.map(names);
-    // The first view: its play came before this chunk loaded, or after
-    expect([first[0], first.at(-1), first.filter((name) => name === 'play').length]).toEqual(['viewStart', 'viewEnd', 1]);
-    expect(second).toEqual(['viewStart', 'play', 'loadMetadata', 'pause', 'viewEnd']);
+    const [first = [], second = []] = beacons.map(names);
+    // Each view has its play once: it came before the view started, or after
+    for (const view of [first, second]) {
+      expect([view[0], view.at(-1), view.filter((name) => name === 'play').length]).toEqual(['viewStart', 'viewEnd', 1]);
+    }
+    expect(second.slice(1, -1).sort()).toEqual(['loadMetadata', 'pause', 'play']);
+    const loadMetadata = beacons[1]?.events.find(({ eventName }) => eventName === 'loadMetadata');
+    expect(loadMetadata?.eventDetails.videoDuration).toBe(duration);
     expect(beacons.map(({ events: [viewStart] }) => (viewStart?.eventDetails.customerData as { videoData?: unknown } | undefined)?.videoData)).toEqual([
       { cloudName: 'demo', publicId: DEMO.dog },
       { cloudName: 'demo', publicId: DEMO.seaTurtle },

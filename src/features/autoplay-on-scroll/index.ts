@@ -8,17 +8,14 @@ const VISIBLE = 0.5;
 
 // Players that something else than the scroll played or paused
 const released = new WeakSet<Element>();
-// Players that played when their source changed: the player resumes them on the new source (`create.ts`), not the
-// viewer
-const resuming = new WeakSet<Element>();
 
 export function setup({ media, root, player, options, signal }: FeatureContext): Teardown {
   if (released.has(player)) return;
   const floats = options.floatingWhenNotVisible !== 'none';
-  // The event that the last scroll action (or the resume) gives: not a release
-  let asked: string | null = resuming.delete(player) ? 'play' : null;
-  const observer = new IntersectionObserver(([entry]) => {
-    const visible = (entry?.intersectionRatio ?? 0) >= VISIBLE;
+  // The event that the last scroll action gives: not a release
+  let asked: string | null = null;
+  let visible = false;
+  const update = (): void => {
     if (visible && media.paused) {
       asked = 'play';
       // A browser that blocks autoplay (an unmuted player): the next play is the viewer's
@@ -29,8 +26,14 @@ export function setup({ media, root, player, options, signal }: FeatureContext):
       asked = 'pause';
       media.pause();
     }
+  };
+  const observer = new IntersectionObserver(([entry]) => {
+    visible = (entry?.intersectionRatio ?? 0) >= VISIBLE;
+    update();
   }, { threshold: VISIBLE });
   observer.observe(root);
+  // A new src pauses the media with no event; a source that waits for its engine gets it after the first check
+  media.addEventListener('loadstart', update, { signal });
 
   const onPlayback = ({ type }: Event): void => {
     if (type === asked) {
@@ -42,8 +45,5 @@ export function setup({ media, root, player, options, signal }: FeatureContext):
   };
   media.addEventListener('play', onPlayback, { signal });
   media.addEventListener('pause', onPlayback, { signal });
-  return () => {
-    observer.disconnect();
-    if (!media.paused) resuming.add(player);
-  };
+  return () => observer.disconnect();
 }

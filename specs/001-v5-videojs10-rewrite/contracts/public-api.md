@@ -39,7 +39,7 @@ Getter answers before `ready`: `currentPublicId()` → last requested public ID;
 
 | v4 method | v5 | Notes |
 |---|---|---|
-| `source(publicIdOrUrl, options?)` | Keep | Returns `this`. Last call wins; earlier loads are aborted. |
+| `source(publicIdOrUrl, options?)` | Keep | Returns `this`. Last call wins; earlier loads are aborted. The new source loads paused, as in Video.js and v4 (`autoplay` plays it); only a fallback rendition resumes what was playing. |
 | `play()`, `pause()`, `stop()` | Keep | `play()` returns `this` (v4); playback errors arrive as `error` events. |
 | `mute()`, `unmute()`, `isMuted()` | Keep | |
 | `maximize()`, `exitMaximize()`, `isMaximized()` | Keep | Fullscreen. |

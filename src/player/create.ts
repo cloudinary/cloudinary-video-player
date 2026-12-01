@@ -183,8 +183,8 @@ export function createLayer({ root, media, options, emit: send }: LayerInit): La
   // Renditions in order; the next one plays when one fails (FR-013).
   const play = async (next: Source, signal: AbortSignal): Promise<void> => {
     for (const [index, rendition] of next.renditions.entries()) {
-      // A new src pauses the media: a fallback resumes what was playing
-      const resume = !media.paused;
+      // A new src pauses the media, as in Video.js: only a fallback rendition resumes what was playing
+      const resume = index > 0 && !media.paused;
       const attaching = attachRendition(media, rendition, next.withCredentials, signal, hlsJs);
       attached = attaching.catch(ignore);
       const target = await attaching;

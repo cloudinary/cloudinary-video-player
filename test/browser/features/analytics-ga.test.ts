@@ -149,7 +149,8 @@ describe('Google Analytics', () => {
     // The next source (the chunk at once): its own "Video Load" only, and the listeners of the last source go
     features.analytics = loadAnalytics;
     mounted.layer.source(DEMO.seaTurtle, { sourceTypes: ['mp4'] });
-    await expect.poll(() => mounted.count('videoload'), LIVE).toBe(2);
+    mounted.layer.play();
+    await expect.poll(() => mounted.count('start'), LIVE).toBe(2);
     mounted.media.pause();
     await expect.poll(() => actions().filter((action) => action === 'Pause'), LIVE).toEqual(['Pause']);
     expect(hits.filter(({ action }) => action === 'Video Load').map(({ event_label }) => event_label)).toEqual([DEMO.dog, DEMO.seaTurtle]);

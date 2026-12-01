@@ -61,8 +61,8 @@ describe('autoplay on scroll', () => {
     expect(media.paused).toBe(true);
     await scroll(mounted, true);
     expect(media.paused).toBe(false);
-    // A new source in view plays, and the scroll still controls it: the player resumed it, not the viewer. The
-    // feature sets up before that play here (its module at once), as with a source that waits for its engine.
+    // A new source in view plays, and the scroll still controls it: the feature played it, not the viewer. The
+    // feature sets up before the new src here (its module at once), as with a source that waits for its engine.
     // (`import()` gives the module that it loaded for the first source)
     const module = (await loadFeature({ autoplayMode: 'on-scroll' } as never, undefined as never)) as FeatureModule;
     features.autoplayOnScroll = () => Promise.resolve(module);

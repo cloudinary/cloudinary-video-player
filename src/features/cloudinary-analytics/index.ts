@@ -17,8 +17,8 @@ const listen = (media: HTMLVideoElement, types: readonly string[], listener: () 
 
 /**
  * The media for the library, as its own adapter for a `<video>`, with one change: a view that starts while the media
- * plays gets that play (its event came before the view: the player resumed the media on the new source, or it
- * played before this chunk loaded). A play event with no pause since then is the same play, still on its way.
+ * plays gets that play (its event came before the view, which starts at `videoload`). A play event with no pause since
+ * then is the same play, still on its way.
  */
 function adapter(media: HTMLVideoElement): PlayerAdapter {
   return {
@@ -51,7 +51,7 @@ function adapter(media: HTMLVideoElement): PlayerAdapter {
   };
 }
 
-export function setup({ media, options, source, signal }: FeatureContext): Teardown {
+export function setup({ media, options, source, signal, on }: FeatureContext): Teardown {
   const { cloudName } = source.cloud;
   const publicId = source.publicId ?? source.url;
   // A source that changed before this chunk loaded gets no view
@@ -70,9 +70,13 @@ export function setup({ media, options, source, signal }: FeatureContext): Teard
       { ...custom, videoPlayerType: 'cloudinary video player', videoPlayerVersion: VERSION },
     );
   };
-  // On a desktop, the library starts the view only at the page `load`, and it throws when it stops a view that waits
-  if (document.readyState === 'complete') start();
-  else window.addEventListener('load', start, { once: true, signal });
+  // At `videoload`: the media has this source's URL and duration then (an HLS or DASH engine attaches after the source
+  // change). A source that never loads gets no view. On a desktop, the library starts the view only at the page `load`,
+  // and it throws when it stops a view that waits.
+  on('videoload', () => {
+    if (document.readyState === 'complete') start();
+    else window.addEventListener('load', start, { once: true, signal });
+  });
   return () => {
     if (started) tracker.stopManualTracking();
   };
