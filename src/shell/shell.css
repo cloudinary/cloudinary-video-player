@@ -7,6 +7,11 @@
   display: block;
 }
 
+/* The translation provider around the skin (Video.js global CSS): no box of its own */
+.cld-video-player media-i18n {
+  display: contents;
+}
+
 /* An engine element takes the media's place in the skin; the <video> inside it is sized by the skin (S-7). */
 :where(.media-skin) :is(hlsjs-video, dash-video) {
   display: block;

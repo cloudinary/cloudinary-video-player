@@ -2,7 +2,7 @@
 // download, and nothing left after a source change.
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { downloadingIcon } from '../../../src/icons/downloading.ts';
-import { DEMO, LIVE, type MountedLayer, mountLayer, unmountLayers } from '../helpers/layer.ts';
+import { DEMO, LIVE, type MountedLayer, mountLayer, nameOf, unmountLayers } from '../helpers/layer.ts';
 
 afterEach(() => {
   vi.useRealTimers();
@@ -52,7 +52,7 @@ describe('download button', () => {
     await expect.poll(() => buttonOf(mounted), LIVE).not.toBeNull();
     await expect.poll(() => logoOf(mounted), LIVE).not.toBeNull();
     const button = buttonOf(mounted) as HTMLButtonElement;
-    expect([button.type, button.getAttribute('aria-label'), button.nextElementSibling?.textContent]).toEqual(['button', 'Download video', 'Download video']);
+    expect([button.type, nameOf(button), nameOf(button.nextElementSibling)]).toEqual(['button', 'Download video', 'Download video']);
     expect(button.parentElement?.lastElementChild?.classList.contains('cld-logo')).toBe(true);
     await expect.poll(() => button.querySelector('media-icon svg'), LIVE).not.toBeNull();
   });
@@ -67,7 +67,7 @@ describe('download button', () => {
     buttonOf(mounted)?.click();
     await vi.waitFor(() => expect(checks).toHaveLength(1));
     buttonOf(mounted)?.click();
-    expect([buttonOf(mounted)?.getAttribute('aria-label'), iconName(mounted), saved]).toEqual(['Download is being prepared', 'downloading', []]);
+    expect([nameOf(buttonOf(mounted)), nameOf(buttonOf(mounted)?.nextElementSibling), iconName(mounted), saved]).toEqual(['Download is being prepared', 'Download is being prepared', 'downloading', []]);
     const busyShape = new DOMParser().parseFromString(downloadingIcon, 'image/svg+xml').querySelector('path')?.getAttribute('d');
     await expect.poll(() => buttonOf(mounted)?.querySelector('media-icon path')?.getAttribute('d'), LIVE).toBe(busyShape);
 
@@ -76,7 +76,7 @@ describe('download button', () => {
     expect(checks).toHaveLength(2);
     expect(saved[0]).toMatch(/^https:\/\/res\.cloudinary\.com\/demo\/video\/upload\/fl_streaming_attachment:sea_turtle,vc_h264\/sea_turtle\.mp4(\?.*)? download=$/);
     expect(checks[0]).toBe(saved[0]?.replace(/ download=$/, ''));
-    expect([buttonOf(mounted)?.getAttribute('aria-label'), iconName(mounted)]).toEqual(['Download video', 'download']);
+    expect([nameOf(buttonOf(mounted)), iconName(mounted)]).toEqual(['Download video', 'download']);
   });
 
   it('goes away on a source without `download`, and stops checking a file of the old source', async () => {

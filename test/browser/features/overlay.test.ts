@@ -3,7 +3,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import type { Overlay, OverlaySpec } from '../../../src/core/overlay.ts';
-import { DEMO, LIVE, LIVE_TEST, type MountedLayer, mountLayer, unmountLayers } from '../helpers/layer.ts';
+import { DEMO, LIVE, LIVE_TEST, type MountedLayer, mountLayer, nameOf, unmountLayers } from '../helpers/layer.ts';
 
 afterEach(() => {
   unmountLayers();
@@ -57,14 +57,15 @@ describe('overlay content', () => {
     expect(overlay.visible).toBe(true);
     await expect.poll(() => shown(mounted), LIVE).toBe(true);
     const popup = popupOf(mounted);
-    expect([popup.id, popup.getAttribute('role'), popup.getAttribute('aria-label')]).toEqual(['promo', 'dialog', '<b>Next</b> video']);
+    // Named by its title, as a Video.js dialog
+    expect([popup.id, popup.getAttribute('role'), nameOf(popup), popup.hasAttribute('aria-label')]).toEqual(['promo', 'dialog', '<b>Next</b> video', false]);
     // Text, never HTML (FR-030)
     expect(popup.querySelector('.media-dialog-title')?.textContent).toBe('<b>Next</b> video');
     expect(popup.querySelector('.media-dialog-description')?.textContent).toBe('More <i>turtles</i>');
     expect(popup.querySelectorAll('b, i')).toHaveLength(0);
     expect([popup.querySelector('img')?.src, popup.querySelector('img')?.alt]).toEqual([IMAGE, '']);
     const close = popup.querySelector('.cld-overlay-close') as HTMLButtonElement;
-    expect([close.type, close.getAttribute('aria-label')]).toEqual(['button', 'Close']);
+    expect([close.type, nameOf(close)]).toEqual(['button', 'Close']);
     await expect.poll(() => close.querySelector('media-icon[name="close"] svg'), LIVE).not.toBeNull();
     // A full overlay: the backdrop covers the video
     expect(overlays(mounted)[0]?.querySelector('.media-dialog-backdrop')?.checkVisibility()).toBe(true);

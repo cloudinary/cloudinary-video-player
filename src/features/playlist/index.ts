@@ -9,6 +9,7 @@ import type { CloudConfig } from '../../core/options/types.js';
 import { nextItemIcon } from '../../icons/next-item.js';
 import { previousItemIcon } from '../../icons/previous-item.js';
 import type { FeatureContext } from '../../player/context.js';
+import { HIDDEN_LABEL } from '../shared/text.js';
 import { presentUpcoming, type UpcomingContext } from './upcoming.js';
 
 registerIcons('compat', { 'previous-item': previousItemIcon, 'next-item': nextItemIcon });
@@ -21,13 +22,16 @@ export async function sourcesByTag(tag: string, cloud: CloudConfig, options?: By
 }
 
 // `type="button"`: never submits a form the integrator put the player in. Video.js has no text for these: English
-// until a locale has one.
+// until a locale has one (`playlist.previous`, `playlist.next`).
 const button = (id: string, name: string, label: string): string => `
-<button type="button" class="media-button cld-playlist-${name}" id="${id}-${name}" aria-label="${label}">
+<button type="button" class="media-button cld-playlist-${name}" id="${id}-${name}">
 <media-icon family="compat" name="${name}-item" class="media-button-icon">
 </media-icon>
+<media-text class="${HIDDEN_LABEL}" token="playlist.${name}">${label}</media-text>
 </button>
-<media-tooltip trigger="${id}-${name}" side="top" class="media-popup media-popup-safe-area media-popup-transition media-tooltip-popup">${label}</media-tooltip>`;
+<media-tooltip trigger="${id}-${name}" side="top" class="media-popup media-popup-safe-area media-popup-transition media-tooltip-popup">
+<media-text token="playlist.${name}">${label}</media-text>
+</media-tooltip>`;
 
 const fragmentOf = (html: string): DocumentFragment => document.createRange().createContextualFragment(html);
 

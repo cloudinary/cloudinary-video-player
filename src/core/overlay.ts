@@ -41,6 +41,19 @@ export interface OverlaySpec {
   readonly pausesPlayback?: boolean;
 }
 
+/**
+ * The spec of the player's own overlays (the upcoming-video card): a title or an action label can also be a node, such
+ * as a Video.js text. Not public: integrators give strings.
+ */
+export type OwnOverlaySpec = Omit<OverlaySpec, 'content'> & {
+  readonly content: OverlaySpec['content'] | OwnOverlayText;
+};
+
+export interface OwnOverlayText extends Omit<OverlayText, 'title' | 'actions'> {
+  readonly title?: string | Node;
+  readonly actions?: readonly { readonly label: string | Node; readonly onClick: () => void }[];
+}
+
 /** An overlay of the current source: removed on the next source and on dispose. */
 export interface Overlay {
   show(): void;

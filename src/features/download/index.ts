@@ -6,6 +6,7 @@ import { downloadUrl } from '../../core/source/download.js';
 import { downloadIcon } from '../../icons/download.js';
 import { downloadingIcon } from '../../icons/downloading.js';
 import type { FeatureContext, Teardown } from '../../player/context.js';
+import { HIDDEN_LABEL, playerText } from '../shared/text.js';
 
 registerIcons('compat', { download: downloadIcon, downloading: downloadingIcon });
 
@@ -15,8 +16,8 @@ const RETRY_MS = 10_000;
 const MAX_TRIES = 60;
 
 // Video.js has no text for these: English until a locale has one
-const LABEL = 'Download video';
-const PREPARING_LABEL = 'Download is being prepared';
+const LABEL = ['download.start', 'Download video'] as const;
+const PREPARING_LABEL = ['download.preparing', 'Download is being prepared'] as const;
 
 // `trigger` finds its button by document ID: unique per player
 let buttons = 0;
@@ -63,12 +64,13 @@ export function setup({ player, source, signal }: FeatureContext): Teardown {
   const [button, tooltip] = parts as [HTMLButtonElement, HTMLElement];
   const icon = button.firstElementChild as HTMLElement;
   let preparing = false;
+  // A new text for a new label: a Video.js text keeps its first English text
   const setPreparing = (on: boolean): void => {
     preparing = on;
-    const label = on ? PREPARING_LABEL : LABEL;
-    button.setAttribute('aria-label', label);
-    tooltip.textContent = label;
+    const [token, english] = on ? PREPARING_LABEL : LABEL;
     icon.setAttribute('name', on ? 'downloading' : 'download');
+    button.replaceChildren(icon, playerText(token, english, HIDDEN_LABEL));
+    tooltip.replaceChildren(playerText(token, english));
   };
   setPreparing(false);
 

@@ -8,9 +8,10 @@
 import { warn } from '../../core/log.js';
 import type { TextTrackSpec } from '../../core/tracks/text-tracks.js';
 import type { FeatureContext, Teardown } from '../../player/context.js';
-import { createMenu, playerText } from './menu.js';
-import { createOverlay } from './overlay.js';
 import { addTrack, removeTrack } from '../shared/blob-track.js';
+import { playerText } from '../shared/text.js';
+import { createMenu } from './menu.js';
+import { createOverlay } from './overlay.js';
 import { fetchVtt } from './tracks.js';
 
 /** A track to choose: one of `textTracks` (its `track` once its file has loaded), or a caption track of the media. */

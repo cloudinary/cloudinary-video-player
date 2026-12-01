@@ -5,7 +5,7 @@ import { userEvent } from 'vitest/browser';
 import type { PlaylistOptions } from '../../../src/core/playlist/state.ts';
 import type { PlaylistItem } from '../../../src/core/playlist/types.ts';
 import { PlaylistController } from '../../../src/shell/playlist.ts';
-import { DEMO, LIVE, LIVE_TEST, type MountedLayer, mountLayer, unmountLayers } from '../helpers/layer.ts';
+import { DEMO, LIVE, LIVE_TEST, type MountedLayer, mountLayer, nameOf, unmountLayers } from '../helpers/layer.ts';
 
 afterEach(unmountLayers);
 
@@ -68,7 +68,7 @@ describe('playlist buttons', () => {
     const order = [...group.querySelectorAll(':scope > button, :scope > media-play-button')].map((element) => element.classList[1]);
     expect(order.slice(0, 3)).toEqual(['cld-playlist-previous', 'media-play-button', 'cld-playlist-next']);
     const [previous, next] = [buttonOf(mounted, 'previous'), buttonOf(mounted, 'next')] as HTMLButtonElement[];
-    expect([previous?.type, previous?.getAttribute('aria-label'), next?.getAttribute('aria-label')]).toEqual(['button', 'Previous video', 'Next video']);
+    expect([previous?.type, nameOf(previous), nameOf(next)]).toEqual(['button', 'Previous video', 'Next video']);
     for (const name of ['previous-item', 'next-item']) await expect.poll(() => group.querySelector(`media-icon[name="${name}"] svg`), LIVE).not.toBeNull();
     expect(disabled(mounted)).toEqual(['true', 'false']);
     // The layer tells the source changed before the playlist tells the item changed (v4 order)
@@ -172,7 +172,7 @@ describe('upcoming-video card', () => {
     await expect.poll(() => cardOf(mounted)?.hidden, LIVE).toBe(false);
     const card = cardOf(mounted) as HTMLElement;
     const popup = card.querySelector('.cld-overlay-popup');
-    expect([popup?.getAttribute('aria-label'), card.querySelector('.media-dialog-description')?.textContent, card.querySelector('.cld-overlay-close')])
+    expect([nameOf(popup), card.querySelector('.media-dialog-description')?.textContent, card.querySelector('.cld-overlay-close')])
       .toEqual(['Next up', DEMO.dog, null]);
     // The next item's poster (the next test checks it is the same URL)
     expect(card.querySelector('img')?.src).toMatch(/^https:/);

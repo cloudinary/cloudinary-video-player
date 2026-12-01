@@ -2,29 +2,30 @@
 // the controls stay usable. Strings are text, never HTML (FR-030). It reuses the skin's dialog classes, so a restyled
 // skin restyles it too. The layer loads this chunk on the first `addOverlay()` call.
 import { registerIcons } from '@videojs/html/icons';
-import { type Overlay, type OverlaySpec, type OverlayText, triggerHolds } from '../../core/overlay.js';
+import { type Overlay, type OwnOverlaySpec, type OwnOverlayText, triggerHolds } from '../../core/overlay.js';
 import { closeIcon } from '../../icons/close.js';
 import type { FeatureContext } from '../../player/context.js';
+import { HIDDEN_LABEL, playerText } from '../shared/text.js';
 
 registerIcons('compat', { close: closeIcon });
 
 const LAYER = 'cld-overlays';
 
-const make = (tag: string, className: string, text?: string): HTMLElement => {
+const make = (tag: string, className: string, text?: string | Node): HTMLElement => {
   const element = Object.assign(document.createElement(tag), { className });
-  if (text) element.textContent = text;
+  if (text) element.append(text);
   return element;
 };
 
 // `type="button"`: never submits a form the integrator put the player in
-const button = (className: string, onClick: () => void): HTMLButtonElement => {
-  const element = Object.assign(make('button', className) as HTMLButtonElement, { type: 'button' });
+const button = (className: string, onClick: () => void, text?: string | Node): HTMLButtonElement => {
+  const element = Object.assign(make('button', className, text) as HTMLButtonElement, { type: 'button' });
   element.addEventListener('click', onClick);
   return element;
 };
 
 /** The parts of a text overlay. The image is decorative (`alt=""`): the title and the text carry the meaning. */
-function textParts({ title, text, image, actions = [] }: OverlayText): HTMLElement[] {
+function textParts({ title, text, image, actions = [] }: OwnOverlayText): HTMLElement[] {
   const parts: HTMLElement[] = [];
   if (image) parts.push(Object.assign(make('img', 'cld-overlay-image') as HTMLImageElement, { src: image, alt: '' }));
   if (title) parts.push(make('p', 'media-dialog-title', title));
@@ -32,18 +33,21 @@ function textParts({ title, text, image, actions = [] }: OverlayText): HTMLEleme
   if (actions.length) {
     const row = make('div', 'cld-overlay-actions');
     // The skin's dialog button look
-    row.append(...actions.map(({ label, onClick }) => Object.assign(button('media-button media-dialog-close', onClick), { textContent: label })));
+    row.append(...actions.map(({ label, onClick }) => button('media-button media-dialog-close', onClick, label)));
     parts.push(row);
   }
   return parts;
 }
+
+// The title that names an overlay is found by document ID: unique per overlay
+let titles = 0;
 
 /**
  * One overlay for the current source (`signal`). A trigger shows it when its condition starts to hold and hides it
  * when the condition stops; a close by the user (button or `Escape`) is final for the trigger. A `full` overlay
  * takes the focus when the focus is in the player, and gives it back on close.
  */
-export function createOverlay({ media, player, signal }: Pick<FeatureContext, 'media' | 'player' | 'signal'>, spec: OverlaySpec): Overlay {
+export function createOverlay({ media, player, signal }: Pick<FeatureContext, 'media' | 'player' | 'signal'>, spec: OwnOverlaySpec): Overlay {
   const { id, content, label, trigger = 'manual', placement = 'full', dismissible = true, pausesPlayback = false } = spec;
   const container = player.querySelector('media-container') as HTMLElement;
   // One layer for all overlays, before the controls: under them in the tab order too
@@ -62,9 +66,14 @@ export function createOverlay({ media, player, signal }: Pick<FeatureContext, 'm
   popup.tabIndex = -1;
   if (id) popup.id = id;
   const text = typeof content === 'function' || content instanceof HTMLElement ? undefined : content;
-  const name = label ?? text?.title;
-  if (name) popup.setAttribute('aria-label', name);
   if (text) popup.append(...textParts(text));
+  // As a Video.js dialog, its title names it, also when a locale translates the title
+  const title = popup.querySelector(':scope > .media-dialog-title');
+  if (label) popup.setAttribute('aria-label', label);
+  else if (title) {
+    title.id = `cld-vp-overlay-title-${++titles}`;
+    popup.setAttribute('aria-labelledby', title.id);
+  }
   if (placement === 'full') overlay.append(make('div', 'media-dialog-backdrop'));
   overlay.append(popup);
   // The skin's dialog parts show only while open
@@ -122,9 +131,8 @@ export function createOverlay({ media, player, signal }: Pick<FeatureContext, 'm
   };
 
   if (dismissible) {
-    const closeButton = button('media-button cld-overlay-close', dismiss);
     // Video.js has no "Close" text: English until a locale has one
-    closeButton.setAttribute('aria-label', 'Close');
+    const closeButton = button('media-button cld-overlay-close', dismiss, playerText('common.close', 'Close', HIDDEN_LABEL));
     const icon = make('media-icon', 'media-button-icon');
     icon.setAttribute('family', 'compat');
     icon.setAttribute('name', 'close');

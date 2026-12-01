@@ -5,6 +5,7 @@ import { registerIcons } from '@videojs/html/icons';
 import { captionsOffIcon } from '../../icons/captions-off.js';
 import { captionsOnIcon } from '../../icons/captions-on.js';
 import { createRadioMenu, radioItem } from '../shared/radio-menu.js';
+import { playerText } from '../shared/text.js';
 
 registerIcons('compat', { 'captions-off': captionsOffIcon, 'captions-on': captionsOnIcon });
 
@@ -15,14 +16,6 @@ const icons = `
 </media-icon>
 <media-icon family="compat" name="captions-on" class="media-button-icon media-captions-button-on-icon">
 </media-icon>`;
-
-/** A Video.js text, translated by the player locale. */
-export function playerText(token: string, english: string): HTMLElement {
-  const text = document.createElement('media-text');
-  text.setAttribute('token', token);
-  text.textContent = english;
-  return text;
-}
 
 /** A track to list: its label (empty for none) and kind. */
 export interface MenuTrack {

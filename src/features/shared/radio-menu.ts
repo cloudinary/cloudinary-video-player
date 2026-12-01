@@ -8,6 +8,7 @@ import '@videojs/html/ui/menu-radio-item';
 import '@videojs/html/ui/menu-item-indicator';
 import { registerIcons } from '@videojs/html/icons';
 import { checkIcon } from '../../icons/check.js';
+import { HIDDEN_LABEL } from './text.js';
 
 registerIcons('compat', { check: checkIcon });
 
@@ -15,7 +16,7 @@ registerIcons('compat', { check: checkIcon });
 const ORDER = ['media-menu-rate', 'cld-source-switcher', 'media-chapters', 'media-captions'];
 
 export interface RadioMenuSpec {
-  /** The class prefix (one of `ORDER`): `-button`, `-button-label` and `-popup` follow it. */
+  /** The class prefix (one of `ORDER`): `-button` and `-popup` follow it. */
   readonly name: string;
   /** The icons of the button, as markup. */
   readonly icons: string;
@@ -42,7 +43,7 @@ export interface RadioMenu {
 const template = ({ name, icons, token, text }: RadioMenuSpec, id: string): string => `
 <button type="button" commandfor="${id}-popup" class="media-button ${name}-button" id="${id}-trigger">
 ${icons}
-<media-text class="${name}-button-label" id="${id}-label" token="${token}">${text}</media-text>
+<media-text class="${HIDDEN_LABEL}" id="${id}-label" token="${token}">${text}</media-text>
 </button>
 <media-tooltip trigger="${id}-trigger" side="top" class="media-popup media-popup-safe-area media-popup-transition media-tooltip-popup">
 <media-text token="${token}">${text}</media-text>

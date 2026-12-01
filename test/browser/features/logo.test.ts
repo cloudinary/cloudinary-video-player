@@ -1,6 +1,6 @@
 // The logo link (T087) on the real layer: last in the control bar, only http and https URLs.
 import { afterEach, describe, expect, it } from 'vitest';
-import { DEMO, LIVE, type MountedLayer, mountLayer, unmountLayers } from '../helpers/layer.ts';
+import { DEMO, LIVE, type MountedLayer, mountLayer, nameOf, unmountLayers } from '../helpers/layer.ts';
 
 afterEach(unmountLayers);
 
@@ -20,7 +20,7 @@ describe('logo', () => {
     const link = logo(mounted) as HTMLAnchorElement;
     expect(link.href).toBe('https://cloudinary.com/');
     expect(link.target).toBe('_blank');
-    expect(link.getAttribute('aria-label')).toBe('cloudinary.com, opens in a new tab');
+    expect(nameOf(link)).toBe('cloudinary.com, opens in a new tab');
     // After the speed button, which loads in its own chunk
     await expect.poll(() => link.parentElement?.querySelector('media-playback-rate-button'), LIVE).not.toBeNull();
     expect(link.parentElement?.lastElementChild).toBe(link);
@@ -32,7 +32,7 @@ describe('logo', () => {
     await expect.poll(() => logo(mounted), LIVE).not.toBeNull();
     expect(logo(mounted)?.href).toBe('https://example.com/');
     expect(logo(mounted)?.querySelector('img')?.src).toBe('https://example.com/logo.png');
-    expect(logo(mounted)?.getAttribute('aria-label')).toBe('example.com, opens in a new tab');
+    expect(nameOf(logo(mounted))).toBe('example.com, opens in a new tab');
   });
 
   it('never uses a URL that is not http or https', async () => {

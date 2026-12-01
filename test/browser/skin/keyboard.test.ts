@@ -2,7 +2,7 @@
 // the keyboard. The speed menu, the jump buttons and the context menu have their own keyboard tests.
 import { afterEach, describe, expect, it } from 'vitest';
 import { userEvent } from 'vitest/browser';
-import { DEMO, LIVE, LIVE_TEST, type MountedLayer, mountLayer, unmountLayers } from '../helpers/layer.ts';
+import { DEMO, LIVE, LIVE_TEST, type MountedLayer, mountLayer, nameOf, unmountLayers } from '../helpers/layer.ts';
 
 let before: HTMLButtonElement | undefined;
 
@@ -36,7 +36,6 @@ async function tabStops({ root }: MountedLayer, look: (stop: HTMLElement) => voi
   }
 }
 
-const nameOf = (element: HTMLElement): string => element.getAttribute('aria-label') ?? '';
 
 describe('keyboard', () => {
   it('reaches every control in the visual order (top, center, control bar), each with a name', LIVE_TEST, async () => {

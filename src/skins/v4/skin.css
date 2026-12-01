@@ -1796,7 +1796,7 @@
       }
     }
 
-    :where(.media-skin[data-theme="compat"][data-preset="video"]) :is(.media-settings-button-label, .media-captions-button-label, .media-chapters-button-label, .cld-source-switcher-button-label) {
+    :where(.media-skin[data-theme="compat"][data-preset="video"]) :is(.media-settings-button-label, .media-captions-button-label, .cld-label) {
       clip-path: inset(50%);
       white-space: nowrap;
       border-width: 0;

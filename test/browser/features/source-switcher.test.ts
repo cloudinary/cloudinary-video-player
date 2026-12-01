@@ -2,8 +2,9 @@
 // first, the items, a pick with the keyboard, and the first item without a public ID.
 import { afterEach, describe, expect, it } from 'vitest';
 import { userEvent } from 'vitest/browser';
+import { registerI18n } from '@videojs/html';
 import type { VideoSourceItem } from '../../../src/core/options/types.ts';
-import { DEMO, LIVE, LIVE_TEST, type MountedLayer, mountLayer, unmountLayers } from '../helpers/layer.ts';
+import { DEMO, LIVE, LIVE_TEST, type MountedLayer, mountLayer, nameOf, unmountLayers } from '../helpers/layer.ts';
 
 afterEach(unmountLayers);
 
@@ -54,14 +55,23 @@ describe('source switcher', () => {
     await show(mounted, DEMO.seaTurtle, { videoSources: SOURCES }, 1);
     const button = buttonOf(mounted) as HTMLButtonElement;
     // One name, a Video.js text: the button, its tooltip and the list
-    const group = mounted.root.querySelector('.cld-source-switcher-popup media-menu-radio-group') as HTMLElement;
-    const listName = document.getElementById(group.getAttribute('aria-labelledby') as string);
-    expect([button.type, button.textContent?.trim(), button.nextElementSibling?.textContent?.trim(), listName && button.contains(listName)]).toEqual(['button', 'Sources', 'Sources', true]);
+    const group = mounted.root.querySelector('.cld-source-switcher-popup media-menu-radio-group');
+    expect([button.type, nameOf(button), nameOf(button.nextElementSibling), nameOf(group)]).toEqual(['button', 'Sources', 'Sources', 'Sources']);
     expect([labels(mounted), checked(mounted)]).toEqual([['Dog', 'sea_turtle'], ['sea_turtle']]);
     await expect.poll(() => button.querySelector('media-icon[name="source-switcher"] svg'), LIVE).not.toBeNull();
     // A source that is not in the list: none checked (v4 checked the first)
     await show(mounted, DEMO.dog, { videoSources: SOURCES.slice(1) }, 1);
     expect(checked(mounted)).toEqual([]);
+  });
+
+  it('takes its name from the player locale: a Video.js text, translated with `registerI18n`', LIVE_TEST, async () => {
+    registerI18n('fr', { menu: { sources: 'Vidéos' } });
+    const mounted = mountLayer({ controls: true });
+    mounted.root.lang = 'fr';
+    await show(mounted, DEMO.seaTurtle, { videoSources: SOURCES }, 1);
+    const button = buttonOf(mounted) as HTMLButtonElement;
+    const group = mounted.root.querySelector('.cld-source-switcher-popup media-menu-radio-group');
+    await expect.poll(() => [nameOf(button), nameOf(button.nextElementSibling), nameOf(group)], LIVE).toEqual(['Vidéos', 'Vidéos', 'Vidéos']);
   });
 
   it('loads the picked source with its own options and the list; the focus goes to the play button', LIVE_TEST, async () => {

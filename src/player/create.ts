@@ -5,7 +5,7 @@ import { AD_DEFAULTS, MUTED_VOLUME } from '../core/options/defaults.js';
 import { cleanOptions, normalizeOptions, type RawOptions } from '../core/options/normalize.js';
 import type { AdOptions, SourceOptions } from '../core/options/types.js';
 import { buildSource, mergeOptions } from '../core/source/build-source.js';
-import type { Overlay, OverlaySpec } from '../core/overlay.js';
+import type { Overlay, OwnOverlaySpec } from '../core/overlay.js';
 import type { PlaylistItem } from '../core/playlist/types.js';
 import type { Rendition, Source } from '../core/source/types.js';
 import { itemSource, videoSourceItems } from '../core/source/video-sources.js';
@@ -52,7 +52,11 @@ export function createLayer({ root, media, options, emit: send }: LayerInit): La
   const container = document.createRange().createContextualFragment(skinTemplate(`cld-vp-${++players}`));
   const controlsBar = container.querySelector('media-controls') as HTMLElement;
   container.firstElementChild?.prepend(media);
-  player.append(container);
+  // The Video.js translation provider: the labels follow the nearest `lang` (usually the page's), and the locale pack
+  // of a language other than English loads on demand
+  const i18n = document.createElement('media-i18n');
+  i18n.append(container);
+  player.append(i18n);
   root.append(player);
   // A direct child of <media-container>: its CSS hides the controls while it shows
   const errorDisplay = createErrorDisplay(player.querySelector('media-container') as HTMLElement);
@@ -256,7 +260,7 @@ export function createLayer({ root, media, options, emit: send }: LayerInit): La
       });
   }
 
-  const addOverlay = (spec: OverlaySpec): Promise<Overlay> => {
+  const addOverlay = (spec: OwnOverlaySpec): Promise<Overlay> => {
     // The source at the call: its overlays go with it
     const { signal } = loading;
     const created = import('../features/overlay/index.js').then(({ createOverlay }) => createOverlay({ media, player, signal }, spec));

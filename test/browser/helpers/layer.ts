@@ -20,6 +20,16 @@ export const LIVE = { timeout: 20_000, interval: 100 } as const;
 
 export const ENGINE_TAGS = ['hlsjs-video', 'dash-video'] as const;
 
+/**
+ * The accessible name of a player control, as the player gives it: `aria-label`, else the text of its
+ * `aria-labelledby` element, else its own text (a hidden label).
+ */
+export function nameOf(element: Element | null | undefined): string {
+  const labelledBy = element?.getAttribute('aria-labelledby');
+  const text = labelledBy ? document.getElementById(labelledBy)?.textContent : element?.textContent;
+  return element?.getAttribute('aria-label') ?? text?.trim().replace(/\s+/g, ' ') ?? '';
+}
+
 export interface MountedLayer {
   readonly layer: Layer;
   readonly root: HTMLElement;
