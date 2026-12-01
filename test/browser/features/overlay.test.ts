@@ -75,11 +75,11 @@ describe('overlay content', () => {
     expect(overlay.visible).toBe(true);
   });
 
-  it('inserts an element as given, and calls a factory on the first show only', LIVE_TEST, async () => {
+  it('inserts an element as given, named by `label`, and calls a factory on the first show only', LIVE_TEST, async () => {
     const mounted = load();
     const element = Object.assign(document.createElement('section'), { textContent: 'Own' });
     const factory = vi.fn(() => Object.assign(document.createElement('div'), { className: 'made', textContent: 'Made' }));
-    const own = await add(mounted, { content: element, dismissible: false });
+    const own = await add(mounted, { content: element, label: 'Own offer', dismissible: false });
     const made = await add(mounted, { content: factory, placement: 'corner' });
     expect(factory).not.toHaveBeenCalled();
 
@@ -88,6 +88,7 @@ describe('overlay content', () => {
     made.hide();
     made.show();
     expect(popupOf(mounted, 0).firstElementChild).toBe(element);
+    expect([popupOf(mounted, 0).getAttribute('aria-label'), popupOf(mounted, 1).hasAttribute('aria-label')]).toEqual(['Own offer', false]);
     expect(popupOf(mounted, 0).querySelector('.cld-overlay-close')).toBeNull();
     expect(factory).toHaveBeenCalledOnce();
     expect(popupOf(mounted, 1).querySelectorAll('.made')).toHaveLength(1);

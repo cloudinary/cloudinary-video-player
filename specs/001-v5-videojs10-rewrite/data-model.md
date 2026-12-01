@@ -140,6 +140,7 @@ The generic overlay feature (FR-039). Also used by the upcoming-video overlay an
 |---|---|---|
 | `id` | string | |
 | `content` | `HTMLElement \| (() => HTMLElement) \| { title, text, image, actions }` | Elements are inserted as nodes; strings are set as text, never as HTML (FR-030). |
+| `label` | string | The accessible name of the dialog. Default: the text `title`. |
 | `trigger` | `{ at: number } \| { beforeEnd: number } \| 'ended' \| 'manual'` | |
 | `placement` | `'full' \| 'bottom' \| 'corner'` | |
 | `dismissible` | boolean | Close button, `Escape`. |

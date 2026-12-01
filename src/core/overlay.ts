@@ -29,6 +29,8 @@ export interface OverlaySpec {
   readonly id?: string;
   /** An element (inserted as given), a function that makes one on the first show, or text parts. */
   readonly content: HTMLElement | (() => HTMLElement) | OverlayText;
+  /** The accessible name of the overlay. Default: the `title` of text content; element content has none. */
+  readonly label?: string;
   /** Default `'manual'`. */
   readonly trigger?: OverlayTrigger;
   /** Over the whole video, a band at the bottom, or a card in the bottom corner. Default `'full'`. */

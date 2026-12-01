@@ -44,7 +44,7 @@ function textParts({ title, text, image, actions = [] }: OverlayText): HTMLEleme
  * takes the focus when the focus is in the player, and gives it back on close.
  */
 export function createOverlay({ media, player, signal }: Pick<FeatureContext, 'media' | 'player' | 'signal'>, spec: OverlaySpec): Overlay {
-  const { id, content, trigger = 'manual', placement = 'full', dismissible = true, pausesPlayback = false } = spec;
+  const { id, content, label, trigger = 'manual', placement = 'full', dismissible = true, pausesPlayback = false } = spec;
   const container = player.querySelector('media-container') as HTMLElement;
   // One layer for all overlays, before the controls: under them in the tab order too
   let layer = container.querySelector(`:scope > .${LAYER}`);
@@ -62,7 +62,8 @@ export function createOverlay({ media, player, signal }: Pick<FeatureContext, 'm
   popup.tabIndex = -1;
   if (id) popup.id = id;
   const text = typeof content === 'function' || content instanceof HTMLElement ? undefined : content;
-  if (text?.title) popup.setAttribute('aria-label', text.title);
+  const name = label ?? text?.title;
+  if (name) popup.setAttribute('aria-label', name);
   if (text) popup.append(...textParts(text));
   if (placement === 'full') overlay.append(make('div', 'media-dialog-backdrop'));
   overlay.append(popup);
