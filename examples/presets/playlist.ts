@@ -18,6 +18,27 @@ export const playlist: Preset[] = [
     ],
   },
   {
+    id: 'playlist-widget',
+    title: 'Playlist widget',
+    feature: 'Playlist and overlays',
+    // The items as thumbnails: four tiles beside the player, every item under it, and every item in an element of the
+    // page (`selector`, here the end of the players); rows on a small screen
+    players: [
+      {
+        options: { cloudName: 'demo', fluid: true, playlistWidget: { direction: 'vertical', total: 4 } },
+        calls: [['playlistByTag', 'video_race', { autoAdvance: 0, repeat: true }]],
+      },
+      {
+        options: { cloudName: 'demo', fluid: true, playlistWidget: { direction: 'horizontal' } },
+        calls: [['playlist', ['sea_turtle', 'dog', 'snow_horses'], { autoAdvance: 0 }]],
+      },
+      {
+        options: { cloudName: 'demo', playlistWidget: { selector: '#players' } },
+        calls: [['playlist', ['sea_turtle', 'dog', 'snow_horses'], { autoAdvance: 0 }]],
+      },
+    ],
+  },
+  {
     id: 'overlay',
     title: 'Generic overlay',
     feature: 'Playlist and overlays',

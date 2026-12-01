@@ -267,8 +267,12 @@ export function createLayer({ root, media, options, emit: send }: LayerInit): La
     created.catch(reportError);
     return created;
   };
-  // The source an item loads as: the upcoming card shows its poster (the same URL, so loaded once) and title
-  const sourceOf = (item: PlaylistItem): Source => buildSource(item, options, measureDisplay(root));
+  // The source an item loads as: the upcoming card shows its poster (the same URL, so loaded once) and title. The
+  // playlist widget asks for a poster `width` wide.
+  const sourceOf = (item: PlaylistItem, width?: number): Source => {
+    const display = measureDisplay(root);
+    return buildSource(item, options, width === undefined ? display : { ...display, width });
+  };
 
   return {
     source: load,
@@ -307,6 +311,11 @@ export function createLayer({ root, media, options, emit: send }: LayerInit): La
       import('../features/playlist/index.js')
         .then(({ addControls }) => addControls({ media, player, emit, on: events.listen(link.signal), addOverlay, sourceOf }, link))
         .catch(reportError);
+      // v4: the widget shows when `playlistWidget` is given, unless `show` is false
+      const widget = options.playlistWidget;
+      if (widget && widget.show !== false) {
+        import('../features/playlist/widget.js').then(({ addWidget }) => addWidget({ root, sourceOf }, link, widget)).catch(reportError);
+      }
     },
     sourcesByTag: (tag, byTag) => import('../features/playlist/index.js').then(({ sourcesByTag }) => sourcesByTag(tag, options.cloud, byTag)),
     state: {

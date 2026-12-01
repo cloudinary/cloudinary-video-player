@@ -23,6 +23,7 @@ const SHOWN_IN: Readonly<Record<string, readonly string[]>> = {
   'Mobile big pause button': ['minimal-v4'],
   'Playlist, by tag, auto-advance, next/previous': ['playlist'],
   'Upcoming-video overlay': ['playlist'],
+  'Playlist widget (vertical, horizontal, custom)': ['playlist-widget'],
   'Generic overlay feature': ['overlay'],
   'Ads (IMA)': ['ads'],
   'Download button': ['download'],
@@ -39,8 +40,8 @@ const SHOWN_IN: Readonly<Record<string, readonly string[]>> = {
 
 // Nothing on the page shows them: the unit and browser tests cover them
 const NOT_VISIBLE = ['Played-percent and played-time events', 'Debug mode and validation'];
-// Not built yet (T100, T102, T108): each gets its preset with its task
-const NOT_BUILT = ['Playlist widget (vertical, horizontal, custom)', 'Recommendations end screen', 'Floating player'];
+// Not built yet (T102, T108): each gets its preset with its task
+const NOT_BUILT = ['Recommendations end screen', 'Floating player'];
 
 /** The rows of the spec's 5.0 feature list that 5.0 keeps, replaces or adds. */
 function keptFeatures(): string[] {

@@ -49,6 +49,7 @@ const FEATURES = [
   { preset: 'captions', part: '.media-captions-button' },
   { preset: 'chapters', part: '.media-chapters-button' },
   { preset: 'playlist', part: '.cld-playlist-next' },
+  { preset: 'playlist-widget', part: '.cld-plw-panel-item' },
   { preset: 'source-switcher', part: '.cld-source-switcher-button' },
   { preset: 'download', part: '.cld-download-button' },
   { preset: 'logo', part: '.cld-logo' },

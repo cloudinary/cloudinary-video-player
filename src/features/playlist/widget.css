@@ -1,0 +1,162 @@
+/*
+ * The playlist widget (playlist feature, T100), as v4: rows in the page's element (`selector`) and on a small screen;
+ * tiles beside the player (`vertical`) or under it (`horizontal`) on a larger one. The v4 color variables color it: the
+ * root has them (theme.css), and the feature copies them to a widget in the page. A viewport query, as v4: the root
+ * holds the player and cannot query its own size.
+ */
+
+/* Fluid: the ratio sizes the player, and the widget adds to the root */
+.cld-fluid.cld-plw-layout {
+  aspect-ratio: auto;
+}
+
+.cld-fluid.cld-plw-layout > cld-videojs-player {
+  height: auto;
+  aspect-ratio: var(--cld-aspect-ratio, 16 / 9);
+}
+
+.cld-plw-col-list {
+  font-family: var(--media-font-family, "Inter Variable", Inter, ui-sans-serif, system-ui, sans-serif);
+  font-size: calc(var(--media-spacing) * 3.25);
+  color: var(--color-text);
+  background-color: var(--color-base);
+}
+
+.cld-plw-panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--media-spacing);
+  padding: var(--media-spacing);
+  list-style: none;
+}
+
+/* Under the player, the list scrolls (v4) */
+.cld-plw-layout .cld-plw-panel {
+  max-height: calc(var(--media-spacing) * 85);
+  overflow: auto;
+}
+
+.cld-plw-panel-item {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: calc(var(--media-spacing) * 3);
+  width: 100%;
+  height: 100%;
+  cursor: pointer;
+}
+
+/* A 16:9 frame on the base color, as the v4 padded thumbnail */
+.cld-plw-item-thumbnail {
+  flex: none;
+  width: calc(var(--media-spacing) * 36);
+  aspect-ratio: 16 / 9;
+  object-fit: contain;
+}
+
+.cld-plw-item-info {
+  min-width: 0;
+  padding-block: var(--media-spacing);
+}
+
+.cld-plw-item-title-curr,
+.cld-plw-item-title {
+  display: block;
+  overflow-wrap: anywhere;
+}
+
+.cld-plw-item-title-curr {
+  font-weight: 600;
+}
+
+/* Over the thumbnail: the hover tint, the current item's accent frame and the focus ring */
+.cld-plw-panel-item::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  transition: background-color var(--media-duration) ease-out;
+}
+
+@media (hover: hover) {
+  .cld-plw-panel-item:hover::after {
+    background-color: color-mix(in srgb, var(--color-text) 20%, transparent);
+  }
+}
+
+.cld-plw-panel-item[aria-current]::after {
+  box-shadow: inset 0 0 0 2px var(--color-accent);
+}
+
+/* The ring on a band of the base color, so it shows over any thumbnail. The transparent outline shows in forced
+   colors, where the shadows do not. */
+.cld-plw-panel-item:focus-visible {
+  outline: 2px solid transparent;
+  outline-offset: -2px;
+}
+
+.cld-plw-panel-item:focus-visible::after {
+  box-shadow: inset 0 0 0 2px var(--color-text), inset 0 0 0 4px var(--color-base);
+}
+
+/* Tiles: four of them fill the player's height (`vertical`) or width (`horizontal`), as v4 */
+@media (width > 768px) {
+  /* Over the root's `display: block` (shell.css) */
+  .cld-video-player.cld-plw-vertical {
+    display: flex;
+  }
+
+  .cld-plw-vertical > cld-videojs-player {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .cld-plw-vertical > .cld-plw-col-list {
+    flex: 0 0 20%;
+  }
+
+  .cld-plw-horizontal > .cld-plw-col-list {
+    aspect-ratio: 64 / 9;
+  }
+
+  .cld-plw-layout > .cld-plw-col-list {
+    position: relative;
+  }
+
+  /* Out of the flow: the player sets the height of a vertical list */
+  .cld-plw-layout .cld-plw-panel {
+    position: absolute;
+    inset: 0;
+    max-height: none;
+    gap: 0;
+    padding: 0;
+  }
+
+  .cld-plw-horizontal .cld-plw-panel {
+    flex-direction: row;
+  }
+
+  .cld-plw-layout .cld-plw-panel > li {
+    flex: 0 0 25%;
+  }
+
+  .cld-plw-layout .cld-plw-item-thumbnail {
+    width: 100%;
+    height: 100%;
+  }
+
+  /* The title at the bottom of the tile, on the base color under the text (v4) */
+  .cld-plw-layout .cld-plw-item-info {
+    position: absolute;
+    inset-inline: 0;
+    bottom: 0;
+    padding: calc(var(--media-spacing) * 4) calc(var(--media-spacing) * 3) calc(var(--media-spacing) * 2);
+    background-image: linear-gradient(to top, var(--color-base) calc(100% - var(--media-spacing) * 4), transparent);
+  }
+
+  .cld-plw-layout :is(.cld-plw-item-title-curr, .cld-plw-item-title) {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}

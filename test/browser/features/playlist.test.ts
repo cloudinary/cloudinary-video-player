@@ -1,7 +1,7 @@
 // The playlist controls on the real layer (T099, FR-021, US6) with live `demo` media: the previous and next buttons,
-// the auto-advance, the end of a playlist, and the lists by tag.
-import { afterEach, describe, expect, it } from 'vitest';
-import { userEvent } from 'vitest/browser';
+// the auto-advance, the end of a playlist, the lists by tag, and the playlist widget (T100).
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { page, userEvent } from 'vitest/browser';
 import type { PlaylistOptions } from '../../../src/core/playlist/state.ts';
 import type { PlaylistItem } from '../../../src/core/playlist/types.ts';
 import { PlaylistController } from '../../../src/shell/playlist.ts';
@@ -236,5 +236,108 @@ describe('lists by tag', () => {
   it('rejects for a tag with no list', LIVE_TEST, async () => {
     const { layer } = mountLayer();
     await expect(layer.sourcesByTag('cld-vp-test-no-such-tag')).rejects.toThrow(/HTTP 404/);
+  });
+});
+
+describe('playlist widget', () => {
+  const WIDGET_ITEMS: PlaylistItem[] = [
+    { publicId: DEMO.seaTurtle, sourceTypes: ['mp4'], info: { title: 'Sea turtle' } },
+    { publicId: DEMO.dog, sourceTypes: ['mp4'], info: { title: 'Dog' } },
+    { publicId: 'snow_horses', sourceTypes: ['mp4'] },
+  ];
+  const listOf = (scope: ParentNode): HTMLElement | null => scope.querySelector('.cld-plw-col-list');
+  const namesOf = (scope: ParentNode): string[] => [...scope.querySelectorAll('.cld-plw-panel-item')].map(nameOf);
+  const boxOf = (element: Element | null | undefined): DOMRect => (element as Element).getBoundingClientRect();
+  const playerOf = ({ root }: MountedLayer): Element | null => root.querySelector('cld-videojs-player');
+  const { innerWidth, innerHeight } = window;
+  afterEach(() => page.viewport(innerWidth, innerHeight));
+
+  it('shows tiles beside a fluid player from the current item, and a click plays its item, with the focus on it', LIVE_TEST, async () => {
+    await page.viewport(1024, 768);
+    const mounted = mountLayer({ fluid: true, playlistWidget: { direction: 'vertical', total: 2 } });
+    start(mounted, {}, WIDGET_ITEMS);
+    await expect.poll(() => namesOf(mounted.root), LIVE).toEqual(['Now playing Sea turtle', 'Dog']);
+    const list = listOf(mounted.root) as HTMLElement;
+    expect(nameOf(list.querySelector('ul'))).toBe('Playlist');
+    const items = list.querySelectorAll('.cld-plw-panel-item');
+    expect([...items].map((item) => item.getAttribute('aria-current'))).toEqual(['true', null]);
+    // The item's poster for 300 CSS pixels
+    expect(list.querySelector('img')?.src).toContain('w_300');
+    // A fifth of the width, the player's height, four tiles in it; the player keeps its ratio
+    const [player, box] = [boxOf(playerOf(mounted)), boxOf(list)];
+    expect(box.left).toBeCloseTo(player.right, 0);
+    expect(box.width).toBeCloseTo(640 / 5, 0);
+    expect(box.height).toBeCloseTo(player.height, 0);
+    expect(boxOf(items[0]).height).toBeCloseTo(player.height / 4, 0);
+    expect(player.width / player.height).toBeCloseTo(16 / 9, 1);
+
+    await userEvent.click(items[1]);
+    await expect.poll(() => mounted.layer.state.currentPublicId, LIVE).toBe(DEMO.dog);
+    expect(namesOf(mounted.root)).toEqual(['Now playing Dog', 'snow_horses']);
+    expect(document.activeElement).toBe(list.querySelector('[aria-current="true"]'));
+  });
+
+  it('shows every item under the player by default, and `total` items on from the first with repeat', LIVE_TEST, async () => {
+    await page.viewport(1024, 768);
+    const mounted = mountLayer({ fluid: true, playlistWidget: {} });
+    start(mounted, {}, WIDGET_ITEMS);
+    await expect.poll(() => namesOf(mounted.root), LIVE).toEqual(['Now playing Sea turtle', 'Dog', 'snow_horses']);
+    // Four 16:9 tiles across
+    const [player, box] = [boxOf(playerOf(mounted)), boxOf(listOf(mounted.root))];
+    expect(box.top).toBeCloseTo(player.bottom, 0);
+    expect(box.height).toBeCloseTo((640 / 4) * (9 / 16), 0);
+
+    const other = mountLayer({ playlistWidget: { total: 2 } });
+    start(other, { repeat: true }, WIDGET_ITEMS).playLast();
+    await expect.poll(() => namesOf(other.root), LIVE).toEqual(['Now playing snow_horses', 'Sea turtle']);
+  });
+
+  it('shows rows under the player on a small screen, as v4', LIVE_TEST, async () => {
+    await page.viewport(414, 896);
+    const mounted = mountLayer({ fluid: true, playlistWidget: { direction: 'vertical' } });
+    start(mounted, {}, WIDGET_ITEMS);
+    await expect.poll(() => namesOf(mounted.root).length, LIVE).toBe(3);
+    const list = listOf(mounted.root);
+    expect(boxOf(list).top).toBeCloseTo(boxOf(playerOf(mounted)).bottom, 0);
+    expect(boxOf(list?.querySelector('img')).width).toBe(144);
+  });
+
+  it('shows every item in the page element of `selector`, in the player colors, and warns when there is none', LIVE_TEST, async () => {
+    const target = document.body.appendChild(Object.assign(document.createElement('div'), { id: 'playlist-target' }));
+    const warnings = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    try {
+      const mounted = mountLayer({ skin: 'light', colors: { accent: '#ff0000' }, playlistWidget: { selector: '#playlist-target', total: 1 } });
+      start(mounted, {}, WIDGET_ITEMS);
+      await expect.poll(() => namesOf(target).length, LIVE).toBe(3);
+      const colors = getComputedStyle(listOf(target) as HTMLElement);
+      expect(['--color-base', '--color-accent', '--color-text'].map((name) => colors.getPropertyValue(name).trim())).toEqual(['#FFFFFF', '#ff0000', '#000000']);
+      expect([listOf(mounted.root), [...mounted.root.classList].filter((name) => name.startsWith('cld-plw'))]).toEqual([null, []]);
+
+      const missing = mountLayer({ playlistWidget: { selector: '#no-such-element' } });
+      start(missing, {}, WIDGET_ITEMS);
+      await expect.poll(() => warnings.mock.calls.flat().join(' '), LIVE).toContain('#no-such-element');
+      expect(listOf(missing.root)).toBeNull();
+    } finally {
+      warnings.mockRestore();
+      target.remove();
+    }
+  });
+
+  it('shows only with `playlistWidget` and `show` not false, waits for a list by tag, and goes when the playlist ends', LIVE_TEST, async () => {
+    const plain = mountLayer({ controls: true });
+    start(plain, {}, WIDGET_ITEMS);
+    const hidden = mountLayer({ controls: true, playlistWidget: { show: false } });
+    start(hidden, {}, WIDGET_ITEMS);
+    await expect.poll(() => [buttonOf(plain, 'next'), buttonOf(hidden, 'next')].every(Boolean), LIVE).toBe(true);
+    expect([listOf(plain.root), listOf(hidden.root)]).toEqual([null, null]);
+
+    const mounted = mountLayer({ playlistWidget: { direction: 'vertical' } });
+    const playlist = start(mounted, {}, null);
+    await expect.poll(() => listOf(mounted.root), LIVE).not.toBeNull();
+    expect(namesOf(mounted.root)).toEqual([]);
+    playlist.ready(WIDGET_ITEMS);
+    expect(namesOf(mounted.root)).toHaveLength(3);
+    playlist.end();
+    expect([listOf(mounted.root), [...mounted.root.classList].filter((name) => name.startsWith('cld-plw'))]).toEqual([null, []]);
   });
 });

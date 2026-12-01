@@ -2,13 +2,14 @@
 @import '../skins/v4/skin.css';
 @import '../skins/v4/theme.css';
 @import '../player/error-display.css';
+@import '../features/playlist/widget.css';
 
 .cld-video-player:not(video) {
   display: block;
 }
 
-/* The translation provider around the skin (Video.js global CSS): no box of its own */
-.cld-video-player media-i18n {
+/* The translation provider around the skin and in the playlist widget (Video.js global CSS): no box of its own */
+:is(.cld-video-player, .cld-plw-col-list) media-i18n {
   display: contents;
 }
 
