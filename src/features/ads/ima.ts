@@ -20,6 +20,8 @@ export interface AdsManager {
   getCuePoints(): number[];
   init(width: number, height: number, viewMode: string): void;
   start(): void;
+  pause(): void;
+  resume(): void;
   resize(width: number, height: number, viewMode: string): void;
   setVolume(volume: number): void;
   isCustomPlaybackUsed(): boolean;
@@ -60,7 +62,9 @@ export interface Ima {
   AdsRenderingSettings: new () => AdsRenderingSettings;
   AdsManagerLoadedEvent: { Type: { ADS_MANAGER_LOADED: string } };
   AdErrorEvent: { Type: { AD_ERROR: string } };
-  AdEvent: { Type: { CONTENT_PAUSE_REQUESTED: string; CONTENT_RESUME_REQUESTED: string; STARTED: string; ALL_ADS_COMPLETED: string } };
+  AdEvent: {
+    Type: { CONTENT_PAUSE_REQUESTED: string; CONTENT_RESUME_REQUESTED: string; STARTED: string; PAUSED: string; RESUMED: string; ALL_ADS_COMPLETED: string };
+  };
   UiElements: { AD_ATTRIBUTION: string; COUNTDOWN: string };
   ViewMode: { NORMAL: string };
 }

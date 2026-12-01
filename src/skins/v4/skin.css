@@ -2777,6 +2777,21 @@
       gap: calc(var(--media-spacing) * 2);
     }
 
+    /* The ad bar, in the ad host (ads feature): the control bar's surface, at the top end, clear of IMA's own UI */
+    :where(.media-skin[data-theme="compat"][data-preset="video"]) .cld-ads-bar {
+      position: absolute;
+      top: calc(var(--media-spacing) * 2);
+      inset-inline-end: calc(var(--media-spacing) * 2);
+      z-index: 1;
+      display: flex;
+      gap: var(--media-spacing);
+      padding: var(--media-spacing);
+      border-radius: 0.5rem;
+      background-color: var(--cld-surface);
+      -webkit-backdrop-filter: blur(10px);
+      backdrop-filter: blur(10px);
+    }
+
     /* The center play and jump buttons sit over the layer: a full overlay replaces them */
     :where(.media-skin[data-theme="compat"][data-preset="video"]):has(> .cld-overlays > .cld-overlay[data-placement="full"]:not([hidden])) .video-controls-center {
       display: none;

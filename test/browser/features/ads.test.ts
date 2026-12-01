@@ -4,7 +4,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import type { PlayerEventName } from '../../../src/core/events.ts';
 import type { AdOptions } from '../../../src/core/options/types.ts';
 import { PlaylistController } from '../../../src/shell/playlist.ts';
-import { DEMO, LIVE, LIVE_TEST, type MountedLayer, mountLayer, unmountLayers } from '../helpers/layer.ts';
+import { DEMO, LIVE, LIVE_TEST, type MountedLayer, mountLayer, nameOf, unmountLayers } from '../helpers/layer.ts';
 
 const TAG = 'https://ads.example/vast.xml';
 const AD_EVENTS: ReadonlySet<PlayerEventName> = new Set(['adstart', 'adend', 'ads-ad-started', 'adserror', 'adtimeout']);
@@ -25,6 +25,8 @@ const manager = {
   getCuePoints: () => fake.cues,
   init: () => fake.calls.push('init'),
   start: () => fake.calls.push('start'),
+  pause: () => fake.calls.push('pause'),
+  resume: () => fake.calls.push('resume'),
   resize: () => {},
   setVolume: (volume: number) => fake.calls.push(`volume ${volume}`),
   isCustomPlaybackUsed: () => fake.custom,
@@ -52,7 +54,14 @@ const manager = {
     AdsManagerLoadedEvent: { Type: { ADS_MANAGER_LOADED: 'adsManagerLoaded' } },
     AdErrorEvent: { Type: { AD_ERROR: 'adError' } },
     AdEvent: {
-      Type: { CONTENT_PAUSE_REQUESTED: 'contentPauseRequested', CONTENT_RESUME_REQUESTED: 'contentResumeRequested', STARTED: 'start', ALL_ADS_COMPLETED: 'allAdsCompleted' },
+      Type: {
+        CONTENT_PAUSE_REQUESTED: 'contentPauseRequested',
+        CONTENT_RESUME_REQUESTED: 'contentResumeRequested',
+        STARTED: 'start',
+        PAUSED: 'pause',
+        RESUMED: 'resume',
+        ALL_ADS_COMPLETED: 'allAdsCompleted',
+      },
     },
     UiElements: { AD_ATTRIBUTION: 'adAttribution', COUNTDOWN: 'countdown' },
     ViewMode: { NORMAL: 'normal' },
@@ -81,6 +90,27 @@ const story = ({ emitted }: MountedLayer): PlayerEventName[] =>
   emitted.filter(({ type }) => AD_EVENTS.has(type) || PLAY_EVENTS.has(type)).map(({ type }) => type);
 
 const host = ({ root }: MountedLayer): HTMLElement | null => root.querySelector('.cld-ads');
+
+/** The ad bar's buttons, by their names. */
+const barNames = ({ root }: MountedLayer): string[] => [...root.querySelectorAll('.cld-ads-bar > button')].map(nameOf);
+const barButton = ({ root }: MountedLayer, name: 'pause' | 'mute'): HTMLButtonElement =>
+  root.querySelector(`.cld-ads-${name}`) as HTMLButtonElement;
+
+/** The parts of the player that the keyboard cannot reach: every part beside the ad host, and the container. */
+const held = ({ root }: MountedLayer): [boolean, number] => {
+  const container = root.querySelector('media-container') as HTMLElement;
+  const others = [...container.children].filter((element) => !element.classList.contains('cld-ads')) as HTMLElement[];
+  return [others.every((element) => element.inert), container.tabIndex];
+};
+
+/** A pre-roll break that IMA has started. */
+async function inBreak(mounted: MountedLayer): Promise<void> {
+  void mounted.media.play().catch(() => {});
+  load([0]);
+  await expect.poll(() => fake.calls).toContain('start');
+  fire('contentPauseRequested');
+  fire('start');
+}
 
 beforeEach(() => {
   Object.assign(fake, { calls: [], loader: {}, manager: {}, cues: [], custom: false });
@@ -274,4 +304,70 @@ it('iPhone: lets the ad play in the content `<video>` and hides its media events
   await media.play();
   media.dispatchEvent(new Event('ended'));
   expect([media.paused, fake.calls.includes('contentComplete'), story(mounted)]).toEqual([false, false, ['adstart']]);
+});
+
+it('shows the ad bar during a break: pause and mute act on the ad, and follow IMA and the media', async () => {
+  const mounted = await withAds();
+  await inBreak(mounted);
+  expect([host(mounted)?.hidden, barNames(mounted)]).toEqual([false, ['Pause', 'Unmute']]);
+
+  barButton(mounted, 'pause').click();
+  expect(fake.calls.at(-1)).toBe('pause');
+  fire('pause');
+  expect(barNames(mounted)).toEqual(['Play', 'Unmute']);
+  barButton(mounted, 'pause').click();
+  expect(fake.calls.at(-1)).toBe('resume');
+  fire('resume');
+  expect(barNames(mounted)[0]).toBe('Pause');
+  // IMA pauses the ad by itself (a click on the ad), and each ad of a pod starts playing
+  fire('pause');
+  fire('start');
+  expect(barNames(mounted)[0]).toBe('Pause');
+
+  barButton(mounted, 'mute').click();
+  expect(mounted.media.muted).toBe(false);
+  await expect.poll(() => barNames(mounted)[1]).toBe('Mute');
+  expect(fake.calls.at(-1)).toBe(`volume ${mounted.media.volume}`);
+  mounted.media.muted = true;
+  await expect.poll(() => barNames(mounted)[1]).toBe('Unmute');
+});
+
+it('keeps the keyboard in the ad bar during a break, and gives the focus back after it', async () => {
+  const mounted = await withAds();
+  // Video.js focuses the container on a click on the video; the control bar is out of the tab order until the first play
+  const container = mounted.root.querySelector('media-container') as HTMLElement;
+  container.focus();
+  await inBreak(mounted);
+  expect([document.activeElement, held(mounted)]).toEqual([barButton(mounted, 'pause'), [true, -1]]);
+
+  // The player's hotkeys do not act behind the bar (`m`: mute)
+  barButton(mounted, 'pause').dispatchEvent(new KeyboardEvent('keydown', { key: 'm', bubbles: true, composed: true }));
+  expect(mounted.media.muted).toBe(true);
+
+  fire('contentResumeRequested');
+  expect([document.activeElement, held(mounted), host(mounted)?.hidden]).toEqual([container, [false, 0], true]);
+});
+
+it('leaves the focus on the page when it was not in the player', async () => {
+  const mounted = await withAds();
+  const field = document.body.appendChild(document.createElement('input'));
+  try {
+    field.focus();
+    await inBreak(mounted);
+    expect([document.activeElement, held(mounted)]).toEqual([field, [true, -1]]);
+  } finally {
+    field.remove();
+  }
+});
+
+it('frees the player when a break ends with a source change or a dispose', async () => {
+  const mounted = await withAds();
+  await inBreak(mounted);
+  mounted.layer.source(DEMO.dog, { sourceTypes: ['mp4'] });
+  expect([host(mounted), held(mounted)]).toEqual([null, [false, 0]]);
+
+  const other = await withAds();
+  await inBreak(other);
+  other.layer.dispose();
+  expect(other.media.inert).toBe(false);
 });

@@ -3,12 +3,14 @@
 // source changes after they started. Any failure means no ads: the content plays. The layer's ad gate holds the
 // content and the public media events.
 import type { AdContext } from '../../player/context.js';
+import { HIDDEN_LABEL, playerText } from '../shared/text.js';
 import type { AdErrorEvent, AdsManager, Ima, ImaWindow } from './ima.js';
 
 const SDK_URL = 'https://imasdk.googleapis.com/js/sdkloader/ima3.js';
 
 // The host covers the controls (30) and the overlays (25), below the context menu (40). A shadow root keeps IMA's
-// `<video>` elements out of the player's media discovery (S-4).
+// `<video>` elements out of the player's media discovery (S-4). Its `<slot>` shows the ad bar, which stays in the
+// player's tree for the skin CSS and the player locale.
 const STYLE = `:host{position:absolute;inset:0;z-index:35}:host([hidden]){display:none}div{width:100%;height:100%}
 span{position:absolute;top:calc(var(--media-spacing)*2);inset-inline-start:calc(var(--media-spacing)*2);
 padding:var(--media-spacing) calc(var(--media-spacing)*2);border-radius:var(--media-spacing);
@@ -42,6 +44,28 @@ function loadSdk(): Promise<Ima> {
   return sdk;
 }
 
+// The ad bar (developer, 2026-12-01): pause and mute, as the control bar is under the ad
+const BAR = `
+<div class="cld-ads-bar">
+<button type="button" class="media-button cld-ads-pause"><media-icon family="compat" class="media-button-icon"></media-icon></button>
+<button type="button" class="media-button cld-ads-mute"><media-icon family="compat" class="media-button-icon"></media-icon></button>
+</div>`;
+
+/** A button state: its skin icon and its Video.js text (the play button's and the mute button's). */
+type Face = readonly [icon: string, token: string, english: string];
+const PAUSE: Face = ['pause', 'buttons.pause', 'Pause'];
+const PLAY: Face = ['play', 'buttons.play', 'Play'];
+const MUTE: Face = ['volume-high', 'buttons.mute', 'Mute'];
+const UNMUTE: Face = ['volume-off', 'buttons.unmute', 'Unmute'];
+
+/** Shows `face` on `button`. A new text for a new state only: a screen reader reads a new name again. */
+function setFace(button: HTMLButtonElement, [icon, token, english]: Face): void {
+  const glyph = button.firstElementChild as Element;
+  if (glyph.getAttribute('name') === icon) return;
+  glyph.setAttribute('name', icon);
+  button.replaceChildren(glyph, playerText(token, english, HIDDEN_LABEL));
+}
+
 /** The ad host: IMA's container and the `adLabel`, shown during an ad break. */
 function createHost(label: string): { host: HTMLElement; slot: HTMLElement } {
   const host = document.createElement('div');
@@ -57,16 +81,21 @@ function createHost(label: string): { host: HTMLElement; slot: HTMLElement } {
     text.textContent = label;
     shadow.append(text);
   }
+  shadow.append(document.createElement('slot'));
   return { host, slot };
 }
 
 export function startAds({ media, player, emit, on, options, signal, gate }: AdContext): void {
   const container = player.querySelector('media-container') as HTMLElement;
   const { host, slot } = createHost(options.adLabel);
+  const bar = document.createRange().createContextualFragment(BAR).firstElementChild as HTMLElement;
+  const [pauseButton, muteButton] = bar.children as unknown as [HTMLButtonElement, HTMLButtonElement];
+  host.append(bar);
   container.append(host);
   // The listeners and IMA objects of the session
   const session = new AbortController();
-  const cleanups: Array<() => void> = [() => host.remove()];
+  // A dispose during a break gives the integrator's `<video>` back as it was
+  const cleanups: Array<() => void> = [() => inBreak && holdFocus(false), () => host.remove()];
   let manager: AdsManager | undefined;
   let requested = false;
   let started = false;
@@ -76,6 +105,36 @@ export function startAds({ media, player, emit, on, options, signal, gate }: AdC
   let contentEnded = false;
   let postrollTimer = 0;
   let finishPostroll = ignore;
+  let adPaused = false;
+  let returnFocus: HTMLElement | null = null;
+
+  const showMuted = (): void => setFace(muteButton, media.muted ? UNMUTE : MUTE);
+  const showPaused = (paused: boolean): void => {
+    adPaused = paused;
+    setFace(pauseButton, paused ? PLAY : PAUSE);
+  };
+  showPaused(false);
+  showMuted();
+  media.addEventListener('volumechange', showMuted, { signal });
+  muteButton.addEventListener('click', () => (media.muted = !media.muted));
+  // Keys and pointer presses in the bar stay in it: the player's hotkeys and tap-to-play never act on the content
+  bar.addEventListener('keydown', (event) => event.stopPropagation());
+  for (const type of ['pointerdown', 'pointerup']) bar.addEventListener(type, (event) => event.stopPropagation());
+
+  // During a break, the keyboard reaches only the ad bar in the player; the focus can still leave the player. The
+  // container leaves the tab order too: its keys act on the content. The focus moves only when it was in the player.
+  const holdFocus = (on: boolean): void => {
+    for (const element of container.children) if (element !== host) (element as HTMLElement).inert = on;
+    container.tabIndex = on ? -1 : 0;
+    if (on) {
+      const active = document.activeElement as HTMLElement | null;
+      returnFocus = active && player.contains(active) ? active : null;
+      if (returnFocus) pauseButton.focus();
+    } else if (bar.contains(document.activeElement)) {
+      (returnFocus?.isConnected ? returnFocus : container).focus();
+    }
+    if (!on) returnFocus = null;
+  };
 
   const destroy = (): void => {
     if (session.signal.aborted) return;
@@ -89,6 +148,7 @@ export function startAds({ media, player, emit, on, options, signal, gate }: AdC
     const wasBreak = inBreak;
     if (inBreak) {
       inBreak = false;
+      holdFocus(false);
       host.hidden = true;
       gate.setBreak(false);
       emit('adend');
@@ -177,12 +237,20 @@ export function startAds({ media, player, emit, on, options, signal, gate }: AdC
             gate.setBreak(true, loaded.isCustomPlaybackUsed());
             media.pause();
             host.hidden = false;
+            holdFocus(true);
             emit('adstart');
           }),
         );
         loaded.addEventListener(ima.AdEvent.Type.CONTENT_RESUME_REQUESTED, guard(resume));
         loaded.addEventListener(ima.AdEvent.Type.ALL_ADS_COMPLETED, guard(resume));
-        loaded.addEventListener(ima.AdEvent.Type.STARTED, guard(() => emit('ads-ad-started')));
+        loaded.addEventListener(ima.AdEvent.Type.STARTED, guard(() => {
+          showPaused(false);
+          emit('ads-ad-started');
+        }));
+        // IMA also pauses the ad by itself (a click on the ad)
+        loaded.addEventListener(ima.AdEvent.Type.PAUSED, guard(() => showPaused(true)));
+        loaded.addEventListener(ima.AdEvent.Type.RESUMED, guard(() => showPaused(false)));
+        pauseButton.addEventListener('click', guard(() => (adPaused ? loaded.resume() : loaded.pause())), { signal: session.signal });
         // A VAST tag (no ad rules) has no cue points: one pre-roll. In seconds; -1 is a post-roll.
         const cues = loaded.getCuePoints();
         preroll = !cues.length || cues.includes(0);
