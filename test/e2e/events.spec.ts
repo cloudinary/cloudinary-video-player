@@ -10,11 +10,11 @@ type Player = { on(type: string, handler: (event: { eventData?: { percent?: numb
 
 // S17 (US9-1/2): listeners added right after creation get the load events; each milestone fires once per source.
 test('events: a new player sends playerload, ready and videoload, and each played percent once @smoke', async ({ examplePage, page }) => {
-  // The whole video (15.2 s) plays at 1×: Linux WebKit sent no milestone at 2×
+  // The whole video (15.2 s) plays at 1×. `muted` too: `defaultMuted` on a made element does not mute it, and WebKit blocks unmuted play()
   test.setTimeout(60_000);
   await examplePage.open('minimal-v4');
   await page.evaluate(() => {
-    const media = Object.assign(document.createElement('video'), { id: 'events-player', className: 'cld-video-player', controls: true, defaultMuted: true });
+    const media = Object.assign(document.createElement('video'), { id: 'events-player', className: 'cld-video-player', controls: true, muted: true, defaultMuted: true });
     document.getElementById('players')?.append(media);
     const api = (window as unknown as { cloudinary: { videoPlayer(id: string, options: object): Player } }).cloudinary;
     const player = api.videoPlayer('events-player', { cloudName: 'demo' });
