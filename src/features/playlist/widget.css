@@ -5,8 +5,8 @@
  * holds the player and cannot query its own size.
  */
 
-/* Fluid: the ratio sizes the player, and the widget adds to the root */
-.cld-fluid.cld-plw-layout {
+/* Fluid: the ratio sizes the player, and the widget adds to the root (over shell.css, which comes after this file) */
+.cld-video-player.cld-fluid.cld-plw-layout {
   aspect-ratio: auto;
 }
 

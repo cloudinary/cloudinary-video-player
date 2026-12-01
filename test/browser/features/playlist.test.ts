@@ -275,6 +275,18 @@ describe('playlist widget', () => {
     await expect.poll(() => mounted.layer.state.currentPublicId, LIVE).toBe(DEMO.dog);
     expect(namesOf(mounted.root)).toEqual(['Now playing Dog', 'snow_horses']);
     expect(document.activeElement).toBe(list.querySelector('[aria-current="true"]'));
+    // The keyboard focus ring is on the tile
+    await userEvent.tab();
+    expect(getComputedStyle(document.activeElement as Element, '::after').boxShadow).toContain('inset');
+  });
+
+  it('keeps the height of the video of a player that is not fluid, with the tiles beside it', LIVE_TEST, async () => {
+    await page.viewport(1024, 768);
+    const mounted = mountLayer({ playlistWidget: { direction: 'vertical' } });
+    start(mounted, {}, WIDGET_ITEMS);
+    await expect.poll(() => mounted.media.readyState, LIVE).toBeGreaterThan(0);
+    await expect.poll(() => boxOf(playerOf(mounted)).height, LIVE).toBeCloseTo((640 * 0.8 * 9) / 16, 0);
+    expect(boxOf(listOf(mounted.root)).height).toBeCloseTo(boxOf(playerOf(mounted)).height, 0);
   });
 
   it('shows every item under the player by default, and `total` items on from the first with repeat', LIVE_TEST, async () => {
@@ -282,10 +294,12 @@ describe('playlist widget', () => {
     const mounted = mountLayer({ fluid: true, playlistWidget: {} });
     start(mounted, {}, WIDGET_ITEMS);
     await expect.poll(() => namesOf(mounted.root), LIVE).toEqual(['Now playing Sea turtle', 'Dog', 'snow_horses']);
-    // Four 16:9 tiles across
+    // Four 16:9 tiles across, in the root: the player keeps its ratio
     const [player, box] = [boxOf(playerOf(mounted)), boxOf(listOf(mounted.root))];
     expect(box.top).toBeCloseTo(player.bottom, 0);
     expect(box.height).toBeCloseTo((640 / 4) * (9 / 16), 0);
+    expect(player.height).toBeCloseTo((640 * 9) / 16, 0);
+    expect(boxOf(mounted.root).bottom).toBeCloseTo(box.bottom, 0);
 
     const other = mountLayer({ playlistWidget: { total: 2 } });
     start(other, { repeat: true }, WIDGET_ITEMS).playLast();
@@ -307,11 +321,14 @@ describe('playlist widget', () => {
     const warnings = vi.spyOn(console, 'warn').mockImplementation(() => {});
     try {
       const mounted = mountLayer({ skin: 'light', colors: { accent: '#ff0000' }, playlistWidget: { selector: '#playlist-target', total: 1 } });
-      start(mounted, {}, WIDGET_ITEMS);
+      const playlist = start(mounted, {}, WIDGET_ITEMS);
       await expect.poll(() => namesOf(target).length, LIVE).toBe(3);
       const colors = getComputedStyle(listOf(target) as HTMLElement);
       expect(['--color-base', '--color-accent', '--color-text'].map((name) => colors.getPropertyValue(name).trim())).toEqual(['#FFFFFF', '#ff0000', '#000000']);
       expect([listOf(mounted.root), [...mounted.root.classList].filter((name) => name.startsWith('cld-plw'))]).toEqual([null, []]);
+      // It goes from the page when the playlist ends (also on dispose: the shell ends the playlist)
+      playlist.end();
+      expect(listOf(target)).toBeNull();
 
       const missing = mountLayer({ playlistWidget: { selector: '#no-such-element' } });
       start(missing, {}, WIDGET_ITEMS);

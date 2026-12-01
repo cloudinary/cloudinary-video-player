@@ -66,6 +66,7 @@ export function mountLayer(options: PlayerOptions = {}): MountedLayer {
   const normalized = normalizeOptions([{ cloudName: DEMO.cloudName, muted: true, ...options }]);
   // As the shell does before it loads the layer
   setSkin(root, normalized.skin, normalized.colors);
+  root.classList.toggle('cld-fluid', normalized.fluid);
   const layer = createLayer({ root, media, options: normalized, emit });
 
   const engines: string[] = [];

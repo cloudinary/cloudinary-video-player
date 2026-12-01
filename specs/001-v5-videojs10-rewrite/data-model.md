@@ -128,7 +128,7 @@ Loading captions never removes chapters or thumbnail tracks (FR-018): each track
 | `autoAdvance` | `false \| number` | Seconds before the next item; `0` = at once. |
 | `repeat` | boolean | |
 | `presentUpcoming` | `false \| number` | Seconds before the end to show the upcoming overlay. |
-| `widget` | `PlaylistWidgetOptions \| null` | v4 fields (`direction`, `total`, `show`, `selector`, `renderTo`, `useCustomLayout`, …). |
+| `widget` | `PlaylistWidgetOptions \| null` | v4 fields `direction`, `total`, `show`, `selector` (v4 set its internal `renderTo` and `useCustomLayout` from `selector`). |
 
 **State**: `loading` → `ready`. Calls to `playNext()` / `playPrevious()` / `playAtIndex()` while `loading` are queued and applied once (US6-2; fixes the v4 infinite recursion, audit D). Ad behavior per item follows `ads.adsInPlaylist`.
 

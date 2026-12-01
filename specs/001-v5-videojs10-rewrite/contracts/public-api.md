@@ -119,7 +119,7 @@ The Video.js 10 player element and its store, as created by the layer. Documente
 The Video.js 10 i18n, unchanged. No player option and no own API.
 
 - The layer puts the Video.js provider `<media-i18n>` (no `lang` of its own) around the skin. The labels follow the nearest `lang` (usually `<html lang>`), else English. A `lang` change applies at once, without a remount.
-- The provider loads the Video.js locale pack of that language on demand (55 packs, lazy chunks of the build, about 1.3 KB gzip each). An English page loads none.
+- The provider loads the Video.js locale pack of that language on demand (53 packs: every Video.js locale but English, which is built in; lazy chunks of the build, about 1.3 KB gzip each). An English page loads none.
 - The own labels are Video.js `<media-text token>` texts. Where Video.js has the label, the own UI uses its key, so the pack translates it: `buttons.play`, `buttons.pause`, `buttons.mute`, `buttons.unmute`, `fullscreen.enter`, `fullscreen.exit`, `menu.captions`, `menu.subtitles`, `menu.off`, `status.captionsOn`, `status.captionsOff`.
 - The own keys are English until the integrator registers them:
 
@@ -131,6 +131,8 @@ The Video.js 10 i18n, unchanged. No player option and no own API.
   | `playlist.previous` | Previous video |
   | `playlist.next` | Next video |
   | `playlist.nextUp` | Next up |
+  | `playlist.list` | Playlist |
+  | `playlist.nowPlaying` | Now playing |
   | `download.start` | Download video |
   | `download.preparing` | Download is being prepared |
   | `loop.enable` | Loop |
