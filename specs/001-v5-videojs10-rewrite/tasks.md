@@ -171,7 +171,7 @@ description: "Task list for the Cloudinary Video Player v5 rewrite on Video.js 1
 
 **Goal**: the v4 look (dark and light) on the ejected Video.js 10 skin, with the base controls, accessible.
 
-**Exit**: SC-009 on the default skin (zero axe violations, keyboard only); default CSS ≤ 12 KB.
+**Exit**: SC-009 on the default skin (zero axe violations, keyboard only); default CSS ≤ 12 KB (14 KB from Phase 5, `plan.md`).
 
 - [ ] T081 [US1] Restyle the ejected skin in `src/skins/` to the v4 dark and light skins (FR-040); one set of CSS tokens; `skin` option switches dark/light
 - [x] T082 [P] [US7] Implement `src/features/colors/`: `colors` → CSS variables (`--color-*`) (done in the shell, `setSkin`, so the colors do not jump; log.md §12)

@@ -8,7 +8,7 @@
   {
     "name": "Default CSS (player.min.css)",
     "path": "dist/player.min.css",
-    "limit": "12 KB",
+    "limit": "14 KB",
     "gzip": true
   }
 ]
