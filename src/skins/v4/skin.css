@@ -2868,13 +2868,14 @@
       background-color: color-mix(in srgb, currentColor 20%, transparent);
     }
 
-    /* The ring on the whole item; an outline also shows in forced colors */
+    /* The ring on the whole item, in the text color as the menu items (an accent color can be dark on the popover);
+       an outline also shows in forced colors */
     :where(.media-skin[data-theme="compat"][data-preset="video"]) .cld-recommendation-title:focus-visible {
       outline: none;
     }
 
     :where(.media-skin[data-theme="compat"][data-preset="video"]) .cld-recommendation-title:focus-visible::after {
-      outline: 2px solid var(--media-ring);
+      outline: 2px solid;
     }
 
     /* A small player keeps the titles: the subtitle and the description go (v4: under 768px) */
