@@ -308,12 +308,12 @@ export interface PlaylistWidgetOptions {
   show?: boolean;
   /**
    * Layout direction.
-   * @default "horizontal"
+   * @default "vertical"
    */
   direction?: 'horizontal' | 'vertical';
   /**
    * Number of items shown (0 = all).
-   * @default 0
+   * @default 4
    */
   total?: number;
   /** CSS selector of an element outside the player to render the widget in. */

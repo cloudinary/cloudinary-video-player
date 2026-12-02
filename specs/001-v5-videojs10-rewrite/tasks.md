@@ -271,6 +271,7 @@ description: "Task list for the Cloudinary Video Player v5 rewrite on Video.js 1
 - [ ] T128 Run the full e2e suite on three engines (WebKit on macOS) and fix, or skip with a ticket, every failure
 - [ ] T129 Run the WebView checks (S1, S2, S6, S9, S11) on the team's iPhone and Android devices and record them in `docs/v5/release-checklist.md`
 - [ ] T130 Set `package.json` to `5.0.0-rc.0`, publish it to npm (pre-release tag) and to a CDN test folder; move the first internal host product to it (owners per host from D-03)
+- [ ] T131 [P] Bring the default CSS (`player.min.css`) back toward 12 KB and lower its budget in `.size-limit.json` and `plan.md` → "Size budgets" (developer, 2026-12-02: 14 KB is fine for now, "we'll optimize later"). One way: the CSS of the playlist widget, recommendations and the floating player loads with their chunks (a build-output change: ask first)
 
 **Checkpoint**: release candidate.
 
@@ -355,7 +356,7 @@ After Phase 3, one engineer takes skin and base UI (Phase 4), another starts the
 | 5. Skin (v4 look) and base UI | 4 | T081–T092 | 4 |
 | 6. Features | 5 | T093–T115 | 14 |
 | 7. Migration guide and docs | 6 | T116–T121 | 3 |
-| 8. Hardening and release candidate | 7 | T122–T130 | 3 |
+| 8. Hardening and release candidate | 7 | T122–T131 | 3 |
 
 ## Notes
 

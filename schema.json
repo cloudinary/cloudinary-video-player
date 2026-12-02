@@ -1414,12 +1414,12 @@
             "vertical"
           ],
           "description": "Layout direction.",
-          "default": "horizontal"
+          "default": "vertical"
         },
         "total": {
           "type": "number",
           "description": "Number of items shown (0 = all).",
-          "default": 0
+          "default": 4
         },
         "selector": {
           "type": "string",

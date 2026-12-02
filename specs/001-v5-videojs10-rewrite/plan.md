@@ -53,7 +53,7 @@ Removed: `@cloudinary/url-gen` (own builder, D-10), `lodash`, `uuid` (`crypto.ra
 |---|---|---|
 | Loader / shell `player.min.js` | **10 KB** (FR-032) | 4.3 KB |
 | Default player: shell + main chunks + default CSS, **without** streaming engines and ads | **60 KB** start (SC-007; never > 70 KB) | ≈ 167 KB (140 KB JS + 27 KB CSS) |
-| — of which default CSS (`player.min.css`, both v4-look skins) | 14 KB (developer, 2026-12-01: was 12 KB; raised for the playlist widget, recommendations and the floating player, whose CSS can move to their chunks later) | 27 KB (icon font inlined) |
+| — of which default CSS (`player.min.css`, both v4-look skins) | 14 KB (developer, 2026-12-01: was 12 KB; raised for the playlist widget, recommendations and the floating player, whose CSS can move to their chunks later; T131, developer, 2026-12-02: "we'll optimize later") | 27 KB (icon font inlined) |
 | Each optional feature chunk (own code) | 15 KB | e.g. playlist 6 KB, ima 20 KB |
 | hls.js adapter chunk | ≤ 205 KB (developer, 2026-11-26: full hls.js for v4 parity; S-1 measured 204 KB, hls.js 1.7.4 alone 174 KB; `log.md` §8) | 162 KB |
 | dash.js adapter chunk | ≤ v4 (199 KB) (tracked) | 199 KB |
@@ -128,7 +128,7 @@ specs/001-v5-videojs10-rewrite/
 ├── drafts/              # D-26 drafts for review: constitution.md, agents-v5-section.md
 ├── checklists/requirements.md
 ├── test-plan.md         # test strategy, example site, CI (replaces the R-08 draft)
-├── tasks.md             # 130 tasks in 8 delivery phases (one Jira story each)
+├── tasks.md             # 131 tasks in 8 delivery phases (one Jira story each)
 └── jira-draft.md        # epic comment + 8 stories, for review before creation
 ```
 

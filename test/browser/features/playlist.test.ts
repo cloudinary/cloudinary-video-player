@@ -280,20 +280,20 @@ describe('playlist widget', () => {
     expect(getComputedStyle(document.activeElement as Element, '::after').boxShadow).toContain('inset');
   });
 
-  it('keeps the height of the video of a player that is not fluid, with the tiles beside it', LIVE_TEST, async () => {
+  it('keeps the height of the video of a player that is not fluid, with the tiles beside it by default', LIVE_TEST, async () => {
     await page.viewport(1024, 768);
-    const mounted = mountLayer({ playlistWidget: { direction: 'vertical' } });
+    const mounted = mountLayer({ playlistWidget: {} });
     start(mounted, {}, WIDGET_ITEMS);
     await expect.poll(() => mounted.media.readyState, LIVE).toBeGreaterThan(0);
     await expect.poll(() => boxOf(playerOf(mounted)).height, LIVE).toBeCloseTo((640 * 0.8 * 9) / 16, 0);
     expect(boxOf(listOf(mounted.root)).height).toBeCloseTo(boxOf(playerOf(mounted)).height, 0);
   });
 
-  it('shows every item under the player by default, and `total` items on from the first with repeat', LIVE_TEST, async () => {
+  it('shows tiles under the player, four items by default, and `total` items on from the first with repeat', LIVE_TEST, async () => {
     await page.viewport(1024, 768);
-    const mounted = mountLayer({ fluid: true, playlistWidget: {} });
-    start(mounted, {}, WIDGET_ITEMS);
-    await expect.poll(() => namesOf(mounted.root), LIVE).toEqual(['Now playing Sea turtle', 'Dog', 'snow_horses']);
+    const mounted = mountLayer({ fluid: true, playlistWidget: { direction: 'horizontal' } });
+    start(mounted, {}, [...WIDGET_ITEMS, ...WIDGET_ITEMS]);
+    await expect.poll(() => namesOf(mounted.root), LIVE).toEqual(['Now playing Sea turtle', 'Dog', 'snow_horses', 'Sea turtle']);
     // Four 16:9 tiles across, in the root: the player keeps its ratio
     const [player, box] = [boxOf(playerOf(mounted)), boxOf(listOf(mounted.root))];
     expect(box.top).toBeCloseTo(player.bottom, 0);
