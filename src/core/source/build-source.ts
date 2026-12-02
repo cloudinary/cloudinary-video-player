@@ -33,7 +33,7 @@ const freezeAll = <T extends object>(items: T[]): readonly T[] => Object.freeze(
  * (resolved delivery settings). No player defaults and no `_s=vp`: `buildSource` adds them.
  */
 export function resolveSource(options: SourceOptions, cloud: CloudConfig, display: Display = {}): Source {
-  const { publicId = '', type = 'upload', resourceType = 'video', sourceTypes = ['auto'], transformation } = options;
+  const { publicId = '', type = 'upload', resourceType = 'video', sourceTypes = ['auto'], transformation, recommendations } = options;
   const queryParams = Object.freeze(queryParamsOf(options.queryParams));
   const live = type === 'live';
   const raw = isRawUrl(publicId);
@@ -77,6 +77,8 @@ export function resolveSource(options: SourceOptions, cloud: CloudConfig, displa
       download: options.download === true,
       // Copies: the integrator's items stay as they are
       videoSources: Object.freeze({ items: freezeAll(switcher.map((item) => ({ ...item }))), current: switcher.findIndex((item) => item.publicId === publicId) }),
+      // The array copied, the items as given: an item can hold a function (its own `recommendations`)
+      ...(options.autoShowRecommendations && recommendations && { recommendations: Array.isArray(recommendations) ? Object.freeze([...recommendations]) : recommendations }),
     }),
   });
 }

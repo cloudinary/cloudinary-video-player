@@ -73,6 +73,25 @@ for (const { preset, part } of FEATURES) {
   });
 }
 
+// The recommendations end screen shows at the end of the video. Its ring is on the item (the title button's `::after`).
+test('a11y: the recommendations end screen has no axe violations, and Tab reaches its items with a focus ring', async ({ examplePage, page }) => {
+  await examplePage.open('recommendations');
+  await callPlayer(page, 1, 'mute');
+  await callPlayer(page, 1, 'play');
+  const video = playerVideo(page);
+  await expectPlays(video);
+  await video.evaluate((media: HTMLVideoElement) => {
+    media.currentTime = media.duration - 0.5;
+  });
+  const item = page.locator('.cld-recommendation-title').first();
+  await expect(item).toBeVisible({ timeout: 20_000 });
+  expect(await examplePage.axe()).toEqual([]);
+
+  await page.mouse.move(0, 0);
+  expect(await tabTo(page, item)).toBe(true);
+  expect(await item.evaluate((element) => getComputedStyle(element, '::after').outlineStyle)).toBe('solid');
+});
+
 // The ad bar during a break, with a fake IMA SDK: a real ad depends on Google's ad server, and axe would check Google's
 // markup. The real sample tag runs in ads.spec.ts.
 test('a11y: during an ad break, the player has no axe violations, and Tab reaches only the ad bar, with a focus ring', async ({ examplePage, page }) => {

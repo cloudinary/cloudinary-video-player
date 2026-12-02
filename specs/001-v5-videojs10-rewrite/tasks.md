@@ -210,7 +210,7 @@ description: "Task list for the Cloudinary Video Player v5 rewrite on Video.js 1
 - [x] T099 [US6] Implement `src/features/playlist/`: `playlist()`, `playlistByTag()`, `sourcesByTag()`, auto-advance, repeat, `playNext`/`playPrevious` queued before load, events `playlistcreated`, `playlistitemchanged {playlist, current, next}` (FR-021)
 - [x] T100 [P] [US6] Implement the playlist widget (`playlistWidget`: vertical, horizontal, custom render; `direction`, `total`, `show`, `selector`, `renderTo`, `useCustomLayout`) in `src/features/playlist/widget.ts` (v4 sets `renderTo` and `useCustomLayout` from `selector`: no public options)
 - [x] T101 [P] [US6] Implement the upcoming-video overlay on the overlay feature (`upcomingvideoshow`/`upcomingvideohide`) in `src/features/playlist/upcoming.ts`
-- [ ] T102 [P] [US6] Implement `src/features/recommendations/`: end screen on the overlay feature (`recommendations`, `autoShowRecommendations`)
+- [x] T102 [P] [US6] Implement `src/features/recommendations/`: end screen on the overlay feature (`recommendations`, `autoShowRecommendations`)
 
 ### Ads
 

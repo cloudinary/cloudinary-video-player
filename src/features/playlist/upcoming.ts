@@ -9,10 +9,7 @@ import type { FeatureContext } from '../../player/context.js';
 import { playerText } from '../shared/text.js';
 
 /** What the card needs from the layer: the overlay feature, and an item's source (its poster and title). */
-export interface UpcomingContext extends Pick<FeatureContext, 'media' | 'emit'> {
-  addOverlay(spec: OwnOverlaySpec): Promise<Overlay>;
-  sourceOf(item: PlaylistItem): Source;
-}
+export type UpcomingContext = Pick<FeatureContext, 'media' | 'emit' | 'addOverlay' | 'sourceOf'>;
 
 // Video.js has no text for these: English until a locale has one
 function cardOf(item: PlaylistItem, { info, poster }: Source, playNext: () => void): OwnOverlaySpec {

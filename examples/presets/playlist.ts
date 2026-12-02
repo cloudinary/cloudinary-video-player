@@ -39,6 +39,37 @@ export const playlist: Preset[] = [
     ],
   },
   {
+    id: 'recommendations',
+    title: 'Recommendations',
+    feature: 'Playlist and overlays',
+    // The end screen, as the v4 demo: four recommended videos when the video ends, the first one with its subtitle and
+    // description. A click plays one; `finish_line` recommends the first video back.
+    players: [
+      {
+        options: { cloudName: 'demo', autoShowRecommendations: true },
+        calls: [
+          [
+            'source',
+            'surf_competition',
+            {
+              info: { title: 'Surf competition', subtitle: 'A movie about a surf competition' },
+              recommendations: [
+                {
+                  publicId: 'finish_line',
+                  info: { title: 'Finish line', subtitle: 'A short video of a finish line', description: 'A description of the finish line movie.' },
+                  recommendations: [{ publicId: 'surf_competition', title: 'Surf competition' }],
+                },
+                { publicId: 'sea_turtle', title: 'Sea turtle' },
+                { publicId: 'dog', title: 'Dog' },
+                { publicId: 'snow_horses', title: 'Snow horses' },
+              ],
+            },
+          ],
+        ],
+      },
+    ],
+  },
+  {
     id: 'overlay',
     title: 'Generic overlay',
     feature: 'Playlist and overlays',

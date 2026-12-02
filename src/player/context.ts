@@ -2,6 +2,8 @@
 import type { PlayerEventMap, PlayerEventName } from '../core/events.js';
 import type { NormalizedOptions } from '../core/options/normalize.js';
 import type { AdOptions, SourceOptions } from '../core/options/types.js';
+import type { Overlay, OwnOverlaySpec } from '../core/overlay.js';
+import type { PlaylistItem } from '../core/playlist/types.js';
 import type { Source } from '../core/source/types.js';
 import type { Emit } from '../shell/types.js';
 import type { VideojsPlayer } from './element.js';
@@ -27,6 +29,12 @@ export interface FeatureContext {
   readonly on: <K extends PlayerEventName>(type: K, handler: (eventData: PlayerEventMap[K]) => void) => void;
   /** Loads another source, as `player.source()` does; a playlist goes on. */
   readonly loadSource: (publicId: string, options: SourceOptions) => void;
+  /** Plays, as `player.play()` does: through the ads gate, once the source is on the media. */
+  readonly play: () => void;
+  /** An overlay of this source (the overlay feature, FR-039): the next source removes it. */
+  readonly addOverlay: (spec: OwnOverlaySpec) => Promise<Overlay>;
+  /** The source an item loads as (its poster and title); the poster for a display `width` CSS pixels wide. */
+  readonly sourceOf: (item: PlaylistItem, width?: number) => Source;
 }
 
 /** What `setup` may return: a teardown, run before the next source and on dispose. */

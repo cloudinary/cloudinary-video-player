@@ -32,6 +32,8 @@ export const FEATURES: Readonly<Record<string, FeatureLoader>> = {
     options.aiHighlightsGraph && highlightsGraphUrl(source) ? import('../features/highlights-graph/index.js') : undefined,
   // Off by default (v4); a Cloudinary asset only (no file for a raw URL or a live stream)
   download: (_, source) => (source.features.download && downloadUrl(source) ? import('../features/download/index.js') : undefined),
+  // `recommendations` with `autoShowRecommendations` (v4): the end screen
+  recommendations: (_, source) => (source.features.recommendations ? import('../features/recommendations/index.js') : undefined),
   // v4: no speed button unless the integrator lists the rates
   playbackRates: (options) => (options.playbackRates?.length ? import('../features/playback-rates/index.js') : undefined),
   // On by default (v4); appended, so it stays last in the control bar

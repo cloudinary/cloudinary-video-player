@@ -117,7 +117,10 @@ export function createLayer({ root, media, options, emit: send }: LayerInit): La
 
   const setUp = async (next: Source, signal: AbortSignal, feature: Promise<FeatureModule>): Promise<void> => {
     try {
-      const teardown = await (await feature).setup({ media, root, player, options, source: next, signal, emit, on: events.listen(signal), loadSource: load });
+      const teardown = await (await feature).setup({
+        media, root, player, options, source: next, signal, emit, on: events.listen(signal), loadSource: load, play: requestPlay,
+        addOverlay: (spec) => addOverlay(spec, signal), sourceOf,
+      });
       if (!teardown) return;
       if (signal.aborted) teardown();
       else teardowns.push(teardown);
@@ -260,9 +263,8 @@ export function createLayer({ root, media, options, emit: send }: LayerInit): La
       });
   }
 
-  const addOverlay = (spec: OwnOverlaySpec): Promise<Overlay> => {
-    // The source at the call: its overlays go with it
-    const { signal } = loading;
+  // The source at the call by default: its overlays go with it
+  const addOverlay = (spec: OwnOverlaySpec, signal = loading.signal): Promise<Overlay> => {
     const created = import('../features/overlay/index.js').then(({ createOverlay }) => createOverlay({ media, player, signal }, spec));
     created.catch(reportError);
     return created;
@@ -273,13 +275,14 @@ export function createLayer({ root, media, options, emit: send }: LayerInit): La
     const display = measureDisplay(root);
     return buildSource(item, options, width === undefined ? display : { ...display, width });
   };
+  const requestPlay = (): void => {
+    gate?.requestPlay();
+    void attached.then(() => media.play()).catch(ignore);
+  };
 
   return {
     source: load,
-    play: () => {
-      gate?.requestPlay();
-      void attached.then(() => media.play()).catch(ignore);
-    },
+    play: requestPlay,
     pause: () => void attached.then(() => media.pause()),
     stop: () =>
       void attached.then(() => {

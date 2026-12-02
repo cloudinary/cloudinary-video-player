@@ -65,14 +65,19 @@ export function createOverlay({ media, player, signal }: Pick<FeatureContext, 'm
   popup.setAttribute('role', 'dialog');
   popup.tabIndex = -1;
   if (id) popup.id = id;
-  const text = typeof content === 'function' || content instanceof HTMLElement ? undefined : content;
-  if (text) popup.append(...textParts(text));
-  // As a Video.js dialog, its title names it, also when a locale translates the title
-  const title = popup.querySelector(':scope > .media-dialog-title');
-  if (label) popup.setAttribute('aria-label', label);
-  else if (title) {
-    title.id = `cld-vp-overlay-title-${++titles}`;
+  // As a Video.js dialog, its title names it, also when a locale translates the title: the title of text content, or
+  // a `.media-dialog-title` element in element content, once it is in
+  const name = (): void => {
+    const title = popup.querySelector('.media-dialog-title');
+    if (label || !title) return;
+    title.id ||= `cld-vp-overlay-title-${++titles}`;
     popup.setAttribute('aria-labelledby', title.id);
+  };
+  if (label) popup.setAttribute('aria-label', label);
+  const text = typeof content === 'function' || content instanceof HTMLElement ? undefined : content;
+  if (text) {
+    popup.append(...textParts(text));
+    name();
   }
   if (placement === 'full') overlay.append(make('div', 'media-dialog-backdrop'));
   overlay.append(popup);
@@ -93,6 +98,7 @@ export function createOverlay({ media, player, signal }: Pick<FeatureContext, 'm
     if (!filled) {
       popup.append(typeof content === 'function' ? content() : (content as HTMLElement));
       filled = true;
+      name();
     }
     overlay.hidden = false;
     if (pausesPlayback && !media.paused) {

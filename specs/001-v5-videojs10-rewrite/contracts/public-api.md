@@ -90,7 +90,7 @@ player.addOverlay(spec: OverlaySpec): Overlay
 interface OverlaySpec {
   id?: string;
   content: HTMLElement | (() => HTMLElement) | { title?: string; text?: string; image?: string; actions?: { label: string; onClick: () => void }[] };
-  label?: string;                                                          // the accessible name; default: the text `title`
+  label?: string;                                                          // the accessible name; default: the text `title` (or a `.media-dialog-title` element)
   trigger?: { at: number } | { beforeEnd: number } | 'ended' | 'manual';   // default 'manual'
   placement?: 'full' | 'bottom' | 'corner';                               // default 'full'
   dismissible?: boolean;                                                   // default true
@@ -106,7 +106,7 @@ interface Overlay { show(): void; hide(): void; remove(): void; readonly visible
 - Final shape confirmed by the overlay spike (S-7) and built in T098. Behavior:
   - The handle works at once. Before `ready`, and while the overlay code loads, its calls wait and run in call order; `visible` is `false` until then.
   - A trigger shows the overlay when its condition starts to hold and hides it when the condition stops (a seek back, a replay, or the end for `beforeEnd`). `hide()` hides it until the condition starts to hold again. A close by the user (button or `Escape`) is final for the trigger; `show()` still works.
-  - A factory is called on the first show. `label` names the dialog (`role="dialog"`, not modal: the control bar stays usable over it); without it, the `title` of text parts does (`aria-labelledby`), and element content is unnamed (developer, 2026-12-01). `image` is decorative (`alt=""`). Actions do not close the overlay.
+  - A factory is called on the first show. `label` names the dialog (`role="dialog"`, not modal: the control bar stays usable over it); without it, the `title` of text parts does (`aria-labelledby`), and element content is unnamed (developer, 2026-12-01) unless it has a `.media-dialog-title` element (T102: the recommendations end screen names itself so). `image` is decorative (`alt=""`). Actions do not close the overlay.
   - `pausesPlayback`: pauses while shown, and plays again on `hide()` or a user close, only if the overlay paused it. `remove()` and a source change never resume.
   - Keys and pointer presses in an overlay stay in it: the player's hotkeys and tap-to-play never act behind it.
 
@@ -133,6 +133,7 @@ The Video.js 10 i18n, unchanged. No player option and no own API.
   | `playlist.nextUp` | Next up |
   | `playlist.list` | Playlist |
   | `playlist.nowPlaying` | Now playing |
+  | `recommendations.title` | Recommended videos |
   | `download.start` | Download video |
   | `download.preparing` | Download is being prepared |
   | `loop.enable` | Loop |

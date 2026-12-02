@@ -98,6 +98,8 @@ const CASES: Case[] = [
   { feature: 'thumbnails', options: { seekThumbnails: true }, needs: [DEMO.seaTurtle, MP4], plain: AUDIO },
   { feature: 'highlightsGraph', options: { aiHighlightsGraph: true }, needs: [DEMO.seaTurtle, MP4], plain: AUDIO },
   { feature: 'download', needs: [DEMO.seaTurtle, { ...MP4, download: true }] },
+  // The end screen is made at the first end: its own test covers it
+  { feature: 'recommendations', options: { autoShowRecommendations: true }, needs: [DEMO.seaTurtle, { ...MP4, recommendations: [{ publicId: DEMO.dog }] }] },
   { feature: 'playbackRates', options: { playbackRates: [1, 2] }, needs: [DEMO.seaTurtle, MP4] },
   { feature: 'logo', needs: [DEMO.seaTurtle, MP4] },
   { feature: 'cloudinaryAnalytics', needs: [DEMO.seaTurtle, MP4] },
