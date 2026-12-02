@@ -4,12 +4,12 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { PlayerOptions } from '../../../src/core/options/types.ts';
 import type { FeatureModule } from '../../../src/player/context.ts';
 import { FEATURES, type FeatureLoader } from '../../../src/player/features.ts';
-import { DEMO, LIVE, LIVE_TEST, type MountedLayer, mountLayer, unmountLayers } from '../helpers/layer.ts';
+import { DEMO, LIVE, LIVE_TEST, type MountedLayer, mountLayer, scroll, unmountLayers } from '../helpers/layer.ts';
 
 const features = FEATURES as Record<string, FeatureLoader>;
 const loadFeature = features.autoplayOnScroll as FeatureLoader;
 
-// A page taller than the viewport, with the player under it
+// A page taller than the viewport, with the player under it (`scroll`)
 let spacer: HTMLElement;
 beforeEach(() => {
   spacer = Object.assign(document.createElement('div'), { style: `height: ${2 * window.innerHeight}px` });
@@ -29,24 +29,6 @@ async function load(options: PlayerOptions = {}): Promise<MountedLayer> {
   mounted.layer.source(DEMO.dog, { sourceTypes: ['mp4'] });
   await expect.poll(() => mounted.media.readyState, LIVE).toBeGreaterThanOrEqual(HTMLMediaElement.HAVE_METADATA);
   return mounted;
-}
-
-/**
- * Scrolls the player into or out of view, and settles once the browser saw it there and the next frame and the tasks
- * after it ran: the observers of the feature reported by then (an order between observers is not given).
- */
-async function scroll({ root }: MountedLayer, into: boolean): Promise<void> {
-  if (into) root.scrollIntoView({ block: 'center' });
-  else window.scrollTo(0, 0);
-  await new Promise<void>((resolve) => {
-    const observer = new IntersectionObserver(([entry]) => {
-      if ((entry?.intersectionRatio ?? 0) >= 0.5 !== into) return;
-      observer.disconnect();
-      resolve();
-    }, { threshold: 0.5 });
-    observer.observe(root);
-  });
-  await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(resolve))));
 }
 
 describe('autoplay on scroll', () => {

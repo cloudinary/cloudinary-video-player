@@ -1,13 +1,9 @@
 // The generic overlay (T098, FR-039): `player.addOverlay()` content over the video, under the control bar (S-7), so
 // the controls stay usable. Strings are text, never HTML (FR-030). It reuses the skin's dialog classes, so a restyled
 // skin restyles it too. The layer loads this chunk on the first `addOverlay()` call.
-import { registerIcons } from '@videojs/html/icons';
 import { type Overlay, type OwnOverlaySpec, type OwnOverlayText, triggerHolds } from '../../core/overlay.js';
-import { closeIcon } from '../../icons/close.js';
 import type { FeatureContext } from '../../player/context.js';
-import { HIDDEN_LABEL, playerText } from '../shared/text.js';
-
-registerIcons('compat', { close: closeIcon });
+import { closeButton } from '../shared/close-button.js';
 
 const LAYER = 'cld-overlays';
 
@@ -136,15 +132,7 @@ export function createOverlay({ media, player, signal }: Pick<FeatureContext, 'm
     overlay.remove();
   };
 
-  if (dismissible) {
-    // Video.js has no "Close" text: English until a locale has one
-    const closeButton = button('media-button cld-overlay-close', dismiss, playerText('common.close', 'Close', HIDDEN_LABEL));
-    const icon = make('media-icon', 'media-button-icon');
-    icon.setAttribute('family', 'compat');
-    icon.setAttribute('name', 'close');
-    closeButton.append(icon);
-    popup.prepend(closeButton);
-  }
+  if (dismissible) popup.prepend(closeButton('cld-overlay-close', dismiss));
 
   // Keys and pointers in an overlay are its own: the player's hotkeys and its tap-to-play gesture never act behind it
   overlay.addEventListener('keydown', (event) => {

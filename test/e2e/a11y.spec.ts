@@ -92,6 +92,24 @@ test('a11y: the recommendations end screen has no axe violations, and Tab reache
   expect(await item.evaluate((element) => getComputedStyle(element, '::after').outlineStyle)).toBe('solid');
 });
 
+// The floating player's close button shows only while the player floats: played, and out of view (the preset's player
+// is under the first screen). It goes back to its place with the focus.
+test('a11y: the floating player has no axe violations, and Tab reaches its close button with a focus ring', async ({ examplePage, page }) => {
+  await examplePage.open('floating-player');
+  await callPlayer(page, 1, 'mute');
+  await callPlayer(page, 1, 'play');
+  await expectPlays(playerVideo(page));
+  const close = page.locator('.cld-floating-close').first();
+  await expect(close).toBeVisible();
+  expect(await examplePage.axe()).toEqual([]);
+
+  expect(await tabTo(page, close)).toBe(true);
+  await expect(close).toHaveCSS('outline-style', 'solid');
+  await page.keyboard.press('Enter');
+  await expect(page.locator('.cld-video-player').first()).not.toHaveClass(/cld-floating/);
+  await expect(page.locator('.media-container').first()).toBeFocused();
+});
+
 // The ad bar during a break, with a fake IMA SDK: a real ad depends on Google's ad server, and axe would check Google's
 // markup. The real sample tag runs in ads.spec.ts.
 test('a11y: during an ad break, the player has no axe violations, and Tab reaches only the ad bar, with a focus ring', async ({ examplePage, page }) => {

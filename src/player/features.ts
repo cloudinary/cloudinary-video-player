@@ -43,6 +43,8 @@ export const FEATURES: Readonly<Record<string, FeatureLoader>> = {
     options.cloudinaryAnalytics && cloud.cloudName ? import('../features/cloudinary-analytics/index.js') : undefined,
   // Google Analytics, opt-in (v4): the page loads `gtag`
   analytics: (options) => (options.analytics ? import('../features/analytics-ga/index.js') : undefined),
+  // `floatingWhenNotVisible: 'left' | 'right'` (v4)
+  floating: (options) => (options.floatingWhenNotVisible === 'none' ? undefined : import('../features/floating/index.js')),
   // `autoplayMode: 'on-scroll'` (v4)
   autoplayOnScroll: (options) => (options.autoplayMode === 'on-scroll' ? import('../features/autoplay-on-scroll/index.js') : undefined),
   // On by default (v4); `hideContextMenu` keeps the browser menu

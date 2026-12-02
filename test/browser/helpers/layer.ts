@@ -105,3 +105,22 @@ export function unmountLayers(): void {
     root.remove();
   }
 }
+
+/**
+ * Scrolls the player into or out of view (on a page taller than the viewport, with the player under the top), and
+ * settles once the browser saw it there and the next frame and the tasks after it ran: the observers of the features
+ * reported by then (an order between observers is not given).
+ */
+export async function scroll({ root }: MountedLayer, into: boolean): Promise<void> {
+  if (into) root.scrollIntoView({ block: 'center' });
+  else window.scrollTo(0, 0);
+  await new Promise<void>((resolve) => {
+    const observer = new IntersectionObserver(([entry]) => {
+      if ((entry?.intersectionRatio ?? 0) >= 0.5 !== into) return;
+      observer.disconnect();
+      resolve();
+    }, { threshold: 0.5 });
+    observer.observe(root);
+  });
+  await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(resolve))));
+}

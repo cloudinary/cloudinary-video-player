@@ -30,6 +30,7 @@ const SHOWN_IN: Readonly<Record<string, readonly string[]>> = {
   'Download button': ['download'],
   'Source switcher': ['source-switcher'],
   'Autoplay on scroll': ['autoplay-on-scroll'],
+  'Floating player': ['floating-player'],
   'Context menu': ['minimal-v4'],
   'Google Analytics plugin': ['google-analytics'],
   'Cloudinary analytics': ['cloudinary-analytics'],
@@ -41,8 +42,6 @@ const SHOWN_IN: Readonly<Record<string, readonly string[]>> = {
 
 // Nothing on the page shows them: the unit and browser tests cover them
 const NOT_VISIBLE = ['Played-percent and played-time events', 'Debug mode and validation'];
-// Not built yet (T108): it gets its preset with its task
-const NOT_BUILT = ['Floating player'];
 
 /** The rows of the spec's 5.0 feature list that 5.0 keeps, replaces or adds. */
 function keptFeatures(): string[] {
@@ -59,7 +58,7 @@ describe('presets', () => {
   it('show every kept feature of the 5.0 feature list', () => {
     const kept = keptFeatures();
     expect(kept.length).toBeGreaterThan(30);
-    expect(Object.keys(SHOWN_IN).sort()).toEqual(kept.filter((feature) => ![...NOT_VISIBLE, ...NOT_BUILT].includes(feature)).sort());
+    expect(Object.keys(SHOWN_IN).sort()).toEqual(kept.filter((feature) => !NOT_VISIBLE.includes(feature)).sort());
     const ids = new Set(presets.map(({ id }) => id));
     expect(Object.values(SHOWN_IN).flat().filter((id) => !ids.has(id))).toEqual([]);
   });

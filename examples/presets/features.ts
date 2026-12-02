@@ -55,6 +55,14 @@ export const features: Preset[] = [
     players: [{ options: { cloudName: 'demo', autoplayMode: 'on-scroll' }, source: 'sea_turtle' }],
   },
   {
+    id: 'floating-player',
+    title: 'Floating player',
+    feature: 'Loading',
+    layout: 'scroll',
+    // Once played, it floats in the bottom right corner of the window while less than half of it is in view
+    players: [{ options: { cloudName: 'demo', floatingWhenNotVisible: 'right' }, source: 'sea_turtle' }],
+  },
+  {
     id: 'google-analytics',
     title: 'Google Analytics',
     feature: 'Analytics',

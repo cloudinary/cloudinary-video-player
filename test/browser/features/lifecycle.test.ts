@@ -104,6 +104,7 @@ const CASES: Case[] = [
   { feature: 'logo', needs: [DEMO.seaTurtle, MP4] },
   { feature: 'cloudinaryAnalytics', options: { cloudinaryAnalytics: true }, needs: [DEMO.seaTurtle, MP4] },
   { feature: 'analytics', options: { analytics: true }, needs: [DEMO.seaTurtle, MP4] },
+  { feature: 'floating', options: { floatingWhenNotVisible: 'right' }, needs: [DEMO.seaTurtle, MP4] },
   { feature: 'autoplayOnScroll', options: { autoplayMode: 'on-scroll' }, needs: [DEMO.seaTurtle, MP4] },
   { feature: 'contextMenu', needs: [DEMO.seaTurtle, MP4] },
 ];
