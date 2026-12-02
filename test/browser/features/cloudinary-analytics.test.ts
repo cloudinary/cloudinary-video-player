@@ -133,7 +133,7 @@ describe('Cloudinary analytics', () => {
   });
 
   it('sends the views of the real layer; after an HLS source change while playing, the view has the next source', LIVE_TEST, async () => {
-    const mounted = mountLayer();
+    const mounted = mountLayer({ cloudinaryAnalytics: true });
     // The library reads the duration at `loadedmetadata`; hls.js can change it later, when the stream ends
     let duration = NaN;
     mounted.media.addEventListener('loadedmetadata', () => (duration = mounted.media.duration));

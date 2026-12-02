@@ -63,7 +63,9 @@ export function mountLayer(options: PlayerOptions = {}): MountedLayer {
 
   const emitted: MountedLayer['emitted'] = [];
   const emit = ((type: PlayerEventName, eventData?: unknown) => emitted.push({ type, eventData })) as Emit;
-  const normalized = normalizeOptions([{ cloudName: DEMO.cloudName, muted: true, ...options }]);
+  // Cloudinary analytics off unless a test asks for it: its library (1.8.2) throws from a timer when a view stops in
+  // the task it started, which these tests do often (a real page rarely does)
+  const normalized = normalizeOptions([{ cloudName: DEMO.cloudName, muted: true, cloudinaryAnalytics: false, ...options }]);
   // As the shell does before it loads the layer
   setSkin(root, normalized.skin, normalized.colors);
   root.classList.toggle('cld-fluid', normalized.fluid);

@@ -102,7 +102,7 @@ const CASES: Case[] = [
   { feature: 'recommendations', options: { autoShowRecommendations: true }, needs: [DEMO.seaTurtle, { ...MP4, recommendations: [{ publicId: DEMO.dog }] }] },
   { feature: 'playbackRates', options: { playbackRates: [1, 2] }, needs: [DEMO.seaTurtle, MP4] },
   { feature: 'logo', needs: [DEMO.seaTurtle, MP4] },
-  { feature: 'cloudinaryAnalytics', needs: [DEMO.seaTurtle, MP4] },
+  { feature: 'cloudinaryAnalytics', options: { cloudinaryAnalytics: true }, needs: [DEMO.seaTurtle, MP4] },
   { feature: 'analytics', options: { analytics: true }, needs: [DEMO.seaTurtle, MP4] },
   { feature: 'autoplayOnScroll', options: { autoplayMode: 'on-scroll' }, needs: [DEMO.seaTurtle, MP4] },
   { feature: 'contextMenu', needs: [DEMO.seaTurtle, MP4] },

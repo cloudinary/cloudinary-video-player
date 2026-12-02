@@ -17,8 +17,7 @@ const ITEMS: SourceOptions[] = [
   { publicId: 'kitten' },
 ];
 
-// Without Cloudinary analytics: its library throws from a timer when a view stops just after it started (1.8.2)
-const OPTIONS = { controls: true, autoShowRecommendations: true, cloudinaryAnalytics: false } as const;
+const OPTIONS = { controls: true, autoShowRecommendations: true } as const;
 
 /** A layer with the controls on the MP4 of `sea_turtle`, with its recommendations shown at the end. */
 function load(recommendations: SourceOptions['recommendations']): MountedLayer {
@@ -32,10 +31,13 @@ const popupOf = (mounted: MountedLayer): HTMLElement | null | undefined => scree
 const shown = (mounted: MountedLayer): boolean => screenOf(mounted)?.checkVisibility() ?? false;
 const titles = (mounted: MountedLayer): string[] => [...(screenOf(mounted)?.querySelectorAll('.cld-recommendation-title') ?? [])].map(nameOf);
 
-/** Plays the last half second of the source, to its end. */
+/** Plays the last two seconds of the source, to its end. */
 async function end({ media }: MountedLayer): Promise<void> {
   await expect.poll(() => media.readyState, LIVE).toBeGreaterThanOrEqual(HTMLMediaElement.HAVE_METADATA);
-  media.currentTime = media.duration - 0.5;
+  // Paused for the seek, and not too near the end: Firefox can stall for seconds after a seek of playing media, or
+  // close to the end of this file
+  media.pause();
+  media.currentTime = media.duration - 2;
   await new Promise((resolve) => media.addEventListener('seeked', resolve, { once: true }));
   await media.play();
   await expect.poll(() => media.ended, LIVE).toBe(true);
