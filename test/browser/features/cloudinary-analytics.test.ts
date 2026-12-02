@@ -134,6 +134,9 @@ describe('Cloudinary analytics', () => {
 
   it('sends the views of the real layer; after an HLS source change while playing, the view has the next source', LIVE_TEST, async () => {
     const mounted = mountLayer();
+    // The library reads the duration at `loadedmetadata`; hls.js can change it later, when the stream ends
+    let duration = NaN;
+    mounted.media.addEventListener('loadedmetadata', () => (duration = mounted.media.duration));
     mounted.layer.source(DEMO.dog, { sourceTypes: ['hls'] });
     mounted.layer.play();
     await expect.poll(() => mounted.count('start'), LIVE).toBe(1);
@@ -145,7 +148,6 @@ describe('Cloudinary analytics', () => {
     await expect.poll(() => mounted.count('start'), LIVE).toBe(2);
     mounted.media.pause();
     await expect.poll(() => mounted.count('pause'), LIVE).toBe(1);
-    const { duration } = mounted.media;
     unmountLayers();
 
     const [first = [], second = []] = beacons.map(names);

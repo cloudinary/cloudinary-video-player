@@ -32,6 +32,8 @@ test('api: a source carries no part of the previous source’s transformation, c
   const sent = examplePage.requests.length;
   await callPlayer(page, 1, 'source', assets.dog.publicId);
   await expect.poll(() => callPlayer(page, 1, 'currentSourceUrl')).toContain(assets.dog.publicId);
+  // A new source loads paused
+  await callPlayer(page, 1, 'play');
   await expectPlays(playerVideo(page));
   const urls = [
     String(await callPlayer(page, 1, 'currentSourceUrl')),
