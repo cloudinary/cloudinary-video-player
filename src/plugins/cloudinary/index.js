@@ -60,10 +60,11 @@ const normalizeAspectCrop = (options) => {
   };
 };
 
+// Video.js middleware is global - register once, not per player
+setupCloudinaryMiddleware();
+
 class CloudinaryContext {
   constructor(player, options = {}) {
-    setupCloudinaryMiddleware();
-
     this.player = player;
     options = Object.assign({}, DEFAULT_PARAMS, options);
 

@@ -145,12 +145,19 @@ const setupCloudinaryMiddleware = () => {
   videojs.use('video/auto', () => {
     return {
       async setSource(srcObj, next) {
-        const { headers } = await fetch(srcObj.src, {
-          method: 'HEAD',
-          credentials: srcObj.withCredentials ? 'include' : 'omit'
-        });
+        let mimetype;
 
-        const mimetype = headers.get('content-type').split(';')[0];
+        try {
+          const { headers } = await fetch(srcObj.src, {
+            method: 'HEAD',
+            credentials: srcObj.withCredentials ? 'include' : 'omit'
+          });
+
+          mimetype = headers.get('content-type').split(';')[0];
+        } catch (error) {
+          // Pass the failure on, otherwise video.js waits for a source forever and never raises an error
+          return next(error);
+        }
 
         return next(null, {
           src: srcObj.src,
