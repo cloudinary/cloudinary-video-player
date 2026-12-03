@@ -1,4 +1,5 @@
 /* Shell styles and the default skin (contracts/distribution.md: player.min.css = shell + skin). */
+@import '../skins/v4/font.css';
 @import '../skins/v4/skin.css';
 @import '../skins/v4/theme.css';
 @import '../player/error-display.css';

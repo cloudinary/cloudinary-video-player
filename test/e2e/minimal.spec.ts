@@ -50,3 +50,17 @@ for (const delivery of ['cdn', 'npm', 'element'] as const) {
     expect(await examplePage.axe()).toEqual([]);
   });
 }
+
+// T083 (FR-041): the font file next to the player CSS loads in each delivery mode (a relative URL resolves
+// against the CSS file on a CDN, and a bundler copies it for npm).
+for (const delivery of ['cdn', 'npm'] as const) {
+  test(`minimal-v4 loads the shipped Inter font with delivery=${delivery}`, async ({ examplePage, page }) => {
+    const font = page.waitForResponse((response) => response.url().includes('inter-latin-wght-normal'));
+    await examplePage.open('minimal-v4', delivery);
+
+    expect((await font).status()).toBe(200);
+    await expect
+      .poll(() => page.evaluate(() => [...document.fonts].some(({ family, status }) => family.includes('Inter Variable') && status === 'loaded')))
+      .toBe(true);
+  });
+}
