@@ -147,7 +147,7 @@
     "jest-puppeteer": "^10.1.4",
     "jsdom": "^27.4.0",
     "mini-css-extract-plugin": "^2.9.4",
-    "puppeteer": "^22.15.0",
+    "puppeteer": "^26.0.0",
     "puppeteer-request-spy": "^1.4.0",
     "rollup": "^4.28.1",
     "sass": "^1.94.2",
