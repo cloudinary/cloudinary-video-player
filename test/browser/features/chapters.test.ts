@@ -139,7 +139,9 @@ describe('chapters', () => {
     const row = root.querySelector('.video-controls-row') as HTMLElement;
     const display = root.querySelector('.media-chapter-display') as HTMLElement;
     expect(row.scrollWidth).toBeLessThanOrEqual(row.clientWidth);
+    // Cut, but still shown in the free space of the bar
     expect(display.scrollWidth).toBeGreaterThan(display.clientWidth);
+    expect(display.clientWidth).toBeGreaterThan(40);
     expect(display.getBoundingClientRect().right).toBeLessThanOrEqual(chapters.getBoundingClientRect().left);
 
     chapters.click();

@@ -1,33 +1,97 @@
 // The v4 layout (FR-040): one control bar under the time slider. Every control that shows fits in the bar, also on a
-// narrow player, and none covers another.
+// narrow player, and none covers another. The base controls stay on one line; with many feature buttons (playlist,
+// menus, download), also while the player floats, the bar wraps.
 import { afterEach, describe, expect, it } from 'vitest';
-import { DEMO, LIVE, LIVE_TEST, mountLayer, unmountLayers } from '../helpers/layer.ts';
+import type { PlayerOptions, SourceOptions } from '../../../src/core/options/types.ts';
+import { PlaylistController } from '../../../src/shell/playlist.ts';
+import { DEMO, LIVE, LIVE_TEST, type MountedLayer, mountLayer, scroll, unmountLayers } from '../helpers/layer.ts';
 
-afterEach(unmountLayers);
+let spacer: HTMLElement | undefined;
+afterEach(() => {
+  unmountLayers();
+  spacer?.remove();
+  spacer = undefined;
+});
+
+const BASE: PlayerOptions = { controls: true, showJumpControls: true, pictureInPictureToggle: true, playbackRates: [1, 2] };
+
+type Item = SourceOptions & { publicId: string };
+const ITEM = {
+  publicId: DEMO.dog,
+  sourceTypes: ['mp4'],
+  download: true,
+  chapters: { 0: 'One', 3: 'Two' },
+  textTracks: { captions: { label: 'English', language: 'en', default: true } },
+  videoSources: [{ publicId: DEMO.dog, label: 'Dog', sourceTypes: ['mp4'] }, { publicId: DEMO.seaTurtle, sourceTypes: ['mp4'] }],
+} as Item;
+
+const overlaps = (a: DOMRect, b: DOMRect): boolean =>
+  a.right > b.left + 0.5 && b.right > a.left + 0.5 && a.bottom > b.top + 0.5 && b.bottom > a.top + 0.5;
+
+/** The shown controls of the bar, each with its box. */
+function controlsOf({ root }: MountedLayer): { name: string; rect: DOMRect }[] {
+  const all = [...root.querySelectorAll<HTMLElement>('.video-controls-row :is(.media-button, .media-time-group)')];
+  return all
+    .filter((control) => control.checkVisibility() && !all.some((other) => other !== control && other.contains(control)))
+    .map((control) => ({ name: control.getAttribute('aria-label') ?? control.className, rect: control.getBoundingClientRect() }));
+}
+
+/** Each control in the bar, in the player and clear of the time slider and of the other controls. */
+function expectFit(mounted: MountedLayer): void {
+  const bar = (mounted.root.querySelector('.video-controls-row') as HTMLElement).getBoundingClientRect();
+  const player = (mounted.root.querySelector('media-container') as HTMLElement).getBoundingClientRect();
+  const slider = (mounted.root.querySelector('media-time-slider') as HTMLElement).getBoundingClientRect();
+  const controls = controlsOf(mounted);
+  expect(controls.length).toBeGreaterThan(3);
+  for (const [index, { name, rect }] of controls.entries()) {
+    expect([rect.left >= bar.left - 0.5, rect.right <= bar.right + 0.5, rect.top >= player.top, rect.bottom <= player.bottom + 0.5], name).toEqual([true, true, true, true]);
+    expect(overlaps(rect, slider), name).toBe(false);
+    for (const other of controls.slice(index + 1)) expect(overlaps(rect, other.rect), `${name} / ${other.name}`).toBe(false);
+  }
+}
+
+/** A layer with a playlist of `ITEM`s: every feature button of the control bar. */
+async function loadEveryFeature(width: number, options: PlayerOptions = {}): Promise<MountedLayer> {
+  const mounted = mountLayer({ ...BASE, chaptersButton: true, ...options });
+  mounted.root.style.width = `${width}px`;
+  const { layer } = mounted;
+  const playlist = new PlaylistController({ player: null, load: (item: Item) => layer.source(item.publicId, item), created: () => {} }, {});
+  layer.attachPlaylist(playlist);
+  playlist.ready([ITEM, { ...ITEM, publicId: DEMO.seaTurtle }]);
+  await expect.poll(() => mounted.media.readyState, LIVE).toBeGreaterThanOrEqual(HTMLMediaElement.HAVE_METADATA);
+  const buttons = '.cld-playlist-next, .cld-download-button, .cld-source-switcher-button, .media-chapters-button, .media-captions-button, .cld-logo';
+  await expect.poll(() => mounted.root.querySelectorAll(buttons).length, LIVE).toBe(6);
+  return mounted;
+}
 
 describe('layout', () => {
   for (const width of [640, 320, 240]) {
-    it(`keeps every shown control in the control bar at ${width} px`, LIVE_TEST, async () => {
-      const mounted = mountLayer({ controls: true, showJumpControls: true, pictureInPictureToggle: true, playbackRates: [1, 2] });
+    it(`keeps the base controls on one line in the control bar at ${width} px`, LIVE_TEST, async () => {
+      const mounted = mountLayer(BASE);
       mounted.root.style.width = `${width}px`;
       mounted.layer.source(DEMO.seaTurtle, { sourceTypes: ['mp4'] });
       await mounted.media.play();
       mounted.media.pause();
       await expect.poll(() => mounted.root.querySelector('.media-playback-rate-button'), LIVE).not.toBeNull();
 
-      const bar = (mounted.root.querySelector('.video-controls-row') as HTMLElement).getBoundingClientRect();
-      const controls = [...mounted.root.querySelectorAll<HTMLElement>('.video-controls-row :is(.media-button, .media-time-group)')]
-        .filter((control) => control.checkVisibility())
-        .map((control) => ({ name: control.getAttribute('aria-label') ?? control.className, rect: control.getBoundingClientRect() }))
-        .sort((a, b) => a.rect.left - b.rect.left);
+      expectFit(mounted);
+      expect(new Set(controlsOf(mounted).map(({ rect }) => Math.round(rect.top + rect.height / 2))).size).toBe(1);
+    });
 
-      expect(controls.length).toBeGreaterThan(3);
-      for (const [index, { name, rect }] of controls.entries()) {
-        expect(rect.left, name).toBeGreaterThanOrEqual(bar.left - 0.5);
-        expect(rect.right, name).toBeLessThanOrEqual(bar.right + 0.5);
-        const next = controls[index + 1];
-        if (next) expect(rect.right, `${name} / ${next.name}`).toBeLessThanOrEqual(next.rect.left + 0.5);
-      }
+    it(`wraps the control bar with every feature button at ${width} px`, LIVE_TEST, async () => {
+      expectFit(await loadEveryFeature(width));
     });
   }
+
+  it('wraps the control bar with every feature button while the player floats', LIVE_TEST, async () => {
+    spacer = Object.assign(document.createElement('div'), { style: `height: ${2 * window.innerHeight}px` });
+    document.body.prepend(spacer);
+    const mounted = await loadEveryFeature(640, { floatingWhenNotVisible: 'right' });
+    await scroll(mounted, true);
+    await mounted.media.play();
+    await scroll(mounted, false);
+    await expect.poll(() => mounted.root.classList.contains('cld-floating'), LIVE).toBe(true);
+    mounted.media.pause();
+    expectFit(mounted);
+  });
 });

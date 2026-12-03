@@ -3236,6 +3236,28 @@
         display: none;
       }
     }
+
+    /* Feature buttons (playlist, menus, download) can need more width than the player has: the control bar then
+       wraps, and the end group stays at the right. So no control covers another or goes out of view (v4 cut them
+       off at the right edge). The keys of a right-to-left page keep the same visual order. */
+    :where(.media-skin[data-theme="compat"][data-preset="video"]) :is(.video-controls-row, .video-controls-group) {
+      flex-wrap: wrap;
+    }
+
+    :where(.media-skin[data-theme="compat"][data-preset="video"]) .video-controls-row > .video-controls-group:last-child {
+      justify-content: flex-end;
+      margin-left: auto;
+    }
+
+    /* The current chapter title takes the free space of its line and is cut there: it never makes the bar wrap. */
+    :where(.media-skin[data-theme="compat"][data-preset="video"]) .video-controls-start,
+    :where(.media-skin[data-theme="compat"][data-preset="video"]) .media-chapter-display {
+      flex-grow: 1;
+    }
+
+    :where(.media-skin[data-theme="compat"][data-preset="video"]) .media-chapter-display {
+      width: 0;
+    }
     :where(.media-skin[data-theme="compat"][data-preset="video"]) .media-container,
     :where(.media-skin[data-theme="compat"][data-preset="video"]).media-container {
       border-radius: var(--media-video-border-radius);
