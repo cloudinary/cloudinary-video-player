@@ -62,7 +62,19 @@ export function resolveSource(options: SourceOptions, cloud: CloudConfig, displa
     poster: poster && Object.freeze(poster),
     withCredentials: options.withCredentials === true,
     queryParams,
+    ...sourceText(options, raw),
   });
+}
+
+// v4 `info()`: a string `title` or `description` wins over `info`; `true` shows nothing until the metadata loads.
+const text = (value: string | boolean | undefined, fallback = ''): string => (value === true ? '' : value || fallback);
+
+function sourceText({ title, description, info = {} }: SourceOptions, raw: boolean): Pick<Source, 'info' | 'infoFromMetadata'> {
+  const subtitle = text(description, info.subtitle);
+  return {
+    info: Object.freeze({ title: text(title, info.title), subtitle, description: subtitle }),
+    infoFromMetadata: Object.freeze({ title: !raw && title === true, description: !raw && description === true }),
+  };
 }
 
 const isStep = (value: Transformation | undefined): value is TransformationStep =>

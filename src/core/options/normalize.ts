@@ -84,7 +84,7 @@ function freezeCopy<T>(value: T): T {
 /**
  * The one normalization at entry (FR-006). `layers` are in increasing precedence, for example
  * `[saved.playerOptions, saved.sourceOptions, attributes, options]` (data-model §12, contracts/element.md).
- * Merging is shallow, as in v4; only default objects (`colors`, …) merge one level deep.
+ * Merging is shallow, as in v4; only default objects (`adaptiveStreaming`) merge one level deep.
  */
 export function normalizeOptions(
   layers: ReadonlyArray<RawOptions | undefined>,

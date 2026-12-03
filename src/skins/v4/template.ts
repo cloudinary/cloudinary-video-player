@@ -1,6 +1,9 @@
 // The Video.js 10.7.0 Compat skin template (Apache-2.0), first-load parts only (design B, log.md §8): the
 // error dialog (own display, T074), title, AirPlay, Cast, captions, chapters and the settings menu load
-// with their feature. Without the chapters element, the time slider's track is one segment. `id` makes the tooltip and popover IDs unique per player.
+// with their feature. The v4 layout (FR-040): only the big play button in the center, and one control bar
+// under the time slider (play, jump, volume, time ... picture-in-picture, fullscreen). The seek buttons use
+// the v4 icons, with the 10 drawn in (T084). Without the chapters element, the time slider's track is one
+// segment. `id` makes the tooltip and popover IDs unique per player.
 export const skinTemplate = (id: string): string => `
 <media-container class="media-skin media-container media-video" data-theme="compat" data-preset="video">
 <media-poster class="media-poster">
@@ -16,46 +19,7 @@ export const skinTemplate = (id: string): string => `
 </media-controls-backdrop>
 <media-controls-content class="video-controls-content">
 <media-tooltip-group>
-<media-controls-group class="video-controls-top">
-<media-pip-button class="media-button media-pip-button" id="${id}-t-0-3-trigger">
-<media-icon family="compat" name="pip-enter" class="media-button-icon media-pip-button-enter-icon">
-</media-icon>
-<media-icon family="compat" name="pip-exit" class="media-button-icon media-pip-button-exit-icon">
-</media-icon>
-</media-pip-button>
-<media-tooltip trigger="${id}-t-0-3-trigger" side="top" class="media-popup media-popup-safe-area media-popup-transition media-tooltip-popup media-tooltip-screen-popup">
-<media-tooltip-label>
-</media-tooltip-label>
-<media-tooltip-shortcut class="media-tooltip-shortcut">
-</media-tooltip-shortcut>
-</media-tooltip>
-<media-fullscreen-button class="media-button media-fullscreen-button" id="${id}-t-0-4-trigger">
-<media-icon family="compat" name="fullscreen-enter" class="media-button-icon media-fullscreen-button-enter-icon">
-</media-icon>
-<media-icon family="compat" name="fullscreen-exit" class="media-button-icon media-fullscreen-button-exit-icon">
-</media-icon>
-</media-fullscreen-button>
-<media-tooltip trigger="${id}-t-0-4-trigger" side="top" class="media-popup media-popup-safe-area media-popup-transition media-tooltip-popup media-tooltip-screen-popup">
-<media-tooltip-label>
-</media-tooltip-label>
-<media-tooltip-shortcut class="media-tooltip-shortcut">
-</media-tooltip-shortcut>
-</media-tooltip>
-</media-controls-group>
 <media-controls-group class="video-controls-center">
-<media-seek-button seconds="-10" class="media-button video-controls-center-button video-controls-center-seek" id="${id}-t-0-5-trigger">
-<div class="media-seek-button-content">
-<media-icon family="compat" name="seek" class="media-button-icon media-seek-button-backward-icon video-controls-center-seek-icon">
-</media-icon>
-<span class="media-seek-button-label media-seek-button-backward-label">10</span>
-</div>
-</media-seek-button>
-<media-tooltip trigger="${id}-t-0-5-trigger" disabled side="top" class="media-popup media-popup-safe-area media-popup-transition media-tooltip-popup">
-<media-tooltip-label>
-</media-tooltip-label>
-<media-tooltip-shortcut class="media-tooltip-shortcut">
-</media-tooltip-shortcut>
-</media-tooltip>
 <media-play-button class="media-button media-play-button video-controls-center-button video-controls-center-play" id="${id}-t-0-6-trigger">
 <media-icon family="compat" name="restart" class="media-button-icon-base media-play-button-restart-icon video-controls-center-play-icon">
 </media-icon>
@@ -65,19 +29,6 @@ export const skinTemplate = (id: string): string => `
 </media-icon>
 </media-play-button>
 <media-tooltip trigger="${id}-t-0-6-trigger" disabled side="top" class="media-popup media-popup-safe-area media-popup-transition media-tooltip-popup">
-<media-tooltip-label>
-</media-tooltip-label>
-<media-tooltip-shortcut class="media-tooltip-shortcut">
-</media-tooltip-shortcut>
-</media-tooltip>
-<media-seek-button seconds="10" class="media-button video-controls-center-button video-controls-center-seek" id="${id}-t-0-7-trigger">
-<div class="media-seek-button-content">
-<media-icon family="compat" name="seek" class="media-button-icon video-controls-center-seek-icon">
-</media-icon>
-<span class="media-seek-button-label media-seek-button-forward-label">10</span>
-</div>
-</media-seek-button>
-<media-tooltip trigger="${id}-t-0-7-trigger" disabled side="top" class="media-popup media-popup-safe-area media-popup-transition media-tooltip-popup">
 <media-tooltip-label>
 </media-tooltip-label>
 <media-tooltip-shortcut class="media-tooltip-shortcut">
@@ -124,6 +75,26 @@ export const skinTemplate = (id: string): string => `
 <media-tooltip-shortcut class="media-tooltip-shortcut">
 </media-tooltip-shortcut>
 </media-tooltip>
+<media-seek-button seconds="-10" class="media-button media-seek-button" id="${id}-t-0-5-trigger">
+<media-icon family="compat" name="seek-backward" class="media-button-icon cld-jump-icon">
+</media-icon>
+</media-seek-button>
+<media-tooltip trigger="${id}-t-0-5-trigger" side="top" class="media-popup media-popup-safe-area media-popup-transition media-tooltip-popup">
+<media-tooltip-label>
+</media-tooltip-label>
+<media-tooltip-shortcut class="media-tooltip-shortcut">
+</media-tooltip-shortcut>
+</media-tooltip>
+<media-seek-button seconds="10" class="media-button media-seek-button" id="${id}-t-0-7-trigger">
+<media-icon family="compat" name="seek-forward" class="media-button-icon cld-jump-icon">
+</media-icon>
+</media-seek-button>
+<media-tooltip trigger="${id}-t-0-7-trigger" side="top" class="media-popup media-popup-safe-area media-popup-transition media-tooltip-popup">
+<media-tooltip-label>
+</media-tooltip-label>
+<media-tooltip-shortcut class="media-tooltip-shortcut">
+</media-tooltip-shortcut>
+</media-tooltip>
 <media-mute-button commandfor="${id}-v-0-popup" class="media-button media-mute-button" id="${id}-t-0-9-trigger">
 <media-icon family="compat" name="volume-off" class="media-button-icon media-mute-button-off-icon">
 </media-icon>
@@ -158,6 +129,30 @@ export const skinTemplate = (id: string): string => `
 </media-time-group>
 </media-controls-group>
 <media-controls-group class="video-controls-group">
+<media-pip-button class="media-button media-pip-button" id="${id}-t-0-3-trigger">
+<media-icon family="compat" name="pip-enter" class="media-button-icon media-pip-button-enter-icon">
+</media-icon>
+<media-icon family="compat" name="pip-exit" class="media-button-icon media-pip-button-exit-icon">
+</media-icon>
+</media-pip-button>
+<media-tooltip trigger="${id}-t-0-3-trigger" side="top" class="media-popup media-popup-safe-area media-popup-transition media-tooltip-popup">
+<media-tooltip-label>
+</media-tooltip-label>
+<media-tooltip-shortcut class="media-tooltip-shortcut">
+</media-tooltip-shortcut>
+</media-tooltip>
+<media-fullscreen-button class="media-button media-fullscreen-button" id="${id}-t-0-4-trigger">
+<media-icon family="compat" name="fullscreen-enter" class="media-button-icon media-fullscreen-button-enter-icon">
+</media-icon>
+<media-icon family="compat" name="fullscreen-exit" class="media-button-icon media-fullscreen-button-exit-icon">
+</media-icon>
+</media-fullscreen-button>
+<media-tooltip trigger="${id}-t-0-4-trigger" side="top" class="media-popup media-popup-safe-area media-popup-transition media-tooltip-popup">
+<media-tooltip-label>
+</media-tooltip-label>
+<media-tooltip-shortcut class="media-tooltip-shortcut">
+</media-tooltip-shortcut>
+</media-tooltip>
 </media-controls-group>
 </media-controls-group>
 </div>

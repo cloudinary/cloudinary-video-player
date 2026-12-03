@@ -44,25 +44,22 @@ import '@videojs/html/ui/status-indicator-value';
 import '@videojs/html/ui/seek-indicator';
 import '@videojs/html/ui/seek-indicator-value';
 import { registerIcons } from '@videojs/html/icons';
-import {
-  captionsOffIcon,
-  captionsOnIcon,
-  chevronIcon,
-  fullscreenEnterIcon,
-  fullscreenExitIcon,
-  pauseIcon,
-  pipEnterIcon,
-  pipExitIcon,
-  playIcon,
-  restartIcon,
-  seekIcon,
-  spinnerIcon,
-  volumeHighIcon,
-  volumeLowIcon,
-  volumeOffIcon,
-} from '@videojs/html/icons/compat';
+import { chevronIcon, restartIcon, spinnerIcon } from '@videojs/html/icons/compat';
+import { captionsOffIcon } from '../../icons/captions-off.js';
+import { captionsOnIcon } from '../../icons/captions-on.js';
+import { fullscreenEnterIcon } from '../../icons/fullscreen-enter.js';
+import { fullscreenExitIcon } from '../../icons/fullscreen-exit.js';
+import { pauseIcon } from '../../icons/pause.js';
+import { pipEnterIcon } from '../../icons/pip-enter.js';
+import { pipExitIcon } from '../../icons/pip-exit.js';
+import { playIcon } from '../../icons/play.js';
+import { seekBackwardIcon } from '../../icons/seek-backward.js';
+import { seekForwardIcon } from '../../icons/seek-forward.js';
+import { volumeHighIcon } from '../../icons/volume-high.js';
+import { volumeLowIcon } from '../../icons/volume-low.js';
+import { volumeOffIcon } from '../../icons/volume-off.js';
 
-/** Registers the skin's icons; importing this module registers its elements. */
+/** Registers the skin's icons (the v4 ones, and the Compat ones v4 had none for); importing this module registers its elements. */
 export function defineSkin(): void {
   registerIcons('compat', {
     'captions-off': captionsOffIcon,
@@ -75,7 +72,8 @@ export function defineSkin(): void {
     'pip-exit': pipExitIcon,
     play: playIcon,
     restart: restartIcon,
-    seek: seekIcon,
+    'seek-backward': seekBackwardIcon,
+    'seek-forward': seekForwardIcon,
     spinner: spinnerIcon,
     'volume-high': volumeHighIcon,
     'volume-low': volumeLowIcon,

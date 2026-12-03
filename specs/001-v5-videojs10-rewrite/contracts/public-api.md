@@ -55,7 +55,7 @@ Getter answers before `ready`: `currentPublicId()` → last requested public ID;
 | `currentTime(t?)` | Split → `getCurrentTime()`, `seek(t)` | |
 | `loop(b?)`, `controls(b?)`, `fluid(b?)` | Split → `isLooping()`/`setLoop(b)`, `hasControls()`/`setControls(b)`, `isFluid()`/`setFluid(b)` | |
 | `width(n?)`, `height(n?)` | Remove | Size is set with CSS (or `fluid`). Fixes `width(0)` acting as a getter. |
-| `skin(name?)` | Split → `getSkin()`, `setSkin(name)` | Only `dark`/`light` switch at run time. |
+| `skin(name?)` | Split → `getSkin()`, `setSkin(name)` | Only `dark`/`light` switch at run time. `setSkin` applies at once, also before `ready`; another name is ignored with a warning. |
 | `transformation()`, `sourceTypes()`, `sourceTransformation()`, `posterOptions()`, `autoShowRecommendations()`, `cloudinaryConfig()` | Remove | They changed player-wide source defaults at run time (the root of audit D/E leaks). Pass them as options or per `source()` call. |
 | `setTextTracks(conf)` | Remove | Pass `textTracks` to `source()`. |
 | `ima()` | Remove | The `videojs-ima` object no longer exists. |

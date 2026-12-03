@@ -56,8 +56,8 @@ describe('normalizeOptions', () => {
   });
 
   it('merges default objects one level deep and other values shallowly', () => {
-    const options = normalizeOptions([{ colors: { accent: '#ff0000' }, posterOptions: { publicId: 'p' } }]);
-    expect(options.colors).toEqual({ base: '#000000', accent: '#ff0000', text: '#FFFFFF' });
+    const options = normalizeOptions([{ adaptiveStreaming: {}, posterOptions: { publicId: 'p' } }]);
+    expect(options.adaptiveStreaming).toEqual({ strategy: 'balanced' });
     expect(options.posterOptions).toEqual({ publicId: 'p' });
   });
 

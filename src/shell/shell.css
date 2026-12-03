@@ -1,5 +1,7 @@
 /* Shell styles and the default skin (contracts/distribution.md: player.min.css = shell + skin). */
+@import '../skins/v4/font.css';
 @import '../skins/v4/skin.css';
+@import '../skins/v4/theme.css';
 @import '../player/error-display.css';
 
 .cld-video-player:not(video) {
@@ -58,8 +60,8 @@
   height: calc(var(--media-spacing) * 14.5);
   border-radius: var(--media-control-radius);
   color: var(--media-foreground);
-  /* Darker than the skin's 40%: the white icon keeps 3:1 over a white poster. */
-  background-color: rgb(0 0 0 / 0.5);
+  /* As the skin's center buttons (theme.css): the icon keeps 3:1 over any poster. */
+  background-color: var(--cld-surface);
   cursor: pointer;
   transition: background-color var(--media-duration) cubic-bezier(0, 0, 0.2, 1);
 }
@@ -95,7 +97,7 @@
 
 /* No `(hover: hover)` guard: the first tap makes the button inactive, so a hover cannot stick. */
 .cld-lazy-play:is(:hover, :focus-visible, :active) {
-  background-color: rgb(0 0 0 / 0.6);
+  background-color: var(--cld-surface-hover);
 }
 
 .cld-lazy-play:focus-visible {

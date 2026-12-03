@@ -1,0 +1,55 @@
+/*
+ * The v4 look (T081): the v4 color variables drive the skin tokens. The shell sets the skin class (`skin` option)
+ * and the given `colors` on the root as `--color-*` before the layer loads. Layered, so customer CSS wins.
+ */
+@layer base.theme {
+  .cld-video-player {
+    --color-base: #000000;
+    --color-accent: #0D9AFF;
+    --color-text: #FFFFFF;
+  }
+
+  .cld-video-player.cld-video-player-skin-light {
+    --color-base: #FFFFFF;
+    --color-text: #000000;
+  }
+}
+
+/*
+ * After the Compat tokens in the same layer, with the same specificity (0,2,0), so these win. The Compat
+ * high-contrast, reduced-transparency and forced-colors tokens (0,3,0) still win over these.
+ */
+@layer base.preset {
+  .cld-video-player [data-theme="compat"] {
+    --media-background: var(--color-base);
+    --media-backdrop: var(--color-base);
+    --media-foreground: var(--color-text);
+    --media-popover: color-mix(in srgb, var(--color-base) 85%, transparent);
+    --media-popover-foreground: var(--color-text);
+    /* Menu items: the v4 hover and selected background */
+    --media-accent: color-mix(in srgb, var(--color-text) 20%, transparent);
+    --media-accent-foreground: var(--color-text);
+    --media-muted: color-mix(in srgb, var(--color-text) 20%, transparent);
+    --media-primary: var(--color-accent);
+    --media-primary-foreground: var(--color-base);
+    /* The text color, not the accent: the v4 accent has less than 3:1 on the light base */
+    --media-ring: var(--color-text);
+    --media-button-highlight: color-mix(in srgb, var(--color-text) 15%, transparent);
+    --media-scrollbar-thumb-color: color-mix(in srgb, var(--color-text) 30%, transparent);
+    --media-controls-gradient: linear-gradient(
+      to top,
+      color-mix(in srgb, var(--color-base) 50%, transparent),
+      transparent 40% 60%,
+      color-mix(in srgb, var(--color-base) 40%, transparent)
+    );
+    /* The v4 control surfaces (control bar, big play button): base at 60%, 80% in the light skin. Over any video,
+       the text keeps 4.5:1 and the icons 3:1. The menus keep 85%: at 60%, a hovered item has less than 4.5:1. */
+    --cld-surface: color-mix(in srgb, var(--color-base) 60%, transparent);
+    --cld-surface-hover: color-mix(in srgb, var(--color-base) 75%, transparent);
+  }
+
+  .cld-video-player-skin-light [data-theme="compat"] {
+    --cld-surface: color-mix(in srgb, var(--color-base) 80%, transparent);
+    --cld-surface-hover: color-mix(in srgb, var(--color-base) 90%, transparent);
+  }
+}

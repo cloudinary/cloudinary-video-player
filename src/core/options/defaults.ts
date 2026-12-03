@@ -2,7 +2,8 @@ import type { AdOptions, PlayerOptions, PlaylistWidgetOptions } from './types.js
 
 /**
  * Default option values: the v4 run-time defaults (`src/config/defaults.js` on `master`).
- * Object values merge one level deep with the given value. `fontFace` changes to Inter (FR-041).
+ * Object values merge one level deep with the given value. `fontFace` changes to Inter (FR-041). `colors` has
+ * no default here: as in v4, each skin has its own (`src/skins/v4/theme.css`).
  * A unit test keeps these values equal to the `@default` tags in `types.ts`.
  */
 export const DEFAULTS: Readonly<PlayerOptions> = {
@@ -26,7 +27,6 @@ export const DEFAULTS: Readonly<PlayerOptions> = {
   fluid: false,
   bigPlayButton: true,
   skin: 'dark',
-  colors: { base: '#000000', accent: '#FF620C', text: '#FFFFFF' },
   fontFace: 'Inter',
   showLogo: true,
   logoOnclickUrl: 'https://cloudinary.com/',

@@ -35,6 +35,12 @@ describe('parseAttributes (FR-036)', () => {
     expect(parseAttributes([], 'cld-fluidish').options).toEqual({});
   });
 
+  it('sets the skin from the v4 skin class, over data-cld-skin (v4)', () => {
+    expect(parseAttributes([], 'cld-video-player cld-video-player-skin-light').options).toEqual({ skin: 'light' });
+    expect(parseAttributes(attrs({ 'data-cld-skin': 'light' }), 'cld-video-player-skin-dark').options).toEqual({ skin: 'dark' });
+    expect(parseAttributes([], 'cld-video-player-skin-blue').options).toStrictEqual({});
+  });
+
   it('skips an attribute with invalid JSON and reports it', () => {
     const { options, errors } = parseAttributes(attrs({ 'data-cld-colors': '{accent: red}', 'data-cld-loop': 'true' }));
     expect(options).toEqual({ loop: true });

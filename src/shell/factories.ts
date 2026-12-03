@@ -49,7 +49,8 @@ function mount(element: HTMLVideoElement | PlayerHost): Mounted {
     // The v4 root class, on every root (contracts/distribution.md): the skin and the layout use it
     element.classList.add('cld-video-player');
     const media = element.querySelector('video') ?? element.appendChild(document.createElement('video'));
-    const own = parseAttributes(media.attributes, media.className);
+    // The classes of both: the shell sets the skin and fluid classes on the root from the options
+    const own = parseAttributes(media.attributes, `${media.className} ${element.className}`);
     const attributes = elementAttributes(element);
     return {
       root: element,

@@ -11,7 +11,7 @@
 | `player-full.min.js` | Classic script | Same file content as `player.min.js` (v4 full bundle; kept as a loader copy, decided 2026-11-12). |
 | `player.min.css`, `cld-video-player.min.css` | CSS | Same content: shell + default skin (v4 look, dark and light). Feature CSS loads with its chunk. |
 | `chunks/*.js`, `chunks/*.css` | ESM chunks | Content-hashed names. **Not** a public contract (D-06: "lazy chunk names may change"). |
-| `fonts/inter-*.woff2` | Font | Default font (FR-041). Not counted in the JS/CSS budget; loaded with `font-display: swap`. |
+| `fonts/inter-*.woff2`, `fonts/LICENSE` | Font | Default font (FR-041) and its license (SIL OFL 1.1). Not counted in the JS/CSS budget; loaded with `font-display: swap`. The player CSS names it with a relative URL. |
 | `schema.json` | JSON | Generated options schema (FR-007). |
 
 **Removed** (migration guide): `cld-video-player.light(.min).js`, every non-minified copy, the named v4 lazy chunks (`adaptive-streaming.js`, `ima.js`, `playlist.js`, …). `player-full.min.js` stays as a loader copy (decided 2026-11-12).
@@ -47,7 +47,7 @@
 | Color variables | `--color-base`, `--color-accent`, `--color-text` | Kept as the public theming API; mapped to the Video.js 10 variables (`--media-accent-color`, …) inside the skin. |
 | Video.js classes | `.vjs-*` (72 overrides in v4 CSS) | **Gone.** Customer CSS that targets `.vjs-*` breaks; the guide lists the replacement parts/selectors. |
 | Inner `<video>` id | `{id}_html5_api` | Gone. |
-| Fonts | Google Fonts request | Inter from Cloudinary (FR-041, SC-013). |
+| Fonts | Google Fonts request | Inter shipped in `fonts/`, next to the CSS (FR-041, SC-013). `fontFace` with another name still loads it from Google Fonts. |
 | Icons | Icon font (base64 "VideoJS") | Inline SVG (D-20). |
 
 ## Budgets (FR-032, SC-007; enforced in CI)

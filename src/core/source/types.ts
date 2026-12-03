@@ -44,4 +44,16 @@ export interface Source {
   readonly withCredentials: boolean;
   /** Query parameters of every media URL of this source (with `_s=vp` when the usage report is on). */
   readonly queryParams: QueryParams;
+  /** The title bar text, as v4 `info()`: plain text (FR-030). */
+  readonly info: SourceText;
+  /** `title: true` and `description: true` (v4): the title bar reads them from the asset metadata. Never for a raw URL. */
+  readonly infoFromMetadata: { readonly title: boolean; readonly description: boolean };
+}
+
+/** Title, subtitle and description of a source: `''` when not set. */
+export interface SourceText {
+  readonly title: string;
+  readonly subtitle: string;
+  /** As v4: the description, else the subtitle. */
+  readonly description: string;
 }
