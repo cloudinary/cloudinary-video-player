@@ -173,7 +173,7 @@ description: "Task list for the Cloudinary Video Player v5 rewrite on Video.js 1
 
 **Exit**: SC-009 on the default skin (zero axe violations, keyboard only); default CSS ≤ 12 KB.
 
-- [x] T081 [US1] Restyle the ejected skin in `src/skins/` to the v4 dark and light skins (FR-040); one set of CSS tokens; `skin` option switches dark/light (the v4 colors, surfaces and icons on the Compat control positions; `getSkin()`/`setSkin()` switch at run time; log.md §12)
+- [x] T081 [US1] Restyle the ejected skin in `src/skins/` to the v4 dark and light skins (FR-040); one set of CSS tokens; `skin` option switches dark/light (the v4 colors, surfaces, icons and control positions; `getSkin()`/`setSkin()` switch at run time; log.md §12)
 - [x] T082 [P] [US7] Implement `src/features/colors/`: `colors` → CSS variables (`--color-*`) (done in the shell, `setSkin`, so the colors do not jump; log.md §12)
 - [x] T083 [P] [US1] Add Inter (Latin subset, ≤ 2 weights, `woff2`) served from Cloudinary with `@font-face` in `src/skins/` and `font-display: swap`; `fontFace` loads a named font when set (FR-041) (shipped in `dist/fonts/`, not from Cloudinary; one variable file; log.md §12)
 - [x] T084 [P] [US1] Add SVG icons in `src/icons/` (v10 icons plus our own; no icon font) (the v4 icon where v4 had one, the Compat one otherwise; log.md §12)

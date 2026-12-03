@@ -107,14 +107,21 @@ describe('adaptive streaming', () => {
     expect(source?.minAutoResolution).toBe('270p');
   });
 
-  it('adds the settings menu with the HLS renditions, once per source', LIVE_TEST, async () => {
-    const { mounted } = play(DEMO.seaTurtle, 'hls');
+  it('adds the settings menu with the HLS renditions, once per source, before fullscreen (v4 order)', LIVE_TEST, async () => {
+    const { mounted } = play(DEMO.seaTurtle, 'hls', { pictureInPictureToggle: true });
     await loaded(mounted);
     await expect.poll(() => qualityItems(mounted), LIVE).toBe(store(mounted).videoRenditionList.length + 1);
     const [button] = settingsButtons(mounted);
     expect(button?.hidden).toBe(false);
     expect(button?.type).toBe('button');
     expect(button?.textContent?.trim()).toBe('Settings');
+    const order = [...mounted.root.querySelectorAll('.video-controls-row :is(.media-settings-button, .media-pip-button, .media-fullscreen-button, .cld-logo)')];
+    expect(order.map((control) => control.className.match(/media-settings-button|media-pip-button|media-fullscreen-button|cld-logo/)?.[0])).toEqual([
+      'media-settings-button',
+      'media-pip-button',
+      'media-fullscreen-button',
+      'cld-logo',
+    ]);
 
     mounted.layer.source(DEMO.dog, { sourceTypes: ['hls'] });
     // The new source's menu: its setup ran (the module comes through `import()` again)

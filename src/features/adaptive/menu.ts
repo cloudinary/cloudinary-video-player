@@ -105,11 +105,13 @@ const template = (id: string): string => `
 // `commandfor` and `trigger` find their element by document ID: unique per menu
 let menus = 0;
 
-/** Adds the settings menu at the end of the control bar; the returned function removes it. */
+/** Adds the settings menu to the control bar; the returned function removes it. */
 export function addSettingsMenu(player: HTMLElement): () => void {
   const fragment = document.createRange().createContextualFragment(template(`cld-vp-settings-${++menus}`));
   const elements = [...fragment.children];
-  (player.querySelector('.video-controls-row > .video-controls-group:last-child') as Element).append(fragment);
+  const end = player.querySelector('.video-controls-row > .video-controls-group:last-child') as Element;
+  // Before picture-in-picture and fullscreen (the v4 order), so the logo stays last whichever loads first
+  end.insertBefore(fragment, end.querySelector(':scope > :is(media-pip-button, media-fullscreen-button)'));
   return () => {
     for (const element of elements) element.remove();
   };
