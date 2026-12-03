@@ -39,7 +39,7 @@ Getter answers before `ready`: `currentPublicId()` → last requested public ID;
 
 | v4 method | v5 | Notes |
 |---|---|---|
-| `source(publicIdOrUrl, options?)` | Keep | Returns `this`. Last call wins; earlier loads are aborted. |
+| `source(publicIdOrUrl, options?)` | Keep | Returns `this`. Last call wins; earlier loads are aborted. The new source loads paused, as in Video.js and v4 (`autoplay` plays it); only a fallback rendition resumes what was playing. |
 | `play()`, `pause()`, `stop()` | Keep | `play()` returns `this` (v4); playback errors arrive as `error` events. |
 | `mute()`, `unmute()`, `isMuted()` | Keep | |
 | `maximize()`, `exitMaximize()`, `isMaximized()` | Keep | Fullscreen. |
@@ -72,6 +72,16 @@ New in v5: `addOverlay(spec)` (§5).
 | `currentIndex(i?)` | `currentIndex()` getter; set with `playAtIndex(i)` |
 | `repeat(b?)`, `autoAdvance(delay?)`, `presentUpcoming(delay?)` | Getters keep the name; setters become `setRepeat(b)`, `setAutoAdvance(delay)`, `setPresentUpcoming(delay)` (same policy as §3) |
 
+Decided (T099):
+
+- An item is the source options of `player.source()` with its `publicId` (data-model §8). `list()`, `currentSource()` and the `current` and `next` of `playlistitemchanged` are items, not v4 `VideoSource` objects: v4 `source.publicId()` becomes `item.publicId`.
+- `player.playlist()` gives the playlist at once, also before `ready`, or `null` when there is none. A playlist ends on the next `playlist()` or `playlistByTag()`, on a `source()` call and on dispose. The handle of an ended playlist does nothing.
+- `player()` gives the `VideoPlayer`.
+- `playlistByTag()` makes the playlist at once: moves before the list comes wait for it. It rejects, and ends the playlist, when the cloud gives no list. `sourcesByTag()` resolves to items `{ info, ...sourceParams, publicId }` (`info` is the contextual metadata) and waits for `ready`, as the other actions do.
+- Without a playlist, `playNext()` and `playPrevious()` of the player do nothing (v4 threw).
+- Events: `sourcechanged`, then `playlistitemchanged`, then `playlistcreated` after the first item (v4 order).
+- While a playlist exists, the control bar has previous and next buttons around the play button (v4). They are `aria-disabled` at the ends of the list, and hidden below 15rem, as the captions and chapters buttons.
+
 ## 5. Overlay API (FR-039, new)
 
 ```ts
@@ -80,6 +90,7 @@ player.addOverlay(spec: OverlaySpec): Overlay
 interface OverlaySpec {
   id?: string;
   content: HTMLElement | (() => HTMLElement) | { title?: string; text?: string; image?: string; actions?: { label: string; onClick: () => void }[] };
+  label?: string;                                                          // the accessible name; default: the text `title` (or a `.media-dialog-title` element)
   trigger?: { at: number } | { beforeEnd: number } | 'ended' | 'manual';   // default 'manual'
   placement?: 'full' | 'bottom' | 'corner';                               // default 'full'
   dismissible?: boolean;                                                   // default true
@@ -92,8 +103,44 @@ interface Overlay { show(): void; hide(): void; remove(): void; readonly visible
 - Strings are rendered as text, never HTML (FR-030). Elements are inserted as given (the integrator owns their content).
 - Keyboard: focus moves into a `full` overlay and returns on close; `Escape` closes a dismissible overlay (FR-019).
 - Overlays are removed on source change and on dispose (US7-3). The upcoming-video overlay and the recommendations end screen use this API (FR-021).
-- Final shape is confirmed by the overlay spike (research R-06).
+- Final shape confirmed by the overlay spike (S-7) and built in T098. Behavior:
+  - The handle works at once. Before `ready`, and while the overlay code loads, its calls wait and run in call order; `visible` is `false` until then.
+  - A trigger shows the overlay when its condition starts to hold and hides it when the condition stops (a seek back, a replay, or the end for `beforeEnd`). `hide()` hides it until the condition starts to hold again. A close by the user (button or `Escape`) is final for the trigger; `show()` still works.
+  - A factory is called on the first show. `label` names the dialog (`role="dialog"`, not modal: the control bar stays usable over it); without it, the `title` of text parts does (`aria-labelledby`), and element content is unnamed (developer, 2026-12-01) unless it has a `.media-dialog-title` element (T102: the recommendations end screen names itself so). `image` is decorative (`alt=""`). Actions do not close the overlay.
+  - `pausesPlayback`: pauses while shown, and plays again on `hide()` or a user close, only if the overlay paused it. `remove()` and a source change never resume.
+  - Keys and pointer presses in an overlay stay in it: the player's hotkeys and tap-to-play never act behind it.
 
 ## 6. `player.videojs` (FR-035, D-30)
 
 The Video.js 10 player element and its store, as created by the layer. Documented as an escape hatch: no types beyond Video.js 10's own, no compatibility with v4 calls, may change in any minor release.
+
+## 7. Translation (developer, 2026-12-01: "translatable, not over complex, Video.js conventions")
+
+The Video.js 10 i18n, unchanged. No player option and no own API.
+
+- The layer puts the Video.js provider `<media-i18n>` (no `lang` of its own) around the skin. The labels follow the nearest `lang` (usually `<html lang>`), else English. A `lang` change applies at once, without a remount.
+- The provider loads the Video.js locale pack of that language on demand (53 packs: every Video.js locale but English, which is built in; lazy chunks of the build, about 1.3 KB gzip each). An English page loads none.
+- The own labels are Video.js `<media-text token>` texts. Where Video.js has the label, the own UI uses its key, so the pack translates it: `buttons.play`, `buttons.pause`, `buttons.mute`, `buttons.unmute`, `fullscreen.enter`, `fullscreen.exit`, `menu.captions`, `menu.subtitles`, `menu.off`, `status.captionsOn`, `status.captionsOff`.
+- The own keys are English until the integrator registers them:
+
+  | Key | English |
+  |---|---|
+  | `menu.sources` | Sources |
+  | `menu.chapters` | Chapters |
+  | `menu.player` | Player menu |
+  | `playlist.previous` | Previous video |
+  | `playlist.next` | Next video |
+  | `playlist.nextUp` | Next up |
+  | `playlist.list` | Playlist |
+  | `playlist.nowPlaying` | Now playing |
+  | `recommendations.title` | Recommended videos |
+  | `download.start` | Download video |
+  | `download.preparing` | Download is being prepared |
+  | `loop.enable` | Loop |
+  | `loop.disable` | Unloop |
+  | `common.close` | Close |
+  | `common.newTab` | opens in a new tab |
+
+- Registration: Video.js `registerI18n(locale, translations)`, from `@videojs/html/i18n` 10.7.0 (npm) or the Video.js CDN `i18n.js` of the same version. The registry is one per window, shared by every Video.js copy, so it reaches the copy in the player chunks. Import the locale pack first (`@videojs/html/i18n/locales/<tag>/register`, or the CDN `locales/<tag>.js`): registering any key of a locale stops its pack from loading (Video.js rule).
+- Not translated: the integrator's texts (titles, source and track labels, overlay content) and the play button of the lazy start (`lazy`), which shows before the layer loads.
+- v4 had no translation option: a page could only pass the Video.js 8 `language` and `languages` options through the `videojs` option, which v5 removes (D-30). The migration guide points to `lang` and `registerI18n`.

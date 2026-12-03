@@ -41,6 +41,8 @@ export async function attachRendition(media: HTMLVideoElement, rendition: Rendit
     if (signal.aborted) return null;
   }
   if (engine === 'native') {
+    // TODO: v4 dropped `crossorigin` on native media (2ae0259f): an MP4 fails on hosts that answer
+    // `Access-Control-Allow-Origin: *` with credentials. Captions no longer need it (they load as Blob URLs).
     if (crossOrigin) media.crossOrigin = crossOrigin;
     media.src = url;
     return media;

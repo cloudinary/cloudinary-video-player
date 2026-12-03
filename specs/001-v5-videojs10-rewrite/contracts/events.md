@@ -46,7 +46,17 @@
 
 ### Ads events
 
-The IMA SDK ad events are forwarded with the v4 names that `videojs-ima` produced (`ads-ad-started`, `ads-pod-ended`, `adstart`, `adend`, `adskip`, `adserror`, …). The exact list is fixed in `research.md` R-04 after the spike; each forwarded name is listed here before 5.0.
+Only with `ads.adTagUrl` (R-04, T103–T105). The names are the v4 names (`videojs-ima` and `videojs-contrib-ads`).
+
+| Event | `eventData` | When | v4 status |
+|---|---|---|---|
+| `adstart` | — | An ad break starts: the content waits. | Keep. |
+| `adend` | — | An ad break ends: the content goes on. | Keep. |
+| `ads-ad-started` | — | An ad of a break starts. | Keep. |
+| `adserror` | `{ code, message }` (the IMA error code and message) | The ads stop and the content plays. | Keep. v4 sent the IMA objects (`AdError`, `AdErrorEvent`); v5 sends plain data. |
+| `adtimeout` | — | No pre-roll in `prerollTimeout`, or no post-roll in `postrollTimeout`: the content goes on. | Keep. The post-roll timeout is new: v4 did not use `postrollTimeout`. |
+
+Not forwarded: `ads-pod-ended`, `adskip` and the other IMA events (asked in the PR). During an ad break the content's media events are not public. With a post-roll, the public `ended` comes after it.
 
 ## Removed from the public surface
 

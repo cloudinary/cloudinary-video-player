@@ -974,8 +974,6 @@
       grid-column-start: 2;
       align-self: flex-start;
     }
-      :where(.media-skin[data-theme="compat"][data-preset="video"]) :where(.media-status-indicator)[data-status="captions-off"] .media-status-indicator-captions-off-icon,
-      :where(.media-skin[data-theme="compat"][data-preset="video"]) :where(.media-status-indicator)[data-status="captions-on"] .media-status-indicator-captions-on-icon,
       :where(.media-skin[data-theme="compat"][data-preset="video"]) :where(.media-status-indicator)[data-status="fullscreen"] .media-status-indicator-fullscreen-enter-icon,
       :where(.media-skin[data-theme="compat"][data-preset="video"]) :where(.media-status-indicator)[data-status="exit-fullscreen"] .media-status-indicator-fullscreen-exit-icon {
         display: block;
@@ -1798,7 +1796,7 @@
       }
     }
 
-    :where(.media-skin[data-theme="compat"][data-preset="video"]) .media-settings-button-label {
+    :where(.media-skin[data-theme="compat"][data-preset="video"]) :is(.media-settings-button-label, .media-captions-button-label, .cld-label) {
       clip-path: inset(50%);
       white-space: nowrap;
       border-width: 0;
@@ -1953,6 +1951,28 @@
 
     :where(.media-skin[data-theme="compat"][data-preset="video"]) .media-time-slider-chapter-title:empty {
       display: none;
+    }
+
+    /* The AI highlights graph (highlights-graph feature), above the track while the slider is in use, as v4 */
+    :where(.media-skin[data-theme="compat"][data-preset="video"]) .cld-highlights-graph {
+      pointer-events: none;
+      opacity: 0;
+      height: calc(var(--media-spacing) * 5);
+      transition: opacity var(--media-duration-fast) cubic-bezier(0, 0, 0.2, 1);
+      position: absolute;
+      inset-inline: 0;
+      bottom: 50%;
+    }
+
+    :where(.media-skin[data-theme="compat"][data-preset="video"]) :where(.media-time-slider:is([data-pointing], [data-dragging], :has(:focus-visible))) .cld-highlights-graph {
+      opacity: 0.8;
+    }
+
+    :where(.media-skin[data-theme="compat"][data-preset="video"]) .cld-highlights-graph > svg {
+      fill: currentColor;
+      width: 100%;
+      height: 100%;
+      display: block;
     }
 
     /* The track without the chapters element (it loads with the chapters feature): one segment */
@@ -2148,7 +2168,7 @@
     display: block;
   }
     @container media-root (width < 15rem) {
-      :where(.media-skin[data-theme="compat"][data-preset="video"]) .media-captions-button {
+      :where(.media-skin[data-theme="compat"][data-preset="video"]) :is(.media-captions-button, .media-chapters-button, .cld-playlist-previous, .cld-playlist-next, .cld-download-button, .cld-source-switcher-button) {
         display: none;
       }
     }
@@ -2617,6 +2637,287 @@
       }
     }
 
+    /* Captions (T093): the own renderer over the video, under the controls. Bottom captions move up with the
+       controls, as native ones do (`--media-caption-track-y`). The v4 look: bold text with a shadow, 5% of the player
+       height, at most 3.5% of its width. Each theme is a class, so a page can add its own (v4). */
+    :where(.media-skin[data-theme="compat"][data-preset="video"]) .cld-captions {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      align-items: center;
+      padding: calc(var(--media-spacing) * 3);
+      color: #fff;
+      text-align: center;
+      pointer-events: none;
+      container-type: size;
+      /* As the native caption container: over the controls backdrop, under the controls */
+      z-index: 20;
+    }
+
+    :where(.media-skin[data-theme="compat"][data-preset="video"]) .cld-captions[data-y="bottom"] {
+      transform: translateY(var(--media-caption-track-y));
+      transition: transform var(--media-caption-track-duration) ease-out var(--media-caption-track-delay);
+    }
+
+    :where(.media-skin[data-theme="compat"][data-preset="video"]) .cld-captions[data-y="top"] {
+      justify-content: flex-start;
+    }
+
+    :where(.media-skin[data-theme="compat"][data-preset="video"]) .cld-captions[data-y="center"] {
+      justify-content: center;
+    }
+
+    :where(.media-skin[data-theme="compat"][data-preset="video"]) .cld-captions[data-x="left"] {
+      align-items: flex-start;
+      text-align: left;
+    }
+
+    :where(.media-skin[data-theme="compat"][data-preset="video"]) .cld-captions[data-x="right"] {
+      align-items: flex-end;
+      text-align: right;
+    }
+
+    :where(.media-skin[data-theme="compat"][data-preset="video"]) .cld-captions-cue {
+      max-width: 100%;
+      font-size: min(5cqh, 3.5cqw);
+      white-space: pre-line;
+    }
+
+    :where(.media-skin[data-theme="compat"][data-preset="video"]) .cld-captions-text {
+      display: inline-block;
+      padding: 0.1em 0.3em;
+      border-radius: 0.2em;
+      font-weight: 700;
+      text-shadow: 0 0 0.2em rgb(0 0 0 / 0.8);
+    }
+
+    :where(.media-skin[data-theme="compat"][data-preset="video"]) .cld-captions-paced b {
+      color: var(--color-accent);
+    }
+
+    :where(.media-skin[data-theme="compat"][data-preset="video"]) .cld-captions-theme-videojs-default .cld-captions-text {
+      border-radius: 0;
+      font-family: sans-serif;
+      font-weight: 400;
+      text-shadow: none;
+      background-color: rgb(0 0 0 / 0.5);
+    }
+
+    :where(.media-skin[data-theme="compat"][data-preset="video"]) .cld-captions-theme-yellow-outlined .cld-captions-text {
+      color: #fef94a;
+      text-shadow: -1px -1px #000, 1px -1px #000, -1px 1px #000, 1px 1px #000;
+    }
+
+    /* v4 3d: #ff76ad 40% lighter, and four shadows 10% to 40% darker */
+    :where(.media-skin[data-theme="compat"][data-preset="video"]) .cld-captions-theme-3d .cld-captions-text {
+      text-shadow: 0.03em 0.03em #ff438e, 0.06em 0.06em #ff1070, 0.09em 0.09em #dc0058, 0.12em 0.12em #a90044;
+    }
+
+    :where(.media-skin[data-theme="compat"][data-preset="video"]) .cld-captions-theme-player-colors .cld-captions-text {
+      color: var(--color-text);
+      background-color: var(--color-accent);
+      text-shadow: 0 0 4px var(--color-base);
+    }
+
+    @media (forced-colors: active) {
+      :where(.media-skin[data-theme="compat"][data-preset="video"]) .cld-captions-text {
+        color: canvastext;
+        background-color: canvas;
+      }
+    }
+
+    /* Overlays (T098, `addOverlay`): one layer over the media and the captions, under the controls (S-7), so the
+       control bar stays usable. Each overlay is the skin's dialog: `full` with its backdrop, `bottom` and `corner` the
+       popup alone, at the bottom, moving up with the controls as the captions do. */
+    :where(.media-skin[data-theme="compat"][data-preset="video"]) .cld-overlays {
+      position: absolute;
+      inset: 0;
+      z-index: 25;
+      pointer-events: none;
+    }
+
+    /* `:not([hidden])` keeps the browser's `display: none` for `hidden`; the parts inherit `pointer-events` */
+    :where(.media-skin[data-theme="compat"][data-preset="video"]) .cld-overlay:not([hidden]) {
+      display: contents;
+      pointer-events: auto;
+    }
+
+    :where(.media-skin[data-theme="compat"][data-preset="video"]) .cld-overlay:not([data-placement="full"]) > .media-dialog-popup {
+      top: auto;
+      left: auto;
+      bottom: 0;
+      inset-inline-end: calc(var(--media-spacing) * 3);
+      width: auto;
+      max-width: min(calc(var(--media-spacing) * 80), calc(100% - var(--media-spacing) * 6));
+      max-height: calc(100% + var(--media-caption-track-y) - var(--media-spacing) * 3);
+      transform: translateY(var(--media-caption-track-y));
+      transition-property: opacity, scale, transform;
+    }
+
+    :where(.media-skin[data-theme="compat"][data-preset="video"]) .cld-overlay[data-placement="bottom"] > .media-dialog-popup {
+      inset-inline-start: calc(var(--media-spacing) * 3);
+      max-width: none;
+    }
+
+    :where(.media-skin[data-theme="compat"][data-preset="video"]) .cld-overlay-popup:has(> .cld-overlay-close) {
+      padding-inline-end: calc(var(--media-spacing) * 12);
+    }
+
+    :where(.media-skin[data-theme="compat"][data-preset="video"]) .cld-overlay-close {
+      position: absolute;
+      top: calc(var(--media-spacing) * 2);
+      inset-inline-end: calc(var(--media-spacing) * 2);
+    }
+
+    :where(.media-skin[data-theme="compat"][data-preset="video"]) .cld-overlay-image {
+      max-width: 100%;
+      height: auto;
+      border-radius: calc(var(--media-spacing) * 2);
+    }
+
+    :where(.media-skin[data-theme="compat"][data-preset="video"]) .cld-overlay-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: calc(var(--media-spacing) * 2);
+    }
+
+    /* The recommendations end screen (T102), as v4: the first item large, with its text beside the poster, and the
+       others as tiles under it, in a wider dialog. The title button of an item covers the item with its `::after`: the
+       hover tint and the focus ring are on the whole item. */
+    :where(.media-skin[data-theme="compat"][data-preset="video"]) .cld-overlay-popup:has(> .cld-recommendations) {
+      max-width: calc(var(--media-spacing) * 180);
+      padding-block: calc(var(--media-spacing) * 4);
+      padding-inline-start: calc(var(--media-spacing) * 4);
+    }
+
+    :where(.media-skin[data-theme="compat"][data-preset="video"]) .cld-recommendations-list {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: calc(var(--media-spacing) * 3);
+      list-style: none;
+    }
+
+    :where(.media-skin[data-theme="compat"][data-preset="video"]) .cld-recommendation {
+      position: relative;
+      display: grid;
+      align-content: start;
+      gap: calc(var(--media-spacing) * 2);
+      font-size: calc(var(--media-spacing) * 3.5);
+    }
+
+    :where(.media-skin[data-theme="compat"][data-preset="video"]) .cld-recommendation:first-child {
+      grid-column: 1 / -1;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: calc(var(--media-spacing) * 4);
+    }
+
+    :where(.media-skin[data-theme="compat"][data-preset="video"]) .cld-recommendation-poster {
+      aspect-ratio: 16 / 9;
+      overflow: hidden;
+      border-radius: calc(var(--media-spacing) * 2);
+      background-color: color-mix(in srgb, currentColor 10%, transparent);
+    }
+
+    :where(.media-skin[data-theme="compat"][data-preset="video"]) .cld-recommendation-poster > img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    :where(.media-skin[data-theme="compat"][data-preset="video"]) .cld-recommendation-info {
+      display: grid;
+      align-content: start;
+      gap: var(--media-spacing);
+      min-width: 0;
+    }
+
+    :where(.media-skin[data-theme="compat"][data-preset="video"]) :is(.cld-recommendation-title, .cld-recommendation-subtitle) {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    :where(.media-skin[data-theme="compat"][data-preset="video"]) .cld-recommendation-title {
+      font-weight: 600;
+      text-align: start;
+      cursor: pointer;
+    }
+
+    :where(.media-skin[data-theme="compat"][data-preset="video"]) .cld-recommendation:first-child .cld-recommendation-title {
+      font-size: calc(var(--media-spacing) * 4.5);
+    }
+
+    :where(.media-skin[data-theme="compat"][data-preset="video"]) .cld-recommendation-description {
+      display: -webkit-box;
+      overflow: hidden;
+      -webkit-box-orient: vertical;
+      -webkit-line-clamp: 3;
+    }
+
+    :where(.media-skin[data-theme="compat"][data-preset="video"]) .cld-recommendation-title::after {
+      content: '';
+      position: absolute;
+      inset: calc(var(--media-spacing) * -1);
+      border-radius: calc(var(--media-spacing) * 3);
+      transition: background-color var(--media-duration) ease-out;
+    }
+
+    @media (hover: hover) {
+      :where(.media-skin[data-theme="compat"][data-preset="video"]) .cld-recommendation-title:hover::after {
+        background-color: color-mix(in srgb, currentColor 10%, transparent);
+      }
+    }
+
+    :where(.media-skin[data-theme="compat"][data-preset="video"]) .cld-recommendation-title:active::after {
+      background-color: color-mix(in srgb, currentColor 20%, transparent);
+    }
+
+    /* The ring on the whole item, in the text color as the menu items (an accent color can be dark on the popover);
+       an outline also shows in forced colors */
+    :where(.media-skin[data-theme="compat"][data-preset="video"]) .cld-recommendation-title:focus-visible {
+      outline: none;
+    }
+
+    :where(.media-skin[data-theme="compat"][data-preset="video"]) .cld-recommendation-title:focus-visible::after {
+      outline: 2px solid;
+    }
+
+    /* A small player keeps the titles: the subtitle and the description go (v4: under 768px) */
+    @container media-root (width < 42rem) {
+      :where(.media-skin[data-theme="compat"][data-preset="video"]) :is(.cld-recommendation-subtitle, .cld-recommendation-description) {
+        display: none;
+      }
+    }
+
+    /* The ad bar, in the ad host (ads feature): the control bar's surface, at the top end, clear of IMA's own UI */
+    :where(.media-skin[data-theme="compat"][data-preset="video"]) .cld-ads-bar {
+      position: absolute;
+      top: calc(var(--media-spacing) * 2);
+      inset-inline-end: calc(var(--media-spacing) * 2);
+      z-index: 1;
+      display: flex;
+      gap: var(--media-spacing);
+      padding: var(--media-spacing);
+      border-radius: 0.5rem;
+      background-color: var(--cld-surface);
+      -webkit-backdrop-filter: blur(10px);
+      backdrop-filter: blur(10px);
+    }
+
+    /* The center play and jump buttons sit over the layer: a full overlay replaces them */
+    :where(.media-skin[data-theme="compat"][data-preset="video"]):has(> .cld-overlays > .cld-overlay[data-placement="full"]:not([hidden])) .video-controls-center {
+      display: none;
+    }
+
+    /* Fades in with the dialog transitions; the motion tokens collapse under prefers-reduced-motion */
+    @starting-style {
+      :where(.media-skin[data-theme="compat"][data-preset="video"]) .cld-overlay > * {
+        opacity: 0;
+      }
+    }
+
     @container media-root (width < 42rem) {
       :where(.media-skin[data-theme="compat"][data-preset="video"]) .cld-title-bar {
         inset-inline-start: calc(var(--media-spacing) * 2);
@@ -2787,6 +3088,30 @@
       display: none;
     }
 
+    /* The current chapter (chapters feature), after the time, as v4: "• title" */
+    :where(.media-skin[data-theme="compat"][data-preset="video"]) .media-chapter-display {
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      min-width: 0;
+      overflow: hidden;
+    }
+
+    :where(.media-skin[data-theme="compat"][data-preset="video"]) .media-chapter-display:before {
+      content: "•";
+      content: "•" / "";
+      margin-inline-end: var(--media-spacing);
+    }
+
+    @container media-root (width < 22.5rem) {
+      :where(.media-skin[data-theme="compat"][data-preset="video"]) .media-chapter-display {
+        display: none;
+      }
+    }
+
+    :where(.media-skin[data-theme="compat"][data-preset="video"]) .media-chapter-display:empty {
+      display: none;
+    }
+
     :where(.media-skin[data-theme="compat"][data-preset="video"]) .media-time-separator[data-unavailable] {
       opacity: 0.5;
     }
@@ -2910,6 +3235,29 @@
       :where(.media-skin[data-theme="compat"][data-preset="video"]) .media-playback-rate-button {
         display: none;
       }
+    }
+
+    /* Feature buttons (playlist, menus, download) can need more width than the player has: the control bar then
+       wraps, and the end group stays at the right, so no button covers another or goes out of view (v4 cut them off
+       at the right edge). A right-to-left page keeps the same visual order (`row-reverse`), so `margin-left` is
+       right. Limit: on a short player, a wrapped bar can put the time slider under the big play button. */
+    :where(.media-skin[data-theme="compat"][data-preset="video"]) :is(.video-controls-row, .video-controls-group) {
+      flex-wrap: wrap;
+    }
+
+    :where(.media-skin[data-theme="compat"][data-preset="video"]) .video-controls-row > .video-controls-group:last-child {
+      justify-content: flex-end;
+      margin-left: auto;
+    }
+
+    /* The current chapter title takes the free space of its line and is cut there: it never makes the bar wrap. */
+    :where(.media-skin[data-theme="compat"][data-preset="video"]) .video-controls-start,
+    :where(.media-skin[data-theme="compat"][data-preset="video"]) .media-chapter-display {
+      flex-grow: 1;
+    }
+
+    :where(.media-skin[data-theme="compat"][data-preset="video"]) .media-chapter-display {
+      width: 0;
     }
     :where(.media-skin[data-theme="compat"][data-preset="video"]) .media-container,
     :where(.media-skin[data-theme="compat"][data-preset="video"]).media-container {

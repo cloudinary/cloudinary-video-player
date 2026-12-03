@@ -1,22 +1,29 @@
 import { hlsJsConfig, type Strategy } from '../core/adaptive.js';
 import { ERROR_CODE, LIVE_NOT_STARTED_ERROR, probeCloudinaryError, probeRequest, startLiveRetry, startNotReadyWatchdog } from '../core/errors.js';
 import type { PlayerErrorData } from '../core/events.js';
-import { MUTED_VOLUME } from '../core/options/defaults.js';
-import type { SourceOptions } from '../core/options/types.js';
-import { buildSource } from '../core/source/build-source.js';
+import { AD_DEFAULTS, MUTED_VOLUME } from '../core/options/defaults.js';
+import { cleanOptions, normalizeOptions, type RawOptions } from '../core/options/normalize.js';
+import type { AdOptions, SourceOptions } from '../core/options/types.js';
+import { buildSource, mergeOptions } from '../core/source/build-source.js';
+import type { Overlay, OwnOverlaySpec } from '../core/overlay.js';
+import type { PlaylistItem } from '../core/playlist/types.js';
 import type { Rendition, Source } from '../core/source/types.js';
+import { itemSource, videoSourceItems } from '../core/source/video-sources.js';
 import { environment } from '../shell/environment.js';
 import { setAspectRatio } from '../shell/layout.js';
 import { measureDisplay } from '../shell/poster-url.js';
 import type { Layer, LayerInit } from '../shell/types.js';
 import { skinTemplate } from '../skins/v4/template.js';
+import { createAdGate } from './ad-gate.js';
 import type { FeatureModule } from './context.js';
 import { PLAYER_TAG, type VideojsPlayer } from './element.js';
 import { createErrorDisplay } from './error-display.js';
 import { bridgeEvents } from './event-bridge.js';
+import { featureEvents } from './feature-events.js';
 import { FEATURES } from './features.js';
 import { setFont } from './font.js';
 import { attachRendition } from './media.js';
+import { sendUsageReport } from './usage-report.js';
 
 let players = 0;
 
@@ -41,12 +48,16 @@ const errorData = (event: Event, media: HTMLVideoElement): PlayerErrorData => {
  * Cloudinary sources, the optional features and the public events. The shell calls it once the
  * layer module loads.
  */
-export function createLayer({ root, media, options, emit }: LayerInit): Layer {
+export function createLayer({ root, media, options, emit: send }: LayerInit): Layer {
   const player = document.createElement(PLAYER_TAG) as VideojsPlayer;
   const container = document.createRange().createContextualFragment(skinTemplate(`cld-vp-${++players}`));
   const controlsBar = container.querySelector('media-controls') as HTMLElement;
   container.firstElementChild?.prepend(media);
-  player.append(container);
+  // The Video.js translation provider: the labels follow the nearest `lang` (usually the page's), and the locale pack
+  // of a language other than English loads on demand
+  const i18n = document.createElement('media-i18n');
+  i18n.append(container);
+  player.append(i18n);
   root.append(player);
   // A direct child of <media-container>: its CSS hides the controls while it shows
   const errorDisplay = createErrorDisplay(player.querySelector('media-container') as HTMLElement);
@@ -66,7 +77,8 @@ export function createLayer({ root, media, options, emit }: LayerInit): Layer {
   media.loop = options.loop ?? false;
   media.playsInline = options.playsinline ?? false;
   media.preload = options.preload ?? 'metadata';
-  media.autoplay = options.autoplayMode === 'always' || (options.autoplay === true && options.autoplayMode !== 'never');
+  // v4: a mode wins over `autoplay` (`on-scroll` plays when the player is visible)
+  media.autoplay = options.autoplayMode === undefined ? options.autoplay === true : options.autoplayMode === 'always';
 
   let controls = false;
   const setControls = (visible: boolean): void => {
@@ -75,7 +87,15 @@ export function createLayer({ root, media, options, emit }: LayerInit): Layer {
   };
   setControls(options.controls ?? false);
 
-  const bridge = bridgeEvents(media, player, options, emit);
+  // The public events, also to the features that listen to them
+  const events = featureEvents(send);
+  const { emit } = events;
+  // Aborts on dispose
+  const life = new AbortController();
+  // Ads (R-04): the gate holds the content from the first play request, also while the ads chunk loads
+  const ads = options.ads?.adTagUrl ? ({ ...AD_DEFAULTS, ...options.ads } as Required<AdOptions>) : undefined;
+  const gate = ads && createAdGate(media, ads.prerollTimeout, emit, life.signal);
+  const bridge = bridgeEvents(media, player, options, emit, gate);
   const report = (error: PlayerErrorData): void => {
     errorDisplay.show(error);
     emit('error', error);
@@ -86,6 +106,10 @@ export function createLayer({ root, media, options, emit }: LayerInit): Layer {
   let publicId = '';
   let sourceOptions: SourceOptions = {};
   let source: Source | undefined;
+  // Aborts when the attached playlist ends
+  let playlist: AbortSignal | undefined;
+  // The usage report leaves out the options at these values
+  const defaults = normalizeOptions([], environment());
   let stopWatchdog = ignore;
   // v4: iOS never buffers ahead before play, so metadata counts as ready there
   const readyState = environment().ios ? HTMLMediaElement.HAVE_METADATA : HTMLMediaElement.HAVE_ENOUGH_DATA;
@@ -95,7 +119,10 @@ export function createLayer({ root, media, options, emit }: LayerInit): Layer {
 
   const setUp = async (next: Source, signal: AbortSignal, feature: Promise<FeatureModule>): Promise<void> => {
     try {
-      const teardown = await (await feature).setup({ media, root, player, options, source: next, signal, emit });
+      const teardown = await (await feature).setup({
+        media, root, player, options, source: next, signal, emit, on: events.listen(signal), loadSource: load, play: requestPlay,
+        addOverlay: (spec) => addOverlay(spec, signal), sourceOf,
+      });
       if (!teardown) return;
       if (signal.aborted) teardown();
       else teardowns.push(teardown);
@@ -106,7 +133,14 @@ export function createLayer({ root, media, options, emit }: LayerInit): Layer {
   };
 
   const tearDown = (): void => {
-    for (const teardown of teardowns) teardown();
+    for (const teardown of teardowns) {
+      try {
+        teardown();
+      } catch (error) {
+        // A broken feature never stops the next source or dispose
+        reportError(error);
+      }
+    }
     teardowns = [];
   };
 
@@ -158,8 +192,8 @@ export function createLayer({ root, media, options, emit }: LayerInit): Layer {
   // Renditions in order; the next one plays when one fails (FR-013).
   const play = async (next: Source, signal: AbortSignal): Promise<void> => {
     for (const [index, rendition] of next.renditions.entries()) {
-      // A new src pauses the media: a fallback resumes what was playing
-      const resume = !media.paused;
+      // A new src pauses the media, as in Video.js: only a fallback rendition resumes what was playing
+      const resume = index > 0 && !media.paused;
       const attaching = attachRendition(media, rendition, next.withCredentials, signal, hlsJs);
       attached = attaching.catch(ignore);
       const target = await attaching;
@@ -169,6 +203,8 @@ export function createLayer({ root, media, options, emit }: LayerInit): Layer {
       if (!failure) {
         // Errors after the media loaded are public as they are
         const onError = (event: Event): void => {
+          // iPhone: an ad plays in the content `<video>`, and IMA reports its errors
+          if (gate?.hides('error')) return;
           stopWatchdog();
           report(errorData(event, media));
         };
@@ -184,7 +220,10 @@ export function createLayer({ root, media, options, emit }: LayerInit): Layer {
     tearDown();
     loading = new AbortController();
     const { signal } = loading;
-    const next = buildSource({ ...own, publicId: id }, options, measureDisplay(root));
+    // Cleaned once: a secret in the source options warns once
+    const clean = cleanOptions(own as RawOptions) as SourceOptions;
+    const next = buildSource({ ...clean, publicId: id }, options, measureDisplay(root));
+    sendUsageReport({ options: mergeOptions(clean, options), defaults, cloudName: next.cloud.cloudName, playlist: playlist?.aborted === false });
     publicId = id;
     sourceOptions = own;
     source = next;
@@ -195,9 +234,10 @@ export function createLayer({ root, media, options, emit }: LayerInit): Layer {
     // The fluid height: `aspectRatio` (or 16:9) until the delivered video tells its own ratio, as v4
     setAspectRatio(root, own.aspectRatio ?? options.aspectRatio);
     media.addEventListener('loadedmetadata', () => {
-      if (media.videoWidth) setAspectRatio(root, `${media.videoWidth}:${media.videoHeight}`);
+      if (media.videoWidth && !gate?.hides('loadedmetadata')) setAspectRatio(root, `${media.videoWidth}:${media.videoHeight}`);
     }, { signal });
     bridge.reset();
+    events.reset();
     player.poster = next.poster?.url ?? '';
     emit('posterchange');
     watch(signal);
@@ -210,11 +250,41 @@ export function createLayer({ root, media, options, emit }: LayerInit): Layer {
     emit('sourcechanged', { source: next, sourceOptions: own });
   };
 
+  // v4: without a public ID, the first item of the source switcher loads
+  const items = videoSourceItems(options.videoSources);
   if (options.publicId) load(options.publicId);
+  else if (items[0]) load(...itemSource(items[0], items));
+  if (ads && gate) {
+    import('../features/ads/index.js')
+      .then(({ startAds }) => startAds({ media, player, emit, on: events.listen(life.signal), options: ads, signal: life.signal, gate: gate.hooks }))
+      .catch((error: unknown) => {
+        // No ads: the content plays
+        reportError(error);
+        gate.hooks.setBreak(false);
+        gate.hooks.release();
+      });
+  }
+
+  // The source at the call by default: its overlays go with it
+  const addOverlay = (spec: OwnOverlaySpec, signal = loading.signal): Promise<Overlay> => {
+    const created = import('../features/overlay/index.js').then(({ createOverlay }) => createOverlay({ media, player, signal }, spec));
+    created.catch(reportError);
+    return created;
+  };
+  // The source an item loads as: the upcoming card shows its poster (the same URL, so loaded once) and title. The
+  // playlist widget asks for a poster `width` wide.
+  const sourceOf = (item: PlaylistItem, width?: number): Source => {
+    const display = measureDisplay(root);
+    return buildSource(item, options, width === undefined ? display : { ...display, width });
+  };
+  const requestPlay = (): void => {
+    gate?.requestPlay();
+    void attached.then(() => media.play()).catch(ignore);
+  };
 
   return {
     source: load,
-    play: () => void attached.then(() => media.play()).catch(ignore),
+    play: requestPlay,
     pause: () => void attached.then(() => media.pause()),
     stop: () =>
       void attached.then(() => {
@@ -240,6 +310,19 @@ export function createLayer({ root, media, options, emit }: LayerInit): Layer {
     },
     maximize: () => void player.store.requestFullscreen().catch(ignore),
     exitMaximize: () => void player.store.exitFullscreen().catch(ignore),
+    addOverlay,
+    attachPlaylist: (link) => {
+      playlist = link.signal;
+      import('../features/playlist/index.js')
+        .then(({ addControls }) => addControls({ media, player, emit, on: events.listen(link.signal), addOverlay, sourceOf }, link))
+        .catch(reportError);
+      // v4: the widget shows when `playlistWidget` is given, unless `show` is false
+      const widget = options.playlistWidget;
+      if (widget && widget.show !== false) {
+        import('../features/playlist/widget.js').then(({ addWidget }) => addWidget({ root, sourceOf }, link, widget)).catch(reportError);
+      }
+    },
+    sourcesByTag: (tag, byTag) => import('../features/playlist/index.js').then(({ sourcesByTag }) => sourcesByTag(tag, options.cloud, byTag)),
     state: {
       get currentPublicId() {
         return publicId;
@@ -277,6 +360,7 @@ export function createLayer({ root, media, options, emit }: LayerInit): Layer {
     },
     videojs: player,
     dispose: () => {
+      life.abort();
       loading.abort();
       tearDown();
       bridge.dispose();

@@ -52,7 +52,7 @@ describe('URL parity: source level (v4 VideoSource)', () => {
 });
 
 type PlayerInput = { player: Record<string, unknown>; publicId: string; source: Record<string, unknown>; display: Display };
-type PlayerOutput = { sources: RecordedSource[]; poster: string | null; requests: string[] };
+type PlayerOutput = { sources: RecordedSource[]; poster: string | null; textTracks: { kind: string; src: string | null }[]; requests: string[] };
 
 describe('URL parity: player level (v4 player, buildSource)', () => {
   eachCase<PlayerInput, PlayerOutput>('player.json', ({ player, publicId, source, display }, output) => {
@@ -63,5 +63,8 @@ describe('URL parity: player level (v4 player, buildSource)', () => {
     const sprite = output.requests.find((url) => url.includes('/fl_sprite/')) ?? null;
     expect(playerOptions.seekThumbnails ? thumbnailSpriteUrl(built) : null).toBe(sprite);
     expect(built.poster?.url ?? null).toBe(output.poster);
+    // The chapters file that v4 added as a track
+    const chapters = output.textTracks.find(({ kind }) => kind === 'chapters')?.src ?? null;
+    expect(built.chapters && 'url' in built.chapters ? built.chapters.url : null).toBe(chapters);
   });
 });

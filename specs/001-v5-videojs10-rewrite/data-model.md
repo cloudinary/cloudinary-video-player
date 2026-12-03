@@ -58,6 +58,7 @@ Never contains secrets. Accepted as `cloud_name` or `cloudName`, top level or in
 | `renditions` | `Rendition[]` | Ordered by preference (FR-013 fallback). |
 | `poster` | `Poster` | See §5. |
 | `textTracks` | `TextTrackSpec[]` | See §6. |
+| `textTrackOptions` | `TextTrackOptions` | v4 `textTracks.options`: the caption style, for every caption track (also the ones an HLS manifest adds). See §6. |
 | `chapters` | `ChaptersSpec \| null` | See §7. |
 | `info` | `{ title?, subtitle?, description? }` | Plain text only (FR-030). |
 | `withCredentials` | boolean | Applies to every request for this source (FR-015). |
@@ -105,8 +106,10 @@ The layer picks the first rendition the browser can play (`canPlayType` / `Media
 | `kind` | `'captions' \| 'subtitles'` | |
 | `label`, `language`, `default` | | |
 | `origin` | `'vtt' \| 'srt' \| 'transcript'` | `transcript` = Cloudinary auto-generated (video service). |
-| `url` | string | For `transcript`: the video-service URL, with optional language. |
-| `options` | `{ theme?, fontFace?, fontSize?, gravity?, box?, style?, wordHighlight?, wordHighlightStyle?, maxWords?, timeOffset? }` | v4 `textTracks.options`; style values are applied as CSS properties, never as HTML (FR-030). |
+| `url` | string | For `transcript`: the video-service URL, with optional language. Else the file URL; the type comes from the extension of its path (`.vtt`, `.srt`, `.transcript`), and a file of another type is skipped. |
+| `transcript` | `{ maxWords?, wordHighlight?, timeOffset? }` | Only for `transcript`. The track values win over `textTracks.options`. |
+
+The style (`theme`, `fontFace`, `fontSize`, `gravity`, `box`, `style`, `wordHighlightStyle`) is not per track: it is `Source.textTrackOptions` (§3), because v4 applies it to every caption track, also the ones an HLS manifest adds. Style values are applied as CSS properties, never as HTML (FR-030).
 
 **State (transcript)**: `pending` (HTTP 202, poll with back-off) → `ready` | `failed`. Polling stops on source change or dispose (FR-005).
 
@@ -114,7 +117,7 @@ Loading captions never removes chapters or thumbnail tracks (FR-018): each track
 
 ## 7. ChaptersSpec
 
-`true` (auto: video-service `chapters/…vtt`), a VTT URL, or an object `{ [seconds]: title }`. Resolved to a list of `{ start, end, title }`. Shown as seek-bar segments and in the optional chapters menu (`chaptersButton`).
+`true` (auto: video-service `chapters/…vtt`; none for a raw URL source), a VTT URL (`{ url }` or a string), or an object `{ [seconds]: title }`. Resolved to `{ url }` or `{ starts: [{ start, title }] }` (sorted, non-time keys dropped); the player makes the starts a WebVTT file in which each chapter ends at the next start and the last one with the media. Shown as seek-bar segments, as the current chapter in the control bar, and in the optional chapters menu (`chaptersButton`).
 
 ## 8. Playlist
 
@@ -125,7 +128,7 @@ Loading captions never removes chapters or thumbnail tracks (FR-018): each track
 | `autoAdvance` | `false \| number` | Seconds before the next item; `0` = at once. |
 | `repeat` | boolean | |
 | `presentUpcoming` | `false \| number` | Seconds before the end to show the upcoming overlay. |
-| `widget` | `PlaylistWidgetOptions \| null` | v4 fields (`direction`, `total`, `show`, `selector`, `renderTo`, `useCustomLayout`, …). |
+| `widget` | `PlaylistWidgetOptions \| null` | v4 fields `direction`, `total`, `show`, `selector` (v4 set its internal `renderTo` and `useCustomLayout` from `selector`). |
 
 **State**: `loading` → `ready`. Calls to `playNext()` / `playPrevious()` / `playAtIndex()` while `loading` are queued and applied once (US6-2; fixes the v4 infinite recursion, audit D). Ad behavior per item follows `ads.adsInPlaylist`.
 
@@ -137,6 +140,7 @@ The generic overlay feature (FR-039). Also used by the upcoming-video overlay an
 |---|---|---|
 | `id` | string | |
 | `content` | `HTMLElement \| (() => HTMLElement) \| { title, text, image, actions }` | Elements are inserted as nodes; strings are set as text, never as HTML (FR-030). |
+| `label` | string | The accessible name of the dialog. Default: the text `title`. |
 | `trigger` | `{ at: number } \| { beforeEnd: number } \| 'ended' \| 'manual'` | |
 | `placement` | `'full' \| 'bottom' \| 'corner'` | |
 | `dismissible` | boolean | Close button, `Escape`. |

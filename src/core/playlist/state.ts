@@ -1,7 +1,7 @@
 /**
  * Playlist state (data-model §8): items, current index and the playlist options, with the v4 rules for
- * next, previous and repeat. No player and no timers: the playlist feature plays the current item when a
- * move returns `true`, and runs the auto-advance and upcoming-overlay timers itself.
+ * next, previous and repeat. No player and no timers: the shell plays the current item when a move returns
+ * `true`, and the playlist feature runs the auto-advance and upcoming-overlay timers.
  *
  * `loading` → `ready`: moves asked for while `loading` are queued and applied once, in call order, by
  * `ready()` (US6-2; v4 recursed forever when `playNext()` came before the playlist had loaded).

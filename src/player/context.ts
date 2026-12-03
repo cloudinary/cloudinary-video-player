@@ -1,5 +1,9 @@
 // The narrow surface a feature gets (research.md R-03). Features import only core and this file.
+import type { PlayerEventMap, PlayerEventName } from '../core/events.js';
 import type { NormalizedOptions } from '../core/options/normalize.js';
+import type { AdOptions, SourceOptions } from '../core/options/types.js';
+import type { Overlay, OwnOverlaySpec } from '../core/overlay.js';
+import type { PlaylistItem } from '../core/playlist/types.js';
 import type { Source } from '../core/source/types.js';
 import type { Emit } from '../shell/types.js';
 import type { VideojsPlayer } from './element.js';
@@ -18,6 +22,19 @@ export interface FeatureContext {
   /** Aborts on the next source change and on dispose. */
   readonly signal: AbortSignal;
   readonly emit: Emit;
+  /**
+   * Listens to a public event until the next source. `videoload` and `start` of this source come also when they fired
+   * before the feature set up (its chunk can load after them).
+   */
+  readonly on: <K extends PlayerEventName>(type: K, handler: (eventData: PlayerEventMap[K]) => void) => void;
+  /** Loads another source, as `player.source()` does; a playlist goes on. */
+  readonly loadSource: (publicId: string, options: SourceOptions) => void;
+  /** Plays, as `player.play()` does: through the ads gate, once the source is on the media. */
+  readonly play: () => void;
+  /** An overlay of this source (the overlay feature, FR-039): the next source removes it. */
+  readonly addOverlay: (spec: OwnOverlaySpec) => Promise<Overlay>;
+  /** The source an item loads as (its poster and title); the poster for a display `width` CSS pixels wide. */
+  readonly sourceOf: (item: PlaylistItem, width?: number) => Source;
 }
 
 /** What `setup` may return: a teardown, run before the next source and on dispose. */
@@ -26,6 +43,29 @@ export type Teardown = (() => void) | void;
 /** A feature module (one lazy chunk): `setup` runs for each source. */
 export interface FeatureModule {
   setup(ctx: FeatureContext): Teardown | Promise<Teardown>;
+}
+
+/** How the ads chunk holds the content and the public events (R-04). The layer owns it: it acts before the chunk loads. */
+export interface AdHooks {
+  /** The pre-roll is done, failed or timed out: the content plays freely. */
+  readonly released: boolean;
+  /** Runs at each play request until the release, also for a request that came before the hook. */
+  onPlayRequest(hook: () => void): void;
+  /** An ad break starts or ends. `inContent`: the ad plays in the content `<video>` (iPhone). */
+  setBreak(active: boolean, inContent?: boolean): void;
+  /** Plays the held content. Once; then the content is never held again. */
+  release(): void;
+  /** The content ended: the hook returns a promise to delay the public `ended` (a post-roll). */
+  onEnded(hook: () => Promise<void> | undefined): void;
+}
+
+/** What the ads chunk gets, once per player. */
+export interface AdContext extends Pick<FeatureContext, 'media' | 'player' | 'emit' | 'on'> {
+  /** The `ads` option with its defaults. */
+  readonly options: Required<AdOptions>;
+  /** Aborts on dispose. `on` listens until then. */
+  readonly signal: AbortSignal;
+  readonly gate: AdHooks;
 }
 
 /** The CSS file of the chunk that holds `moduleUrl`: the JS file name with `.css` (`@tsdown/css` splitting, S-6). */

@@ -308,25 +308,31 @@ export interface PlaylistWidgetOptions {
   show?: boolean;
   /**
    * Layout direction.
-   * @default "horizontal"
+   * @default "vertical"
    */
   direction?: 'horizontal' | 'vertical';
   /**
    * Number of items shown (0 = all).
-   * @default 0
+   * @default 4
    */
   total?: number;
   /** CSS selector of an element outside the player to render the widget in. */
   selector?: string;
 }
 
-/** Custom data sent with Cloudinary analytics. */
-export interface CloudinaryAnalyticsOptions {
+/** Custom data of Cloudinary analytics: up to five strings. */
+export interface CloudinaryAnalyticsCustomData {
   customData1?: string;
   customData2?: string;
   customData3?: string;
   customData4?: string;
   customData5?: string;
+}
+
+/** Cloudinary analytics settings (v4). */
+export interface CloudinaryAnalyticsOptions {
+  /** Sent with each view: the data, or a function that gives it when a view starts. */
+  customData?: CloudinaryAnalyticsCustomData | (() => CloudinaryAnalyticsCustomData);
 }
 
 /** Lazy loading settings. */

@@ -64,6 +64,6 @@ export const AD_DEFAULTS: Readonly<AdOptions> = {
 
 /** Defaults of `playlistWidget`, applied by the playlist feature. */
 export const PLAYLIST_WIDGET_DEFAULTS: Readonly<PlaylistWidgetOptions> = {
-  direction: 'horizontal',
-  total: 0,
+  direction: 'vertical',
+  total: 4,
 };

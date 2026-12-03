@@ -4,7 +4,10 @@ import { test as base, expect } from '@playwright/test';
 export type Delivery = 'cdn' | 'npm' | 'element';
 
 /** Console errors that are not player bugs. Keep it short and give each entry a reason. */
-const ALLOWED_CONSOLE_ERRORS: RegExp[] = [];
+const ALLOWED_CONSOLE_ERRORS: RegExp[] = [
+  // Google's ad creatives in IMA's sandboxed frames (the real ads test); the player makes no sandboxed frame
+  /^Blocked script execution in 'about:blank' because the document's frame is sandboxed/,
+];
 const MEDIA_HOSTS = /res\.cloudinary\.com|video_service/;
 const AXE_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
 

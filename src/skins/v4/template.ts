@@ -3,7 +3,9 @@
 // with their feature. The v4 layout (FR-040): only the big play button in the center, and one control bar
 // under the time slider (play, jump, volume, time ... picture-in-picture, fullscreen). The seek buttons use
 // the v4 icons, with the 10 drawn in (T084). Without the chapters element, the time slider's track is one
-// segment. `id` makes the tooltip and popover IDs unique per player.
+// segment. No `c` hotkey and no captions status icon: they read `subtitlesShowing`, which the own caption
+// renderer leaves off; the captions feature has its own (S-3). `id` makes the tooltip and popover IDs unique
+// per player.
 export const skinTemplate = (id: string): string => `
 <media-container class="media-skin media-container media-video" data-theme="compat" data-preset="video">
 <media-poster class="media-poster">
@@ -190,8 +192,6 @@ export const skinTemplate = (id: string): string => `
 </media-hotkey>
 <media-hotkey keys="f" action="toggleFullscreen">
 </media-hotkey>
-<media-hotkey keys="c" action="toggleSubtitles">
-</media-hotkey>
 <media-hotkey keys="i" action="togglePictureInPicture">
 </media-hotkey>
 <media-gesture type="tap" action="togglePaused" pointer="mouse" region="center">
@@ -219,11 +219,7 @@ export const skinTemplate = (id: string): string => `
 </media-volume-indicator-value>
 </media-volume-indicator-fill>
 </media-volume-indicator>
-<media-status-indicator actions="toggleSubtitles,toggleFullscreen,togglePictureInPicture" class="media-indicator media-status-indicator">
-<media-icon family="compat" name="captions-on" class="media-status-indicator-icon media-status-indicator-captions-on-icon">
-</media-icon>
-<media-icon family="compat" name="captions-off" class="media-status-indicator-icon media-status-indicator-captions-off-icon">
-</media-icon>
+<media-status-indicator actions="toggleFullscreen,togglePictureInPicture" class="media-indicator media-status-indicator">
 <media-icon family="compat" name="fullscreen-enter" class="media-status-indicator-icon media-status-indicator-fullscreen-enter-icon">
 </media-icon>
 <media-icon family="compat" name="fullscreen-exit" class="media-status-indicator-icon media-status-indicator-fullscreen-exit-icon">
