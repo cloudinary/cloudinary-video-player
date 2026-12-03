@@ -82,6 +82,15 @@ describe('options', () => {
 
     expect(requests).toHaveLength(0);
   });
+
+  it('keeps the skin and fluid classes set on the element (v4 classes)', async () => {
+    const element = addElement({ class: 'cld-video-player-skin-light cld-fluid' });
+    await nextEvent(playerOf(element), 'ready');
+
+    expect(element.classList).toContain('cld-video-player-skin-light');
+    expect(element.classList).toContain('cld-fluid');
+    expect(element.classList).not.toContain('cld-video-player-skin-dark');
+  });
 });
 
 describe('player property and children', () => {

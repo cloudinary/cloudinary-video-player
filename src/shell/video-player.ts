@@ -1,10 +1,11 @@
 import { ERROR_CODE } from '../core/errors.js';
 import type { PlayerEventMap, PlayerEventName } from '../core/events.js';
+import { warn } from '../core/log.js';
 import { MUTED_VOLUME } from '../core/options/defaults.js';
 import type { NormalizedOptions } from '../core/options/normalize.js';
 import type { SourceOptions } from '../core/options/types.js';
 import { whenLoadable } from './gate.js';
-import { setAspectRatio, setSkin } from './layout.js';
+import { SKINS, setAspectRatio, setSkin as applySkin, type Skin } from './layout.js';
 import { removeLazyCover } from './lazy.js';
 import { load } from './load-player.js';
 import { paintPoster } from './poster.js';
@@ -40,6 +41,8 @@ export class VideoPlayer {
   #layer: Layer | undefined;
   #disposed = false;
   #publicId: string;
+  /** The skin of `setSkin()`, over the options. */
+  #skin: Skin | undefined;
   readonly #abort = new AbortController();
 
   /**
@@ -71,7 +74,7 @@ export class VideoPlayer {
       // The layout first: a lazy or scheduled player keeps its final size while it waits (v4)
       this.#root.classList.toggle('cld-fluid', applied.fluid ?? false);
       setAspectRatio(this.#root, applied.aspectRatio);
-      setSkin(this.#root, applied.skin, applied.colors);
+      applySkin(this.#root, this.getSkin(), applied.colors);
       // A click on the lazy play button asks to play too: queued, it runs at `ready`
       if (await whenLoadable(this.#root, applied, signal)) this.play();
       const module = await load('player');
@@ -207,6 +210,17 @@ export class VideoPlayer {
     return this.#run((layer) => layer.setFluid(fluid));
   }
 
+  /** Switches the skin at once, also before `ready` (v4 `skin(name)`). The `colors` option stays. */
+  setSkin(skin: Skin): this {
+    if (!SKINS.includes(skin)) {
+      warn(`Skin "${String(skin)}" is ignored: use "dark" or "light".`);
+      return this;
+    }
+    this.#skin = skin;
+    applySkin(this.#root, skin);
+    return this;
+  }
+
   /** Fullscreen. */
   maximize(): this {
     return this.#run((layer) => layer.maximize());
@@ -264,6 +278,10 @@ export class VideoPlayer {
 
   isFluid(): boolean {
     return this.#get('fluid', this.#options.fluid ?? false);
+  }
+
+  getSkin(): Skin {
+    return this.#skin ?? this.#options.skin ?? 'dark';
   }
 
   /** Stops setup or playback, drops queued calls and listeners. Calling it again does nothing. */
