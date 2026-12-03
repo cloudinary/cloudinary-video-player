@@ -1,5 +1,7 @@
-// The v4 skins and `colors` (T081, T082) on the real layer: `theme.css` maps the v4 colors onto the skin tokens.
+// The v4 skins, their run-time switch and `colors` (T081, T082) on the real layer: `theme.css` maps the v4 colors
+// onto the skin tokens.
 import { afterEach, describe, expect, it } from 'vitest';
+import { setSkin } from '../../../src/shell/layout.ts';
 import { mountLayer, unmountLayers, type MountedLayer } from '../helpers/layer.ts';
 
 afterEach(unmountLayers);
@@ -18,6 +20,13 @@ describe('skin colors', () => {
 
   it('uses black icons in the light skin', () => {
     expect(colors(mountLayer({ skin: 'light' }))).toEqual({ icon: 'rgb(0, 0, 0)', fill: 'rgb(13, 154, 255)' });
+  });
+
+  it('switches the colors when the skin changes at run time', () => {
+    const mounted = mountLayer();
+    setSkin(mounted.root, 'light');
+
+    expect(colors(mounted)).toEqual({ icon: 'rgb(0, 0, 0)', fill: 'rgb(13, 154, 255)' });
   });
 
   it('takes the given colors and keeps the skin color for the others', () => {

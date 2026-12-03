@@ -33,7 +33,7 @@
 |---|---|
 | `data-cld-*` attributes (`data-cld-public-id`, `data-cld-colors`, …) | Yes, kebab → camel. |
 | `autoplay`, `muted`, `loop`, `controls`, `playsinline`, `preload`, `poster` | Yes, native meaning. |
-| `class`, `id`, `style`, `width`, `height`, any other attribute | No (FR-036; v4 turned every attribute into an option). The `<video>` keeps them as normal attributes. One v4 exception stays: class `cld-fluid` or `vjs-fluid` sets `fluid: true`. |
+| `class`, `id`, `style`, `width`, `height`, any other attribute | No (FR-036; v4 turned every attribute into an option). The `<video>` keeps them as normal attributes. Two v4 exceptions stay, on the `<video>` or on `<cld-video-player>`: class `cld-fluid` or `vjs-fluid` sets `fluid: true`, and class `cld-video-player-skin-dark` or `-light` sets `skin`. |
 
 **Value parsing** (both paths): `""` (present boolean attribute), `"true"` → `true`; `"false"` → `false`; numeric string → number; string starting with `{` or `[` → `JSON.parse` (invalid JSON → debug error, option skipped); otherwise the string.
 

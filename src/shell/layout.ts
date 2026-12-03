@@ -3,12 +3,16 @@ import type { Colors, PlayerOptions } from '../core/options/types.js';
 /** The v4 color names (`colors` option), set on the root as `--color-<name>`; `theme.css` maps them onto the skin tokens. */
 const COLOR_NAMES = ['base', 'accent', 'text'] as const;
 
+export type Skin = NonNullable<PlayerOptions['skin']>;
+export const SKINS: readonly Skin[] = ['dark', 'light'];
+
 /**
  * The v4 skin class and the given `colors`, before the layer loads: the lazy cover and the layer take their colors
- * from them. A color that is not given comes from the skin (`theme.css`), as in v4.
+ * from them. A color that is not given comes from the skin (`theme.css`), as in v4. Called again, it replaces the
+ * skin class and keeps the colors set before.
  */
-export function setSkin(root: HTMLElement, skin: PlayerOptions['skin'] = 'dark', colors: Colors = {}): void {
-  root.classList.add(`cld-video-player-skin-${skin}`);
+export function setSkin(root: HTMLElement, skin: Skin = 'dark', colors: Colors = {}): void {
+  for (const name of SKINS) root.classList.toggle(`cld-video-player-skin-${name}`, name === skin);
   for (const name of COLOR_NAMES) if (colors[name]) root.style.setProperty(`--color-${name}`, colors[name]);
 }
 

@@ -1,7 +1,7 @@
 // VideoPlayer before and after ready (contracts/public-api.md §2, FR-003, US1-4), with a fake layer.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { startPlayer, videoPlayer } from '../../../src/shell/factories.ts';
-import type { PlayerEvent } from '../../../src/shell/video-player.ts';
+import type { PlayerEvent, VideoPlayer } from '../../../src/shell/video-player.ts';
 import {
   LIVE_STATE,
   addVideo,
@@ -174,6 +174,55 @@ describe('before ready: getters (public-api.md §2 table)', () => {
 
     await expect.poll(() => video.poster).toBe(posterUrl('dog'));
     expect(layers).toHaveLength(0);
+  });
+});
+
+describe('the skin (public-api.md §3: getSkin, setSkin)', () => {
+  const skinClasses = (player: VideoPlayer): string[] => [...player.el().classList].filter((name) => name.startsWith('cld-video-player-skin-'));
+
+  it('gives the skin of the options before ready, dark by default', () => {
+    expect(videoPlayer(addVideo(), { cloudName: 'demo' }).getSkin()).toBe('dark');
+    expect(videoPlayer(addVideo(), { cloudName: 'demo', skin: 'light' }).getSkin()).toBe('light');
+  });
+
+  it('takes the skin from the v4 skin class of the <video>', async () => {
+    const player = videoPlayer(addVideo({ class: 'cld-video-player cld-video-player-skin-light' }), { cloudName: 'demo' });
+    await nextEvent(player, 'ready');
+
+    expect([player.getSkin(), skinClasses(player)]).toEqual(['light', ['cld-video-player-skin-light']]);
+  });
+
+  it('switches the skin class at once, and keeps the given colors', async () => {
+    const player = videoPlayer(addVideo(), { cloudName: 'demo', skin: 'light', colors: { accent: '#ff0000' } });
+    await nextEvent(player, 'ready');
+
+    expect(player.setSkin('dark')).toBe(player);
+    expect([player.getSkin(), skinClasses(player)]).toEqual(['dark', ['cld-video-player-skin-dark']]);
+    player.setSkin('light');
+    expect([player.getSkin(), skinClasses(player)]).toEqual(['light', ['cld-video-player-skin-light']]);
+    expect(player.el().style.getPropertyValue('--color-accent')).toBe('#ff0000');
+  });
+
+  it('keeps a switch made before the saved configuration applies', async () => {
+    const requests = stubVideoService();
+    const { player, applied } = startPlayer(addVideo(), { cloudName: 'demo', publicId: 'sea_turtle' }, true);
+    player.setSkin('light');
+    expect(skinClasses(player)).toEqual(['cld-video-player-skin-light']);
+    await expect.poll(() => requests.length).toBe(1);
+    requests[0]?.respond({ playerOptions: { skin: 'dark' } });
+    await applied;
+
+    expect([player.getSkin(), skinClasses(player)]).toEqual(['light', ['cld-video-player-skin-light']]);
+  });
+
+  it('ignores a name other than dark or light, with a warning', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const player = videoPlayer(addVideo(), { cloudName: 'demo' });
+    await nextEvent(player, 'ready');
+
+    expect(player.setSkin('blue' as 'dark')).toBe(player);
+    expect([player.getSkin(), skinClasses(player)]).toEqual(['dark', ['cld-video-player-skin-dark']]);
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('Skin "blue" is ignored'));
   });
 });
 

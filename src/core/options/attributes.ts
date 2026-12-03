@@ -39,6 +39,7 @@ const STRING_OPTIONS: Readonly<Record<StringOptionKey, true>> = {
 const PREFIX = 'data-cld-';
 const NATIVE = new Set(['autoplay', 'muted', 'loop', 'controls', 'playsinline', 'preload', 'poster']);
 const FLUID_CLASSES = ['cld-fluid', 'vjs-fluid'];
+const SKIN_CLASS = /^cld-video-player-skin-(dark|light)$/;
 const DECIMAL = /^-?\d+(\.\d+)?$/;
 
 /** `public-id` → `publicId` (also `cloud_name` → `cloudName`, as v4). */
@@ -64,8 +65,9 @@ export interface ParsedAttributes {
 }
 
 /**
- * Options from a `<video>` element: `data-cld-*` attributes, the native media attributes, and the
- * `cld-fluid`/`vjs-fluid` class. Other attributes (`id`, `class`, `style`, …) are not options.
+ * Options from a `<video>` element: `data-cld-*` attributes, the native media attributes, the
+ * `cld-fluid`/`vjs-fluid` class and the v4 skin class (`cld-video-player-skin-light`). Other attributes (`id`,
+ * `class`, `style`, …) are not options.
  */
 export function parseAttributes(
   attributes: Iterable<{ readonly name: string; readonly value: string }>,
@@ -83,6 +85,9 @@ export function parseAttributes(
       errors.push(`Attribute "${name}" is skipped: its value is not valid JSON.`);
     }
   }
-  if (className.split(/\s+/).some((name) => FLUID_CLASSES.includes(name))) options.fluid = true;
+  const classes = className.split(/\s+/);
+  if (classes.some((name) => FLUID_CLASSES.includes(name))) options.fluid = true;
+  const skin = classes.map((name) => SKIN_CLASS.exec(name)?.[1]).find(Boolean);
+  if (skin) options.skin = skin;
   return { options, errors };
 }
