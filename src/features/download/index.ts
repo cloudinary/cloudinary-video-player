@@ -85,10 +85,8 @@ export function setup({ player, source, signal }: FeatureContext): Teardown {
     });
   });
 
-  const end = player.querySelector('.video-controls-row > .video-controls-group:last-child') as Element;
-  const logo = end.querySelector(':scope > .cld-logo');
-  if (logo) logo.before(fragment);
-  else end.append(fragment);
+  // Before fullscreen, as v4
+  (player.querySelector('media-fullscreen-button') as Element).before(fragment);
   return () => {
     for (const part of parts) part.remove();
   };

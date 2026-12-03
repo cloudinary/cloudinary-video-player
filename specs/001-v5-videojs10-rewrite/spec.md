@@ -254,8 +254,8 @@ The integrator listens to the documented player events (including percent-played
 
 **Look and feel**
 
-- **FR-040**: The default look MUST match the v4 dark and light skins (small improvements are allowed), and the v4 `colors` option MUST apply to it. The control positions follow the Video.js 10 Compat skin (top group, center buttons, control bar), not the v4 single bar (2026-12-03, log.md §12). The other Video.js 10 skins MAY be offered through the `skin` option, each loaded only when used, if the plan finds the cost low; otherwise they move to 5.x.
-- **FR-041**: The default font MUST be Inter, served from Cloudinary; `fontFace` MUST still load a named font when it is set.
+- **FR-040**: The default look MUST match the v4 dark and light skins (small improvements are allowed), and the v4 `colors` option MUST apply to it. The other Video.js 10 skins MAY be offered through the `skin` option, each loaded only when used, if the plan finds the cost low; otherwise they move to 5.x.
+- **FR-041**: The default font MUST be Inter, shipped with the player (a `woff2` file next to the player CSS; developer, 2026-12-03); `fontFace` MUST still load a named font when it is set.
 
 **Loading**
 

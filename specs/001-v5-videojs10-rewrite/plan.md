@@ -57,7 +57,7 @@ Removed: `@cloudinary/url-gen` (own builder, D-10), `lodash`, `uuid` (`crypto.ra
 | Each optional feature chunk (own code) | 15 KB | e.g. playlist 6 KB, ima 20 KB |
 | hls.js adapter chunk | ≤ 205 KB (developer, 2026-11-26: full hls.js for v4 parity; S-1 measured 204 KB, hls.js 1.7.4 alone 174 KB; `log.md` §8) | 162 KB |
 | dash.js adapter chunk | ≤ v4 (199 KB) (tracked) | 199 KB |
-| Fonts (Inter, Latin subset, ≤ 2 weights, `woff2`) | Not in SC-007 (not code or styles); tracked ≤ 60 KB total, `font-display: swap` | Google Fonts request |
+| Fonts (Inter, Latin subset, `woff2`; one variable file of 47 KB has every weight) | Not in SC-007 (not code or styles); tracked ≤ 60 KB total, `font-display: swap` | Google Fonts request |
 
 Budgets start here and can only go down without a plan amendment (D-21: "a principle, not a number").
 

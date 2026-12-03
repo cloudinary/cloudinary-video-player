@@ -173,9 +173,9 @@ description: "Task list for the Cloudinary Video Player v5 rewrite on Video.js 1
 
 **Exit**: SC-009 on the default skin (zero axe violations, keyboard only); default CSS ≤ 12 KB (14 KB from Phase 5, `plan.md`).
 
-- [x] T081 [US1] Restyle the ejected skin in `src/skins/` to the v4 dark and light skins (FR-040); one set of CSS tokens; `skin` option switches dark/light (the v4 colors, surfaces and icons on the Compat control positions; `getSkin()`/`setSkin()` switch at run time; log.md §12)
+- [x] T081 [US1] Restyle the ejected skin in `src/skins/` to the v4 dark and light skins (FR-040); one set of CSS tokens; `skin` option switches dark/light (the v4 colors, surfaces, icons and control positions; `getSkin()`/`setSkin()` switch at run time; log.md §12)
 - [x] T082 [P] [US7] Implement `src/features/colors/`: `colors` → CSS variables (`--color-*`) (done in the shell, `setSkin`, so the colors do not jump; log.md §12)
-- [ ] T083 [P] [US1] Add Inter (Latin subset, ≤ 2 weights, `woff2`) served from Cloudinary with `@font-face` in `src/skins/` and `font-display: swap`; `fontFace` loads a named font when set (FR-041)
+- [x] T083 [P] [US1] Add Inter (Latin subset, ≤ 2 weights, `woff2`) served from Cloudinary with `@font-face` in `src/skins/` and `font-display: swap`; `fontFace` loads a named font when set (FR-041) (shipped in `dist/fonts/`, not from Cloudinary; one variable file; log.md §12)
 - [x] T084 [P] [US1] Add SVG icons in `src/icons/` (v10 icons plus our own; no icon font) (the v4 icon where v4 had one, the Compat one otherwise; log.md §12)
 - [x] T085 [US1] Implement `bigPlayButton: 'init'`, the Video.js 10 mobile controls and `playbackRates` (speed button with the `rates` list) in `src/skins/` (the speed button is a feature chunk, `src/features/playback-rates/`; the mobile controls are the Compat ones; log.md §12)
 - [x] T086 [P] [US7] Implement `src/features/title/` (title and description from options or `info`, rendered as text) (`true` reads the metadata; `Source.info`; log.md §12)

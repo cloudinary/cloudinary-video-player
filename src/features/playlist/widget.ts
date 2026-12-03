@@ -18,8 +18,9 @@ export interface WidgetContext {
 
 // The thumbnail width in CSS pixels, as v4
 const THUMBNAIL_WIDTH = 300;
-// The v4 color variables (theme.css and the `colors` option): a widget in the page's element takes the player's along
-const COLORS = ['--color-base', '--color-accent', '--color-text'];
+// The v4 color variables (theme.css and the `colors` option) and the `fontFace` font: a widget in the page's element
+// takes the player's along
+const PLAYER_STYLE = ['--color-base', '--color-accent', '--color-text', '--media-font-family'];
 
 // The hidden list name finds its list by document ID: unique per widget
 let widgets = 0;
@@ -65,8 +66,8 @@ export function addWidget({ root, sourceOf }: WidgetContext, playlist: PlaylistL
   const list = Object.assign(document.createElement('div'), { className: `media-skin cld-plw-col-list${target === root ? '' : ' cld-plw-custom'}` });
   Object.assign(list.dataset, { theme: 'compat', preset: 'video' });
   if (target !== root) {
-    const colors = getComputedStyle(root);
-    for (const name of COLORS) list.style.setProperty(name, colors.getPropertyValue(name));
+    const style = getComputedStyle(root);
+    for (const name of PLAYER_STYLE) list.style.setProperty(name, style.getPropertyValue(name));
   }
   const i18n = list.appendChild(document.createElement('media-i18n'));
   const name = i18n.appendChild(playerText('playlist.list', 'Playlist', HIDDEN_LABEL));

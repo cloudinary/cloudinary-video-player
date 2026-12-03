@@ -21,6 +21,7 @@ import { createErrorDisplay } from './error-display.js';
 import { bridgeEvents } from './event-bridge.js';
 import { featureEvents } from './feature-events.js';
 import { FEATURES } from './features.js';
+import { setFont } from './font.js';
 import { attachRendition } from './media.js';
 import { sendUsageReport } from './usage-report.js';
 
@@ -67,6 +68,7 @@ export function createLayer({ root, media, options, emit: send }: LayerInit): La
   if (!options.bigPlayButton) player.querySelector('.video-controls-center-play')?.remove();
   // `init` (v4): the big play button shows until each source starts (skin.css)
   root.classList.toggle('cld-big-play-init', options.bigPlayButton === 'init');
+  setFont(root, options.fontFace);
 
   // The skin draws the controls; the native ones would sit on top
   media.controls = false;

@@ -47,12 +47,13 @@ function catchDownloads(): string[] {
 }
 
 describe('download button', () => {
-  it('goes at the end of the control bar before the logo, with a label, a tooltip and the icon (v4)', async () => {
+  it('goes at the end of the control bar before fullscreen, with a label, a tooltip and the icon (v4)', async () => {
     const mounted = load({ download: true });
     await expect.poll(() => buttonOf(mounted), LIVE).not.toBeNull();
     await expect.poll(() => logoOf(mounted), LIVE).not.toBeNull();
     const button = buttonOf(mounted) as HTMLButtonElement;
     expect([button.type, nameOf(button), nameOf(button.nextElementSibling)]).toEqual(['button', 'Download video', 'Download video']);
+    expect(button.nextElementSibling?.nextElementSibling?.localName).toBe('media-fullscreen-button');
     expect(button.parentElement?.lastElementChild?.classList.contains('cld-logo')).toBe(true);
     await expect.poll(() => button.querySelector('media-icon svg'), LIVE).not.toBeNull();
   });

@@ -1,6 +1,7 @@
-// `bigPlayButton` (T085, v4): `true` keeps the skin's center play button, `false` removes it, and `init` shows it
-// until each source starts.
+// `bigPlayButton` (T085, v4): `true` shows the center play button while paused, `false` removes it, and `init`
+// shows it until each source starts.
 import { afterEach, describe, expect, it } from 'vitest';
+import { userEvent } from 'vitest/browser';
 import { DEMO, LIVE, LIVE_TEST, type MountedLayer, mountLayer, unmountLayers } from '../helpers/layer.ts';
 
 afterEach(unmountLayers);
@@ -22,9 +23,21 @@ describe('bigPlayButton', () => {
     expect(bigPlay(mountLayer({ controls: true, bigPlayButton: false }))).toBeNull();
   });
 
-  it('keeps the big play button after the start when true (the default)', LIVE_TEST, async () => {
+  it('hides the big play button while playing and shows it while paused when true (the default, v4)', LIVE_TEST, async () => {
     const mounted = await playing({});
-    expect(shown(mounted)).toBe(true);
+    expect(shown(mounted)).toBe(false);
+    mounted.layer.pause();
+    await expect.poll(() => shown(mounted), LIVE).toBe(true);
+  });
+
+  it('keeps the keyboard focus on a shown control when the big play button starts the video', LIVE_TEST, async () => {
+    const mounted = mountLayer({ controls: true });
+    mounted.layer.source(DEMO.seaTurtle, { sourceTypes: ['mp4'] });
+    (bigPlay(mounted) as HTMLElement).focus();
+    await userEvent.keyboard('{Enter}');
+    await expect.poll(() => mounted.media.currentTime, LIVE).toBeGreaterThan(0);
+    const focused = document.activeElement as HTMLElement;
+    expect(mounted.root.contains(focused) && focused.checkVisibility()).toBe(true);
   });
 
   it('shows the big play button until the source starts when init, and again for the next source', LIVE_TEST, async () => {

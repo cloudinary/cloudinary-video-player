@@ -316,15 +316,16 @@ describe('playlist widget', () => {
     expect(boxOf(list?.querySelector('img')).width).toBe(144);
   });
 
-  it('shows every item in the page element of `selector`, in the player colors, and warns when there is none', LIVE_TEST, async () => {
+  it('shows every item in the page element of `selector`, in the player colors and font, and warns when there is none', LIVE_TEST, async () => {
     const target = document.body.appendChild(Object.assign(document.createElement('div'), { id: 'playlist-target' }));
     const warnings = vi.spyOn(console, 'warn').mockImplementation(() => {});
     try {
-      const mounted = mountLayer({ skin: 'light', colors: { accent: '#ff0000' }, playlistWidget: { selector: '#playlist-target', total: 1 } });
+      const mounted = mountLayer({ skin: 'light', colors: { accent: '#ff0000' }, fontFace: 'inherit', playlistWidget: { selector: '#playlist-target', total: 1 } });
       const playlist = start(mounted, {}, WIDGET_ITEMS);
       await expect.poll(() => namesOf(target).length, LIVE).toBe(3);
       const colors = getComputedStyle(listOf(target) as HTMLElement);
       expect(['--color-base', '--color-accent', '--color-text'].map((name) => colors.getPropertyValue(name).trim())).toEqual(['#FFFFFF', '#ff0000', '#000000']);
+      expect(colors.fontFamily).toBe(getComputedStyle(mounted.root.querySelector('.media-container') as Element).fontFamily);
       expect([listOf(mounted.root), [...mounted.root.classList].filter((name) => name.startsWith('cld-plw'))]).toEqual([null, []]);
       // It goes from the page when the playlist ends (also on dispose: the shell ends the playlist)
       playlist.end();

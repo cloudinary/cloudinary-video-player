@@ -1,4 +1,5 @@
 /* Shell styles and the default skin (contracts/distribution.md: player.min.css = shell + skin). */
+@import '../skins/v4/font.css';
 @import '../skins/v4/skin.css';
 @import '../skins/v4/theme.css';
 @import '../player/error-display.css';
@@ -52,8 +53,8 @@
   inset: auto auto calc(var(--media-spacing) * 5) calc(var(--media-spacing) * 5);
 }
 
-/* While it floats, as a mini player: its close button in the top end corner, in place of picture-in-picture and
-   fullscreen, and no time display (v4). Above the controls and the overlays, under the context menu. */
+/* While it floats, as a mini player: its close button in the top end corner, and no time display (v4). Above the
+   controls and the overlays, under the context menu. */
 .cld-floating-close {
   position: absolute;
   top: calc(var(--media-spacing) * 2.5);
@@ -62,7 +63,7 @@
 }
 
 .cld-video-player:not(.cld-floating) .cld-floating-close,
-.cld-floating :is(.video-controls-top, .media-time-group) {
+.cld-floating .media-time-group {
   display: none;
 }
 

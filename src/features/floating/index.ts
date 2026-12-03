@@ -43,7 +43,7 @@ export function setup({ media, root, player, options, signal }: FeatureContext):
   }, { signal });
   document.addEventListener('fullscreenchange', update, { signal });
 
-  // In the top end corner, in place of the top controls, while the player floats (shell CSS); the big play button
+  // In the top end corner while the player floats (shell CSS); the big play button
   // surface, as it is over the video. Not in the controls: they can be off, or hidden until the source starts.
   const close = closeButton('video-controls-center-button cld-floating-close', () => {
     state.closed = true;

@@ -67,8 +67,8 @@ describe('floating player', () => {
     await playAndLeave(mounted);
     expect([floats(mounted), shown(closeOf(mounted))]).toEqual([true, true]);
     expect(place(mounted)).toMatchObject({ width: 300, right: 20, bottom: 20 });
-    // As a mini player: no picture-in-picture, fullscreen or time display
-    expect(['.video-controls-top', '.media-time-group'].map((part) => shown(root.querySelector(part)))).toEqual([false, false]);
+    // As a mini player: no time display (v4)
+    expect(shown(root.querySelector('.media-time-group'))).toBe(false);
     // Its place in the page stays
     expect(root.offsetHeight).toBe(height);
 

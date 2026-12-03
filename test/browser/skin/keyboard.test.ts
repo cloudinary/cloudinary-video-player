@@ -38,20 +38,20 @@ async function tabStops({ root }: MountedLayer, look: (stop: HTMLElement) => voi
 
 
 describe('keyboard', () => {
-  it('reaches every control in the visual order (top, center, control bar), each with a name', LIVE_TEST, async () => {
+  it('reaches every control in the visual order (center, time slider, control bar), each with a name', LIVE_TEST, async () => {
     const stops = await tabStops(await startAll());
     expect(stops.map(nameOf)).toEqual([
       'Media player',
-      'Enter picture-in-picture',
-      'Enter fullscreen',
-      'Seek backward 10 seconds',
       'Play',
-      'Seek forward 10 seconds',
       'Seek',
       'Play',
+      'Seek backward 10 seconds',
+      'Seek forward 10 seconds',
       'Unmute',
       'Volume',
       'Playback rate, 1',
+      'Enter picture-in-picture',
+      'Enter fullscreen',
       'cloudinary.com, opens in a new tab',
     ]);
   });

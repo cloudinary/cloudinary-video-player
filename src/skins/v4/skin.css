@@ -2539,8 +2539,14 @@
       height: calc(var(--media-spacing) * 7) !important;
     }
 
+    /* v4: the big play button shows while paused, not while playing. It stays while it has the keyboard focus, so
+       the focus does not go to a hidden button. */
+    :where(.media-skin[data-theme="compat"][data-preset="video"]) .video-controls-center-play[data-started]:not([data-paused]):not([data-ended]):not(:focus-visible) {
+      display: none;
+    }
+
     /* `bigPlayButton: 'init'` (v4): only until the source starts */
-    :where(.cld-big-play-init) :where(.media-skin[data-theme="compat"][data-preset="video"]) .video-controls-center-play[data-started] {
+    :where(.cld-big-play-init) :where(.media-skin[data-theme="compat"][data-preset="video"]) .video-controls-center-play[data-started]:not(:focus-visible) {
       display: none;
     }
 
@@ -3016,85 +3022,6 @@
       min-width: 0;
     }
 
-    /* The same surface as the control bar: the icons keep 3:1 over any video */
-    :where(.media-skin[data-theme="compat"][data-preset="video"]) .video-controls-top {
-      pointer-events: auto;
-      inset-inline-end: calc(var(--media-spacing) * 3);
-      top: calc(var(--media-spacing) * 2.5);
-      background-color: var(--cld-surface);
-      border-radius: 0.5rem;
-      align-items: center;
-      gap: var(--media-spacing);
-      transition-property: opacity, transform;
-      transition-duration: 0.15s;
-      transition-duration: var(--media-duration-instant);
-      transition-timing-function: cubic-bezier(0, 0, 0.2, 1);
-      display: flex;
-      position: absolute;
-    }
-
-    :where(.media-skin[data-theme="compat"][data-preset="video"]) .video-controls-top:not([data-started]) {
-      visibility: var(--media-controls-before-start, hidden);
-    }
-      :where(.media-skin[data-theme="compat"][data-preset="video"]) :where(.video-controls-content):not([data-visible]) .video-controls-top {
-        pointer-events: none;
-        opacity: 0;
-        transition-duration: var(--media-duration);
-      }
-
-    @media (prefers-reduced-motion: no-preference) {
-        :where(.media-skin[data-theme="compat"][data-preset="video"]) :where(.video-controls-content):not([data-visible]) .video-controls-top {
-          transform: translateY(var(--media-spacing));
-        }
-    }
-
-    @media (prefers-reduced-motion: reduce) {
-      :where(.media-skin[data-theme="compat"][data-preset="video"]) .video-controls-top {
-        transition-property: none;
-      }
-    }
-
-    @media (forced-colors: active) {
-      :where(.media-skin[data-theme="compat"][data-preset="video"]) .video-controls-top {
-        padding-inline: calc(var(--media-spacing) * 3);
-        padding-block: calc(var(--media-spacing) * 2.5);
-        inset-inline: 0;
-        background-color: canvas;
-        border-radius: 0.5rem;
-        justify-content: flex-end;
-        top: 0;
-        border-radius: 0 !important;
-      }
-    }
-
-    @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
-      :where(.media-skin[data-theme="compat"][data-preset="video"]) .video-controls-top {
-        background-color: var(--media-background);
-        border-radius: 0.5rem;
-      }
-    }
-
-    @container media-root (width < 42rem) {
-      :where(.media-skin[data-theme="compat"][data-preset="video"]) .video-controls-top {
-        inset-inline-end: calc(var(--media-spacing) * 2);
-        top: calc(var(--media-spacing) * 2);
-      }
-
-      @media (forced-colors: active) {
-        :where(.media-skin[data-theme="compat"][data-preset="video"]) .video-controls-top {
-          padding-inline: calc(var(--media-spacing) * 2);
-          padding-block: calc(var(--media-spacing) * 2);
-          inset-inline-end: 0;
-          top: 0;
-        }
-      }
-    }
-
-    @container not style(--media-controls-before-start: visible) {
-      :where(.media-skin[data-theme="compat"][data-preset="video"]) .video-controls-top:not([data-started]) {
-        opacity: 0;
-      }
-    }
       :where(.media-skin[data-theme="compat"][data-preset="video"]) :where(.video-controls-content):not([data-started]) .video-controls-video-bottom {
         visibility: var(--media-controls-before-start, hidden);
       }
@@ -3242,9 +3169,6 @@
       :where(.media-skin[data-theme="compat"][data-preset="video"]) :where(.media-airplay-button)[data-airplay-state="connected"] .media-airplay-button-exit-icon {
         display: block;
       }
-    :where(.media-skin[data-theme="compat"][data-preset="video"]) .media-tooltip-screen-popup {
-      --media-tooltip-side-offset: 8px !important;
-    }
     :where(.media-skin[data-theme="compat"][data-preset="video"]) :where(.media-cast-button)[data-cast-state="connected"] .media-cast-button-enter-icon,
     :where(.media-skin[data-theme="compat"][data-preset="video"]) .media-cast-button-exit-icon {
       display: none;
@@ -3287,31 +3211,30 @@
       }
     }
 
-    :where(.media-skin[data-theme="compat"][data-preset="video"]) .video-controls-center-seek {
-      display: none;
-      width: calc(var(--media-spacing) * 9) !important;
-      height: calc(var(--media-spacing) * 9) !important;
+    /* The v4 jump icons have the 10 drawn in: at their 24 px design size, so the digits stay legible */
+    :where(.media-skin[data-theme="compat"][data-preset="video"]) .cld-jump-icon {
+      width: calc(var(--media-spacing) * 6);
+      height: calc(var(--media-spacing) * 6);
     }
-      :where(.media-skin[data-theme="compat"][data-preset="video"]) :where(.video-controls-content):not([data-started]) .video-controls-center-seek {
-        display: none !important;
-      }
 
-    @media (pointer: fine) {
-      :where(.media-skin[data-theme="compat"][data-preset="video"]) .video-controls-center-seek {
-        display: grid;
+    /* A narrow player keeps the control bar on one line: the jump buttons go first, then picture-in-picture, then
+       the speed button (the keys and gestures still work). The Compat rules hide captions and settings under 15rem. */
+    @container media-root (width < 30rem) {
+      :where(.media-skin[data-theme="compat"][data-preset="video"]) .media-seek-button {
+        display: none;
       }
     }
 
     @container media-root (width < 22.5rem) {
-      :where(.media-skin[data-theme="compat"][data-preset="video"]) .video-controls-center-seek {
-        display: none !important;
+      :where(.media-skin[data-theme="compat"][data-preset="video"]) .media-pip-button {
+        display: none;
       }
     }
 
-    /* The v4 jump icons have the 10 drawn in: at their 24 px design size, so the digits stay legible */
-    :where(.media-skin[data-theme="compat"][data-preset="video"]) .video-controls-center-seek-icon {
-      width: calc(var(--media-spacing) * 6);
-      height: calc(var(--media-spacing) * 6);
+    @container media-root (width < 17.5rem) {
+      :where(.media-skin[data-theme="compat"][data-preset="video"]) .media-playback-rate-button {
+        display: none;
+      }
     }
     :where(.media-skin[data-theme="compat"][data-preset="video"]) .media-container,
     :where(.media-skin[data-theme="compat"][data-preset="video"]).media-container {
