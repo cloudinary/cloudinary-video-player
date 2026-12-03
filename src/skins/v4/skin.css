@@ -3238,8 +3238,9 @@
     }
 
     /* Feature buttons (playlist, menus, download) can need more width than the player has: the control bar then
-       wraps, and the end group stays at the right. So no control covers another or goes out of view (v4 cut them
-       off at the right edge). The keys of a right-to-left page keep the same visual order. */
+       wraps, and the end group stays at the right, so no button covers another or goes out of view (v4 cut them off
+       at the right edge). A right-to-left page keeps the same visual order (`row-reverse`), so `margin-left` is
+       right. Limit: on a short player, a wrapped bar can put the time slider under the big play button. */
     :where(.media-skin[data-theme="compat"][data-preset="video"]) :is(.video-controls-row, .video-controls-group) {
       flex-wrap: wrap;
     }
