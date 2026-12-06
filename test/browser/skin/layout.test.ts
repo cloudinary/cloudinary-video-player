@@ -5,6 +5,8 @@ import { DEMO, LIVE, LIVE_TEST, mountLayer, unmountLayers } from '../helpers/lay
 
 afterEach(unmountLayers);
 
+const FOCUS_RING = 4;
+
 describe('layout', () => {
   for (const width of [640, 320, 240]) {
     it(`keeps every shown control in the control bar at ${width} px`, LIVE_TEST, async () => {
@@ -15,6 +17,11 @@ describe('layout', () => {
       mounted.media.pause();
       await expect.poll(() => mounted.root.querySelector('.media-playback-rate-button'), LIVE).not.toBeNull();
 
+      // Measure the bar at its place: while it shows or hides, it moves by up to 4 px.
+      const bottom = mounted.root.querySelector('.video-controls-bottom') as HTMLElement;
+      await expect.poll(() => getComputedStyle(bottom).transform, LIVE).toBe('none');
+
+      const player = mounted.root.getBoundingClientRect();
       const bar = (mounted.root.querySelector('.video-controls-row') as HTMLElement).getBoundingClientRect();
       const controls = [...mounted.root.querySelectorAll<HTMLElement>('.video-controls-row :is(.media-button, .media-time-group)')]
         .filter((control) => control.checkVisibility())
@@ -25,6 +32,10 @@ describe('layout', () => {
       for (const [index, { name, rect }] of controls.entries()) {
         expect(rect.left, name).toBeGreaterThanOrEqual(bar.left - 0.5);
         expect(rect.right, name).toBeLessThanOrEqual(bar.right + 0.5);
+        // The player clips its content: the focus ring (2 px offset, 2 px width) must stay inside it.
+        expect(rect.left - player.left, name).toBeGreaterThanOrEqual(FOCUS_RING - 0.5);
+        expect(player.right - rect.right, name).toBeGreaterThanOrEqual(FOCUS_RING - 0.5);
+        expect(player.bottom - rect.bottom, name).toBeGreaterThanOrEqual(FOCUS_RING - 0.5);
         const next = controls[index + 1];
         if (next) expect(rect.right, `${name} / ${next.name}`).toBeLessThanOrEqual(next.rect.left + 0.5);
       }
