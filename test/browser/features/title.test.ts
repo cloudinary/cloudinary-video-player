@@ -11,7 +11,7 @@ afterEach(() => {
 
 const bar = ({ root }: MountedLayer): HTMLElement | null => root.querySelector('.cld-title-bar');
 const lines = (mounted: MountedLayer): string[] =>
-  [...(bar(mounted)?.querySelectorAll('p:not([hidden])') ?? [])].map((line) => line.textContent ?? '');
+  [...(bar(mounted)?.querySelectorAll(':scope > :not([hidden])') ?? [])].map((line) => line.textContent ?? '');
 
 /** A layer with the controls, loading the MP4 of `publicId`. */
 function load(sourceOptions = {}, options = {}, publicId: string = DEMO.seaTurtle): MountedLayer {

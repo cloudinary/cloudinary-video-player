@@ -36,12 +36,6 @@
     --media-ring: var(--color-text);
     --media-button-highlight: color-mix(in srgb, var(--color-text) 15%, transparent);
     --media-scrollbar-thumb-color: color-mix(in srgb, var(--color-text) 30%, transparent);
-    --media-controls-gradient: linear-gradient(
-      to top,
-      color-mix(in srgb, var(--color-base) 50%, transparent),
-      transparent 40% 60%,
-      color-mix(in srgb, var(--color-base) 40%, transparent)
-    );
     /* The v4 control surfaces (control bar, big play button): base at 60%, 80% in the light skin. Over any video,
        the text keeps 4.5:1 and the icons 3:1. The menus keep 85%: at 60%, a hovered item has less than 4.5:1. */
     --cld-surface: color-mix(in srgb, var(--color-base) 60%, transparent);
