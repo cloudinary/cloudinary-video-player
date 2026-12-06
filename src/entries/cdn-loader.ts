@@ -1,5 +1,19 @@
-// CDN entry: classic IIFE (`player.min.js`). The shell (Phase 3) adds the factories and loads the chunks.
+// CDN entry: classic IIFE (`player.min.js`), research.md R-09. It holds the shell, sets
+// `window.cloudinary`, registers <cld-video-player> and loads the lazy modules from its own folder.
 import '../shell/shell.css';
+import { defineElement } from '../shell/element.js';
+import { player, players, videoPlayer, videoPlayers } from '../shell/factories.js';
+import { setLoaders } from '../shell/load-player.js';
+import type { LayerModule, PosterModule } from '../shell/types.js';
+import { VideoPlayer } from '../shell/video-player.js';
+
+// At top level: `document.currentScript` is null inside callbacks
+const base = new URL('.', (document.currentScript as HTMLScriptElement).src);
+setLoaders({
+  player: () => import(new URL('esm/player.js', base).href) as Promise<LayerModule>,
+  poster: () => import(new URL('esm/poster.js', base).href) as Promise<PosterModule>,
+});
 
 const global = window as Window & { cloudinary?: object };
-global.cloudinary ??= {};
+global.cloudinary = Object.assign(global.cloudinary ?? {}, { videoPlayer, videoPlayers, player, players, VideoPlayer });
+defineElement();

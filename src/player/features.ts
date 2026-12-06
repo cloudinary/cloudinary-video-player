@@ -1,0 +1,16 @@
+import type { NormalizedOptions } from '../core/options/normalize.js';
+import type { Source } from '../core/source/types.js';
+import type { FeatureModule } from './context.js';
+
+/** The module of a feature when the options turn it on and the source needs it, else `undefined`. */
+export type FeatureLoader = (options: NormalizedOptions, source: Source) => Promise<FeatureModule> | undefined;
+
+/**
+ * Optional features (FR-022): each loads as its own chunk with the first source that needs it, and
+ * only then. Keyed by feature name.
+ */
+export const FEATURES: Readonly<Record<string, FeatureLoader>> = {
+  // On by default (DEFAULTS); only HLS and DASH have renditions and audio tracks to choose from
+  adaptiveStreaming: (options, source) =>
+    options.adaptiveStreaming && source.renditions.some((rendition) => rendition.engine !== 'native') ? import('../features/adaptive/index.js') : undefined,
+};

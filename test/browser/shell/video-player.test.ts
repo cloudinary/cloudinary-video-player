@@ -1,0 +1,269 @@
+// VideoPlayer before and after ready (contracts/public-api.md §2, FR-003, US1-4), with a fake layer.
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { startPlayer, videoPlayer } from '../../../src/shell/factories.ts';
+import type { PlayerEvent } from '../../../src/shell/video-player.ts';
+import {
+  LIVE_STATE,
+  addVideo,
+  cleanPage,
+  journal,
+  layers,
+  nextEvent,
+  posterUrl,
+  resetFakeModules,
+  stubVideoService,
+  useFakeModules,
+} from '../helpers/shell.ts';
+
+useFakeModules();
+
+beforeEach(resetFakeModules);
+afterEach(() => {
+  vi.restoreAllMocks();
+  cleanPage();
+});
+
+describe('before ready: the call queue (US1-4)', () => {
+  it('returns the player from every action and setter, and applies them at ready in call order', async () => {
+    const player = videoPlayer(addVideo(), { cloudName: 'demo' });
+    player.on('playerload', () => journal.push(['playerload'])).on('ready', () => journal.push(['ready']));
+
+    const returned = [
+      player.source('sea_turtle'),
+      player.play(),
+      player.seek(3),
+      player.pause(),
+      player.mute(),
+      player.unmute(),
+      player.setVolume(0.3),
+      player.setLoop(true),
+      player.setControls(true),
+      player.setFluid(true),
+      player.maximize(),
+      player.exitMaximize(),
+      player.stop(),
+    ];
+
+    expect(returned.every((value) => value === player)).toBe(true);
+    expect(layers).toHaveLength(0);
+    await nextEvent(player, 'ready');
+    // `playerload` before the replay, `ready` after it (FR-027)
+    expect(journal).toEqual([
+      ['playerload'],
+      ['source', 'sea_turtle', undefined],
+      ['play'],
+      ['seek', 3],
+      ['pause'],
+      ['setMuted', true],
+      ['setMuted', false],
+      ['setVolume', 0.3],
+      ['setLoop', true],
+      ['setControls', true],
+      ['setFluid', true],
+      ['maximize'],
+      ['exitMaximize'],
+      ['stop'],
+      ['ready'],
+    ]);
+  });
+
+  it('keeps the source options of an object source', async () => {
+    const player = videoPlayer(addVideo(), { cloudName: 'demo' });
+    player.source({ publicId: 'sea_turtle', sourceTypes: ['hls'] }, { poster: 'https://example.test/p.jpg' });
+    await nextEvent(player, 'ready');
+
+    expect(layers[0]?.calls).toEqual([
+      ['source', 'sea_turtle', { publicId: 'sea_turtle', sourceTypes: ['hls'], poster: 'https://example.test/p.jpg' }],
+    ]);
+  });
+
+  it('runs calls at once after ready', async () => {
+    const player = videoPlayer(addVideo(), { cloudName: 'demo' });
+    await nextEvent(player, 'ready');
+
+    expect(player.play()).toBe(player);
+    expect(layers[0]?.calls).toEqual([['play']]);
+  });
+});
+
+describe('before ready: getters (public-api.md §2 table)', () => {
+  it('answer from the known state, never with the player object', () => {
+    const video = addVideo({ 'data-cld-public-id': 'sea_turtle' });
+    const player = videoPlayer(video, { cloudName: 'demo', muted: true, loop: true });
+
+    const answers = {
+      currentPublicId: player.currentPublicId(),
+      currentSourceUrl: player.currentSourceUrl(),
+      duration: player.duration(),
+      getCurrentTime: player.getCurrentTime(),
+      getVolume: player.getVolume(),
+      isMuted: player.isMuted(),
+      isMaximized: player.isMaximized(),
+      isLooping: player.isLooping(),
+      hasControls: player.hasControls(),
+      isFluid: player.isFluid(),
+      videojs: player.videojs,
+    };
+
+    expect(layers).toHaveLength(0);
+    expect(answers).toEqual({
+      currentPublicId: 'sea_turtle',
+      currentSourceUrl: '',
+      duration: Number.NaN,
+      getCurrentTime: 0,
+      getVolume: 0.4,
+      isMuted: true,
+      isMaximized: false,
+      isLooping: true,
+      hasControls: false,
+      isFluid: false,
+      videojs: undefined,
+    });
+    expect(Object.values(answers)).not.toContain(player);
+  });
+
+  it('give volume 1 and not muted without `muted`', () => {
+    const player = videoPlayer(addVideo(), { cloudName: 'demo' });
+
+    expect([player.getVolume(), player.isMuted()]).toEqual([1, false]);
+  });
+
+  it('give the last requested public ID', () => {
+    const player = videoPlayer(addVideo(), { cloudName: 'demo', publicId: 'sea_turtle' });
+    player.source('dog');
+
+    expect(player.currentPublicId()).toBe('dog');
+  });
+
+  it('give the root from el(): the wrapper around the <video>', () => {
+    const video = addVideo();
+    const player = videoPlayer(video, { cloudName: 'demo' });
+
+    expect(player.el().classList.contains('cld-video-player')).toBe(true);
+    expect(player.el().firstElementChild).toBe(video);
+  });
+
+  // Regression: before ready, currentPoster() gives the poster the shell painted on the <video> (FR-038).
+  it('give the poster URL from currentPoster() once the poster shows', async () => {
+    stubVideoService(); // holds the saved configuration, so the player stays before ready
+    const video = addVideo();
+    const { player } = startPlayer(video, { cloudName: 'demo', publicId: 'sea_turtle' }, true);
+    await expect.poll(() => video.poster).toBe(posterUrl('sea_turtle'));
+
+    expect(layers).toHaveLength(0);
+    expect(player.currentPoster()).toBe(posterUrl('sea_turtle'));
+  });
+
+  it('paint the poster of the last source on the <video> before the layer loads (SC-012)', async () => {
+    stubVideoService();
+    const video = addVideo();
+    const { player } = startPlayer(video, { cloudName: 'demo', publicId: 'sea_turtle' }, true);
+    player.source('dog');
+
+    await expect.poll(() => video.poster).toBe(posterUrl('dog'));
+    expect(layers).toHaveLength(0);
+  });
+});
+
+describe('after ready: getters', () => {
+  it('answer the live values of the layer', async () => {
+    const player = videoPlayer(addVideo(), { cloudName: 'demo' });
+    await nextEvent(player, 'ready');
+
+    expect({
+      currentPublicId: player.currentPublicId(),
+      currentSourceUrl: player.currentSourceUrl(),
+      currentPoster: player.currentPoster(),
+      duration: player.duration(),
+      currentTime: player.getCurrentTime(),
+      volume: player.getVolume(),
+      muted: player.isMuted(),
+      maximized: player.isMaximized(),
+      loop: player.isLooping(),
+      controls: player.hasControls(),
+      fluid: player.isFluid(),
+    }).toEqual(LIVE_STATE);
+    expect(player.videojs).toBe(layers[0]?.videojs);
+  });
+});
+
+describe('listeners (contracts/events.md)', () => {
+  it('run at once before ready, with the v4 handler shape', () => {
+    const player = videoPlayer(addVideo(), { cloudName: 'demo' });
+    const handler = vi.fn();
+
+    expect(player.on('seek', handler)).toBe(player);
+    expect(player.trigger('seek', { seekStart: 1, seekEnd: 5 })).toBe(player);
+    expect(handler).toHaveBeenCalledExactlyOnceWith({ type: 'seek', Player: player, eventData: { seekStart: 1, seekEnd: 5 } });
+  });
+
+  it('one() runs once; off() removes one handler or every handler of the event', () => {
+    const player = videoPlayer(addVideo(), { cloudName: 'demo' });
+    const once = vi.fn();
+    const kept = vi.fn();
+    const removed = vi.fn();
+    player.one('mute', once).on('mute', kept).on('mute', removed).off('mute', removed);
+    player.trigger('mute').trigger('mute');
+
+    expect([once.mock.calls.length, kept.mock.calls.length, removed.mock.calls.length]).toEqual([1, 2, 0]);
+    player.off('mute').trigger('mute');
+    expect(kept).toHaveBeenCalledTimes(2);
+  });
+
+  it('attached right after creation get playerload, ready and the events of the layer (FR-027)', async () => {
+    const player = videoPlayer(addVideo(), { cloudName: 'demo' });
+    const types: string[] = [];
+    const record = (event: PlayerEvent): void => {
+      types.push(event.type);
+      expect(event.Player).toBe(player);
+    };
+    player.on('playerload', record).on('ready', record).on('videoload', record);
+    await nextEvent(player, 'ready');
+    layers[0]?.init.emit('videoload');
+
+    expect(types).toEqual(['playerload', 'ready', 'videoload']);
+  });
+});
+
+describe('dispose (FR-005)', () => {
+  it('drops the queue: queued calls never reach the layer', async () => {
+    const player = videoPlayer(addVideo(), { cloudName: 'demo' });
+    const ready = vi.fn();
+    player.on('ready', ready).play().seek(10);
+    player.dispose();
+    // A later player goes through the same setup steps: once it is ready, the first one is past them too
+    const witness = videoPlayer(addVideo(), { cloudName: 'demo' });
+    await nextEvent(witness, 'ready');
+
+    expect(layers.map((layer) => layer.init.root)).toEqual([witness.el()]);
+    expect(ready).not.toHaveBeenCalled();
+  });
+
+  it('disposes the layer once, emits dispose once, removes the wrapper and the listeners', async () => {
+    const video = addVideo();
+    const player = videoPlayer(video, { cloudName: 'demo' });
+    await nextEvent(player, 'ready');
+    const root = player.el();
+    const onDispose = vi.fn();
+    const onPlay = vi.fn();
+    player.on('dispose', onDispose).on('play', onPlay);
+
+    player.dispose();
+    player.dispose();
+
+    expect(layers[0]?.calls.filter(([name]) => name === 'dispose')).toHaveLength(1);
+    expect(onDispose).toHaveBeenCalledOnce();
+    expect(root.isConnected).toBe(false);
+    player.trigger('play');
+    expect(onPlay).not.toHaveBeenCalled();
+  });
+
+  it('ignores calls after dispose and still returns the player', async () => {
+    const player = videoPlayer(addVideo(), { cloudName: 'demo' });
+    await nextEvent(player, 'ready');
+    player.dispose();
+
+    expect(player.play().seek(3)).toBe(player);
+    expect(layers[0]?.calls).toEqual([['dispose']]);
+  });
+});
