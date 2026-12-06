@@ -54,8 +54,10 @@ function refreshCues(media: HTMLMediaElement, track: TextTrack): void {
   }
 }
 
-export function setup({ media, player, source, signal }: FeatureContext): Teardown {
+export function setup({ media, player, source, signal, loadFont }: FeatureContext): Teardown {
   const container = player.querySelector('media-container') as HTMLElement;
+  // A configured caption font loads as the player's `fontFace` does (v4)
+  if (source.textTrackOptions.fontFace) loadFont(source.textTrackOptions.fontFace);
   const overlay = createOverlay(container, source.textTrackOptions);
   const own: Choice[] = source.textTracks.map((spec) => ({ spec, track: null, element: null, loading: false }));
   let choices: Choice[] = own;

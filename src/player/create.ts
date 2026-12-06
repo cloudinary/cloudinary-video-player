@@ -21,7 +21,7 @@ import { createErrorDisplay } from './error-display.js';
 import { bridgeEvents } from './event-bridge.js';
 import { featureEvents } from './feature-events.js';
 import { FEATURES } from './features.js';
-import { setFont } from './font.js';
+import { loadFont, setFont } from './font.js';
 import { attachRendition } from './media.js';
 import { sendUsageReport } from './usage-report.js';
 
@@ -121,7 +121,7 @@ export function createLayer({ root, media, options, emit: send }: LayerInit): La
     try {
       const teardown = await (await feature).setup({
         media, root, player, options, source: next, signal, emit, on: events.listen(signal), loadSource: load, play: requestPlay,
-        addOverlay: (spec) => addOverlay(spec, signal), sourceOf,
+        addOverlay: (spec) => addOverlay(spec, signal), sourceOf, loadFont,
       });
       if (!teardown) return;
       if (signal.aborted) teardown();

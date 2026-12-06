@@ -4,9 +4,12 @@ import { afterEach, describe, expect, it, type MockInstance, vi } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import { DEMO, LIVE, LIVE_TEST, type MountedLayer, mountLayer, unmountLayers } from '../helpers/layer.ts';
 
+const GOOGLE_FONTS = 'link[href^="https://fonts.googleapis.com/"]';
+
 afterEach(() => {
   unmountLayers();
   vi.restoreAllMocks();
+  for (const link of document.querySelectorAll(GOOGLE_FONTS)) link.remove();
 });
 
 const FILES = 'https://captions.example.com';
@@ -160,6 +163,14 @@ describe('captions', () => {
     });
     expect(textElement.style.fontSize).toBe('150%');
     expect(getComputedStyle(box.querySelector('b') as Element).color).toBe('rgb(65, 105, 225)');
+  });
+
+  it('loads the configured caption font from Google Fonts, as the player `fontFace` does (v4)', LIVE_TEST, async () => {
+    mockFiles({ '/en.vtt': () => text(VTT) });
+    load({ textTracks: { options: { fontFace: 'Fira Sans' }, captions: { label: 'English', default: true, url: `${FILES}/en.vtt` } } });
+    await expect.poll(() => [...document.querySelectorAll(GOOGLE_FONTS)].map((link) => link.getAttribute('href')), LIVE).toEqual([
+      'https://fonts.googleapis.com/css2?family=Fira+Sans&display=swap',
+    ]);
   });
 
   it('removes its tracks and the overlay on a new source, and keeps the other tracks (FR-018)', LIVE_TEST, async () => {

@@ -35,6 +35,8 @@ export interface FeatureContext {
   readonly addOverlay: (spec: OwnOverlaySpec) => Promise<Overlay>;
   /** The source an item loads as (its poster and title); the poster for a display `width` CSS pixels wide. */
   readonly sourceOf: (item: PlaylistItem, width?: number) => Source;
+  /** Loads a font from Google Fonts, as the player's `fontFace` does; not Inter (shipped) nor `inherit` (the page's). */
+  readonly loadFont: (fontFace: string) => void;
 }
 
 /** What `setup` may return: a teardown, run before the next source and on dispose. */
