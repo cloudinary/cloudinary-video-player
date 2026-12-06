@@ -1,7 +1,8 @@
 // The v4 layout (FR-040): one control bar under the time slider. Every control that shows fits in the bar, also on a
-// narrow player, and none covers another. The base controls stay on one line; with many feature buttons (playlist,
-// menus, download), also while the player floats, the bar wraps. Known limits (log.md, T081 layout): on a short player a
-// wrapped bar can put the time slider under the big play button, and at 15–16rem every feature button takes three lines.
+// narrow player, none covers another, and the focus ring of each stays in the player. The base controls stay on one
+// line; with many feature buttons (playlist, menus, download), also while the player floats, the bar wraps. Known limits
+// (log.md, T081 layout): on a short player the big play button can cover the time slider, and at 15–16rem every feature
+// button takes three lines.
 import { afterEach, describe, expect, it } from 'vitest';
 import type { PlayerOptions, SourceOptions } from '../../../src/core/options/types.ts';
 import { PlaylistController } from '../../../src/shell/playlist.ts';
@@ -14,12 +15,16 @@ afterEach(() => {
   spacer = undefined;
 });
 
+/** The focus ring: 2 px offset and 2 px width. */
+const FOCUS_RING = 4;
+
 const BASE: PlayerOptions = { controls: true, showJumpControls: true, pictureInPictureToggle: true, playbackRates: [1, 2] };
 
 type Item = SourceOptions & { publicId: string };
 const ITEM = {
   publicId: DEMO.dog,
   sourceTypes: ['mp4'],
+  title: 'A dog runs on the grass, from one side of the field to the other',
   download: true,
   chapters: { 0: 'One', 3: 'Two' },
   textTracks: { captions: { label: 'English', language: 'en', default: true } },
@@ -38,10 +43,14 @@ function controlsOf({ root }: MountedLayer): { name: string; rect: DOMRect }[] {
 }
 
 /**
- * Each control in the bar, in the player and clear of the time slider and of the other controls; the time slider in the
- * player; the floating close button and, with `bigPlay`, the big play button clear of them.
+ * Each control in the bar, in the player with room for its focus ring, and clear of the time slider and of the other
+ * controls; the time slider in the player; the floating close button and, with `bigPlay`, the big play button clear of
+ * them.
  */
-function expectFit(mounted: MountedLayer, bigPlay = true): void {
+async function expectFit(mounted: MountedLayer, bigPlay = true): Promise<void> {
+  // Measure the bar at its place: while it shows or hides, it moves by up to 4 px.
+  const bottom = mounted.root.querySelector('.video-controls-bottom') as HTMLElement;
+  await expect.poll(() => getComputedStyle(bottom).transform, LIVE).toBe('none');
   const bar = (mounted.root.querySelector('.video-controls-row') as HTMLElement).getBoundingClientRect();
   const player = (mounted.root.querySelector('media-container') as HTMLElement).getBoundingClientRect();
   const slider = (mounted.root.querySelector('media-time-slider') as HTMLElement).getBoundingClientRect();
@@ -58,6 +67,8 @@ function expectFit(mounted: MountedLayer, bigPlay = true): void {
   }
   for (const [index, { name, rect }] of controls.entries()) {
     expect([rect.left >= bar.left - 0.5, rect.right <= bar.right + 0.5, rect.top >= player.top, rect.bottom <= player.bottom + 0.5], name).toEqual([true, true, true, true]);
+    // The player clips its content
+    expect(Math.min(rect.left - player.left, player.right - rect.right, player.bottom - rect.bottom), `${name} focus ring`).toBeGreaterThanOrEqual(FOCUS_RING - 0.5);
     expect(overlaps(rect, slider), name).toBe(false);
     for (const other of controls.slice(index + 1)) expect(overlaps(rect, other.rect), `${name} / ${other.name}`).toBe(false);
   }
@@ -78,6 +89,7 @@ async function loadEveryFeature(width: number, options: PlayerOptions = {}): Pro
 }
 
 describe('layout', () => {
+  // At 240 px the big play button covers part of the time slider (a known limit)
   for (const width of [640, 320, 240]) {
     it(`keeps the base controls on one line in the control bar at ${width} px`, LIVE_TEST, async () => {
       const mounted = mountLayer(BASE);
@@ -87,7 +99,7 @@ describe('layout', () => {
       mounted.media.pause();
       await expect.poll(() => mounted.root.querySelector('.media-playback-rate-button'), LIVE).not.toBeNull();
 
-      expectFit(mounted);
+      await expectFit(mounted, width > 240);
       expect(new Set(controlsOf(mounted).map(({ rect }) => Math.round(rect.top + rect.height / 2))).size).toBe(1);
     });
   }
@@ -95,7 +107,7 @@ describe('layout', () => {
   // At 320 px the two lines put the time slider under the big play button (a known limit)
   for (const [width, bigPlay] of [[640, true], [320, false]] as const) {
     it(`wraps the control bar with every feature button at ${width} px`, LIVE_TEST, async () => {
-      expectFit(await loadEveryFeature(width), bigPlay);
+      await expectFit(await loadEveryFeature(width), bigPlay);
     });
   }
 
@@ -108,6 +120,10 @@ describe('layout', () => {
     await scroll(mounted, false);
     await expect.poll(() => mounted.root.classList.contains('cld-floating'), LIVE).toBe(true);
     mounted.media.pause();
-    expectFit(mounted);
+    await expectFit(mounted);
+    // The title bar is the full width of the player: its text ends before the close button
+    const close = (mounted.root.querySelector('.cld-floating-close') as HTMLElement).getBoundingClientRect();
+    const title = (mounted.root.querySelector('.cld-title-bar-title') as HTMLElement).getBoundingClientRect();
+    expect(overlaps(title, close), 'title / close').toBe(false);
   });
 });

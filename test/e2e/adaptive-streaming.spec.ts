@@ -93,8 +93,14 @@ test('adaptive-streaming: AES-128 encrypted HLS with TS segments plays', async (
 });
 
 test('adaptive-streaming: live HLS with TS segments plays, and with one level and one audio track the Settings button is hidden', async ({ examplePage, page }) => {
+  // No live host (the v4 live demo URL answers 404, and a third-party channel can go away): the Cloudinary playlist
+  // without its end tag, which is how hls.js tells a live stream (v4 too). It does not grow; playing is enough here.
+  await page.route(assets.seaTurtle.hlsMedia, async (route) => {
+    const response = await route.fetch();
+    await route.fulfill({ response, body: (await response.text()).replace('#EXT-X-ENDLIST', '') });
+  });
   await examplePage.open('adaptive-streaming');
-  await callPlayer(page, 1, 'source', assets.thirdParty.liveTsHls);
+  await callPlayer(page, 1, 'source', assets.seaTurtle.hlsMedia);
   await callPlayer(page, 1, 'play');
   await expectPlays(playerVideo(page, 1));
   expect(await callPlayer(page, 1, 'duration')).toBe(Number.POSITIVE_INFINITY);

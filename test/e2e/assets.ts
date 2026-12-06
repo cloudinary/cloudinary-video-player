@@ -5,6 +5,8 @@ export const assets = {
     publicId: 'sea_turtle',
     /** H.264 HLS ladder (avc1.640028), 270p–1080p. */
     hls: 'https://res.cloudinary.com/demo/video/upload/sp_auto/sea_turtle.m3u8',
+    /** One HLS media playlist (byte ranges of one TS file, no ladder); the live test serves it without its end tag. */
+    hlsMedia: 'https://res.cloudinary.com/demo/video/upload/sea_turtle.m3u8',
     /** Its saved poster from the video service (FR-038); the player adds query parameters. */
     savedPoster: 'https://res.cloudinary.com/demo/_applet_/video_service/elements/upload/c2VhX3R1cnRsZQ==/poster',
   },
@@ -33,13 +35,11 @@ export const assets = {
   },
   /**
    * Public test streams from other hosts: Cloudinary has no public sample of these formats (the v4
-   * demos had no AES-128 sample, and their live URL answers 404). The owner has not approved them yet.
+   * demos had no AES-128 sample). The owner has not approved them yet.
    */
   thirdParty: {
     /** AES-128 HLS with TS segments, 6 video levels and one audio-only level (JW Player test stream). */
     aes128Hls: 'https://playertest.longtailvideo.com/adaptive/oceans_aes/oceans_aes.m3u8',
-    /** Live HLS with TS segments: one 720p level, an audio-only level and one audio track (Unified Streaming demo). */
-    liveTsHls: 'https://demo.unified-streaming.com/k8s/live/stable/live.isml/.m3u8',
     /** HLS with TS segments and two audio renditions, "BipBop Audio 1" and "BipBop Audio 2" (Apple; the v4 raw-URL demo). */
     multiAudioHls: 'https://devstreaming-cdn.apple.com/videos/streaming/examples/bipbop_16x9/bipbop_16x9_variant.m3u8',
     /** Google's IMA sample VMAP tag: a pre-roll, a mid-roll at 15 s and a post-roll (the `ads` preset; Google's ad server). */

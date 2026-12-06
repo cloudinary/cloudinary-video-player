@@ -67,6 +67,11 @@
   display: none;
 }
 
+/* The title bar is the full width of the player: its text ends before the close button */
+.cld-floating .cld-title-bar {
+  padding-inline-end: calc(var(--media-spacing) * 13);
+}
+
 /* Audio only (v4): the waveform poster stays during playback, and the controls never hide. */
 .cld-audio .media-poster {
   display: block;

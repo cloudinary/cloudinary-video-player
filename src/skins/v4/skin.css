@@ -2366,13 +2366,15 @@
       }
     }
 
-    /* The v4 control bar (theme.css), in the shape of the opaque mode below */
+    /* The v4 control bar (theme.css): flat, the full width of the player, on the v4 surface. The padding keeps the focus
+       ring (2 px offset and 2 px width) of the edge controls inside the player, which clips its content. */
     :where(.media-skin[data-theme="compat"][data-preset="video"]) .video-controls-bottom {
       pointer-events: auto;
-      inset-inline: calc(var(--media-spacing) * 2);
-      bottom: calc(var(--media-spacing) * 2);
+      padding-inline: calc(var(--media-spacing) * 2);
+      padding-bottom: var(--media-spacing);
+      inset-inline: 0;
+      bottom: 0;
       background-color: var(--cld-surface);
-      border-radius: 0.5rem;
       -webkit-backdrop-filter: blur(10px);
       backdrop-filter: blur(10px);
       transition-property: opacity, transform;
@@ -2405,14 +2407,12 @@
     @media (forced-colors: active) {
       :where(.media-skin[data-theme="compat"][data-preset="video"]) .video-controls-bottom {
         background-color: canvas;
-        border-radius: 0.5rem;
       }
     }
 
     @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
       :where(.media-skin[data-theme="compat"][data-preset="video"]) .video-controls-bottom {
         background-color: var(--media-background);
-        border-radius: 0.5rem;
       }
     }
 
@@ -2573,18 +2573,17 @@
       min-width: 0 !important;
     }
 
-    /* The title bar (`title`, `description`, `info`): the Compat title type on the v4 surface (theme.css), so the text
-       keeps 4.5:1 over any video. It fades with the controls and, as in v4, shows before the start. */
+    /* The title bar (`title`, `description`, `info`): flat, the full width of the player at the top, as in v4. The Compat
+       title type on the v4 surface (theme.css), not the v4 gradient, so the text keeps 4.5:1 over any video. It fades
+       with the controls and, as in v4, shows before the start. */
     :where(.media-skin[data-theme="compat"][data-preset="video"]) .cld-title-bar {
       pointer-events: none;
-      max-width: calc(100% - var(--media-spacing) * 34);
       padding-block: calc(var(--media-spacing) * 1.5);
       padding-inline: calc(var(--media-spacing) * 3);
-      inset-inline-start: calc(var(--media-spacing) * 3);
-      top: calc(var(--media-spacing) * 2.5);
+      inset-inline: 0;
+      top: 0;
       color: var(--media-foreground);
       background-color: var(--cld-surface);
-      border-radius: 0.5rem;
       transition-property: opacity, transform;
       transition-duration: var(--media-duration-instant);
       transition-timing-function: cubic-bezier(0, 0, 0.2, 1);
@@ -2915,13 +2914,6 @@
     @starting-style {
       :where(.media-skin[data-theme="compat"][data-preset="video"]) .cld-overlay > * {
         opacity: 0;
-      }
-    }
-
-    @container media-root (width < 42rem) {
-      :where(.media-skin[data-theme="compat"][data-preset="video"]) .cld-title-bar {
-        inset-inline-start: calc(var(--media-spacing) * 2);
-        top: calc(var(--media-spacing) * 2);
       }
     }
 
