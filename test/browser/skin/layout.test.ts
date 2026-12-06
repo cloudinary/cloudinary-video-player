@@ -43,8 +43,8 @@ function controlsOf({ root }: MountedLayer): { name: string; rect: DOMRect }[] {
 }
 
 /**
- * Each control in the bar, in the player with room for its focus ring, and clear of the time slider and of the other
- * controls; the time slider in the player; the floating close button and, with `bigPlay`, the big play button clear of
+ * Each control in the bar, in the player with room for its focus ring, and clear of the time slider track and of the
+ * other controls (the slider target goes 6 px into the control boxes, above their icons); the time slider in the player; the floating close button and, with `bigPlay`, the big play button clear of
  * them.
  */
 async function expectFit(mounted: MountedLayer, bigPlay = true): Promise<void> {
@@ -60,6 +60,7 @@ async function expectFit(mounted: MountedLayer, bigPlay = true): Promise<void> {
   const bar = (mounted.root.querySelector('.video-controls-row') as HTMLElement).getBoundingClientRect();
   const player = (mounted.root.querySelector('media-container') as HTMLElement).getBoundingClientRect();
   const slider = (mounted.root.querySelector('media-time-slider') as HTMLElement).getBoundingClientRect();
+  const track = (mounted.root.querySelector('.media-time-slider-track') as HTMLElement).getBoundingClientRect();
   const controls = controlsOf(mounted);
   expect(controls.length).toBeGreaterThan(3);
   expect([slider.top >= player.top, slider.bottom <= player.bottom], 'time slider').toEqual([true, true]);
@@ -75,7 +76,7 @@ async function expectFit(mounted: MountedLayer, bigPlay = true): Promise<void> {
     expect([rect.left >= bar.left - 0.5, rect.right <= bar.right + 0.5, rect.top >= player.top, rect.bottom <= player.bottom + 0.5], name).toEqual([true, true, true, true]);
     // The player clips its content
     expect(Math.min(rect.left - player.left, player.right - rect.right, player.bottom - rect.bottom), `${name} focus ring`).toBeGreaterThanOrEqual(FOCUS_RING - 0.5);
-    expect(overlaps(rect, slider), name).toBe(false);
+    expect(overlaps(rect, track), name).toBe(false);
     for (const other of controls.slice(index + 1)) expect(overlaps(rect, other.rect), `${name} / ${other.name}`).toBe(false);
   }
 }
