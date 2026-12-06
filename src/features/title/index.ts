@@ -6,8 +6,9 @@ import { fetchMetadata, metadataUrl } from '../../core/video-service.js';
 import { VERSION } from '../../core/version.js';
 import type { FeatureContext, Teardown } from '../../player/context.js';
 
+// A `<div>`, as v4: the `p` rules of the page do not apply
 const line = (className: string): HTMLElement => {
-  const element = document.createElement('p');
+  const element = document.createElement('div');
   element.className = className;
   return element;
 };

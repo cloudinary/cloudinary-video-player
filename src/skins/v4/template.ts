@@ -78,7 +78,7 @@ export const skinTemplate = (id: string): string => `
 </media-tooltip-shortcut>
 </media-tooltip>
 <media-seek-button seconds="-10" class="media-button media-seek-button" id="${id}-t-0-5-trigger">
-<media-icon family="compat" name="seek-backward" class="media-button-icon cld-jump-icon">
+<media-icon family="compat" name="seek-backward" class="media-button-icon">
 </media-icon>
 </media-seek-button>
 <media-tooltip trigger="${id}-t-0-5-trigger" side="top" class="media-popup media-popup-safe-area media-popup-transition media-tooltip-popup">
@@ -88,7 +88,7 @@ export const skinTemplate = (id: string): string => `
 </media-tooltip-shortcut>
 </media-tooltip>
 <media-seek-button seconds="10" class="media-button media-seek-button" id="${id}-t-0-7-trigger">
-<media-icon family="compat" name="seek-forward" class="media-button-icon cld-jump-icon">
+<media-icon family="compat" name="seek-forward" class="media-button-icon">
 </media-icon>
 </media-seek-button>
 <media-tooltip trigger="${id}-t-0-7-trigger" side="top" class="media-popup media-popup-safe-area media-popup-transition media-tooltip-popup">
