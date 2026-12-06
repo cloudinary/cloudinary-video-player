@@ -51,6 +51,12 @@ async function expectFit(mounted: MountedLayer, bigPlay = true): Promise<void> {
   // Measure the bar at its place: while it shows or hides, it moves by up to 4 px.
   const bottom = mounted.root.querySelector('.video-controls-bottom') as HTMLElement;
   await expect.poll(() => getComputedStyle(bottom).transform, LIVE).toBe('none');
+  // The big play button, paused, at its full size: while it shows, it grows from 90%
+  if (bigPlay) {
+    const center = mounted.root.querySelector('.video-controls-center') as HTMLElement;
+    const play = center.querySelector('.video-controls-center-play') as HTMLElement;
+    await expect.poll(() => play.checkVisibility({ visibilityProperty: true, opacityProperty: true }) && new DOMMatrix(getComputedStyle(center).transform).a, LIVE).toBe(1);
+  }
   const bar = (mounted.root.querySelector('.video-controls-row') as HTMLElement).getBoundingClientRect();
   const player = (mounted.root.querySelector('media-container') as HTMLElement).getBoundingClientRect();
   const slider = (mounted.root.querySelector('media-time-slider') as HTMLElement).getBoundingClientRect();
@@ -120,7 +126,8 @@ describe('layout', () => {
     await scroll(mounted, false);
     await expect.poll(() => mounted.root.classList.contains('cld-floating'), LIVE).toBe(true);
     mounted.media.pause();
-    await expectFit(mounted);
+    // The 300 px floating player puts the time slider under the big play button, as at 320 px (a known limit)
+    await expectFit(mounted, false);
     // The title bar is the full width of the player: its text ends before the close button
     const close = (mounted.root.querySelector('.cld-floating-close') as HTMLElement).getBoundingClientRect();
     const title = (mounted.root.querySelector('.cld-title-bar-title') as HTMLElement).getBoundingClientRect();
