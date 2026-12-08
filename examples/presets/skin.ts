@@ -11,9 +11,10 @@ export const skin: Preset[] = [
     id: 'colors',
     title: 'Custom colors',
     feature: 'Skin',
-    // One player per skin: a color that is not given comes from the skin
+    // One player per skin: a color that is not given comes from the skin. The bar shows the base at 60%: a lighter
+    // base than this puts the white text below 4.5:1 over a bright frame.
     players: [
-      { options: { cloudName: 'demo', colors: { base: '#1a2b4c', accent: '#ffb000' } }, source: 'sea_turtle' },
+      { options: { cloudName: 'demo', colors: { base: '#0a1530', accent: '#ffb000' } }, source: 'sea_turtle' },
       { options: { cloudName: 'demo', skin: 'light', colors: { accent: '#c8102e' } }, source: 'dog' },
     ],
   },

@@ -36,8 +36,9 @@
     --media-ring: var(--color-text);
     --media-button-highlight: color-mix(in srgb, var(--color-text) 15%, transparent);
     --media-scrollbar-thumb-color: color-mix(in srgb, var(--color-text) 30%, transparent);
-    /* The v4 control surfaces (control bar, big play button): base at 60%, 80% in the light skin. Over any video,
-       the text keeps 4.5:1 and the icons 3:1. The menus keep 85%: at 60%, a hovered item has less than 4.5:1. */
+    /* The v4 control surfaces (control bar, big play button): base at 60%, 80% in the light skin. With the skin
+       colors, over any video, the text keeps 4.5:1 and the icons 3:1; a custom base keeps it only if it is dark (or
+       light) enough, as in v4. The menus keep 85%: at 60%, a hovered item has less than 4.5:1. */
     --cld-surface: color-mix(in srgb, var(--color-base) 60%, transparent);
     --cld-surface-hover: color-mix(in srgb, var(--color-base) 75%, transparent);
   }

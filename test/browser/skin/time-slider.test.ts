@@ -32,7 +32,10 @@ it('keeps the control bar and the focus when Home seeks a paused video to the st
   await expect.poll(() => root.querySelector('.video-controls-content')?.hasAttribute('data-started'), LIVE).toBe(false);
   await frame();
   await frame();
-  const bar = getComputedStyle(root.querySelector('.video-controls-video-bottom') as HTMLElement);
+  // The bar can still fade in after the play: assert where its transitions end
+  const element = root.querySelector('.video-controls-video-bottom') as HTMLElement;
+  await expect.poll(() => element.getAnimations().length, LIVE).toBe(0);
+  const bar = getComputedStyle(element);
   expect(media.currentTime).toBe(0);
   expect([bar.visibility, bar.opacity]).toEqual(['visible', '1']);
   expect(document.activeElement).toBe(thumb);
