@@ -67,7 +67,7 @@ Level: **P** = player only, **S** = source (also accepted at player level as the
 | `playbackRates` | P | Keep | See the review below (D-09). |
 | `skin` | P | Keep | `'dark' \| 'light'`. Other v10 skins are not in 5.0; moved to 5.x (R-05, FR-040). |
 | `colors` | P | Keep | `{ base, accent, text }`. |
-| `fontFace` | P | Keep | Default Inter from Cloudinary (FR-041). |
+| `fontFace` | P | Keep | Default Inter, shipped with the player (FR-041). Another name loads from Google Fonts, `inherit` takes the page font (both v4). |
 | `showLogo`, `logoImageUrl`, `logoOnclickUrl` | P | Keep | URL validated (http/https only). |
 | `showJumpControls` | P | Keep | |
 | `pictureInPictureToggle` | P | Keep | |

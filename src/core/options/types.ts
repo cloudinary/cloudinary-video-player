@@ -256,22 +256,13 @@ export interface SourceOptions extends CloudinaryConfig {
   allowUsageReport?: boolean;
 }
 
-/** Player colors. */
+/** Player colors. A color that is not set comes from the skin. */
 export interface Colors {
-  /**
-   * Background color of the controls.
-   * @default "#000000"
-   */
+  /** Background color of the controls. Skin default: `#000000` (dark), `#FFFFFF` (light). */
   base?: string;
-  /**
-   * Color of the progress bar and the active elements.
-   * @default "#FF620C"
-   */
+  /** Color of the progress bar and the active elements. Skin default: `#0D9AFF`. */
   accent?: string;
-  /**
-   * Text and icon color.
-   * @default "#FFFFFF"
-   */
+  /** Text and icon color. Skin default: `#FFFFFF` (dark), `#000000` (light). */
   text?: string;
 }
 
@@ -410,10 +401,7 @@ export interface PlayerOptions extends SourceOptions {
    * @default "dark"
    */
   skin?: 'dark' | 'light';
-  /**
-   * Player colors.
-   * @default {"base":"#000000","accent":"#FF620C","text":"#FFFFFF"}
-   */
+  /** Player colors. A color that is not set comes from the skin. */
   colors?: Colors;
   /**
    * Font of the player UI. Any Google font.

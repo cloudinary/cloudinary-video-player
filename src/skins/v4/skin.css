@@ -1,7 +1,8 @@
 /*
  * Video.js 10.7.0 Compat video skin (Apache-2.0), fetched from the shadcn registry on 2026-11-26
  * (spikes/s2-skin/ejected/compat) and flattened once: `@scope` and `&` nesting replaced by class-scoped
- * selectors for the browser floor (log.md §8, decision 7). Not restyled yet: the v4 look is T081.
+ * selectors for the browser floor (log.md §8, decision 7). The v4 colors: `theme.css` maps them onto the tokens, and the
+ * literal colors here use the tokens (T081).
  */
 @layer base, components, utilities;
 /* Preset adaptations and preference overrides win over theme tokens regardless of import order. */
@@ -521,8 +522,8 @@
   }
 
   .media-skin:is([data-preset="video"], [data-preset="live-video"])[data-theme="compat"] {
-    /* Compat always shows top controls, so its scrim spans both edges with a clear middle band. */
-    --media-controls-gradient: linear-gradient(to top, rgb(0 0 0 / 0.5), transparent 40% 60%, rgb(0 0 0 / 0.4));
+    /* No scrim over the video, as v4: the control bar and the title bar have their own surfaces (T081) */
+    --media-controls-gradient: none;
     --media-caption-controls-y: calc(var(--media-spacing) * -18);
   }
 
@@ -912,7 +913,7 @@
       transition-property: opacity, transform;
       transition-duration: 0.15s;
       transition-duration: var(--media-duration);
-      background-color: #00000080;
+      background-color: color-mix(in srgb, var(--media-background) 50%, transparent);
       border-radius: 0.375rem;
       transition-timing-function: cubic-bezier(0, 0, 0.2, 1);
       display: flex;
@@ -994,13 +995,13 @@
     :where(.media-skin[data-theme="compat"][data-preset="video"]) .media-volume-indicator {
       margin-top: calc(var(--media-spacing) * 3.5);
       height: calc(var(--media-spacing) * 7);
-      color: #fff;
+      color: var(--media-foreground);
       grid-row-start: 1;
       grid-column-start: 2;
       align-self: flex-start;
       width: min(70%, 11rem);
       overflow: hidden;
-      background-color: #fff3 !important;
+      background-color: var(--media-muted) !important;
       border-radius: 9999px !important;
       padding: 0 !important;
     }
@@ -1015,8 +1016,8 @@
 
     @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
       :where(.media-skin[data-theme="compat"][data-preset="video"]) .media-volume-indicator {
-        outline: 1px solid #fff;
-        background-color: #000 !important;
+        outline: 1px solid var(--media-foreground);
+        background-color: var(--media-background) !important;
       }
     }
 
@@ -1024,7 +1025,7 @@
       align-items: center;
       gap: calc(var(--media-spacing) * 2);
       border-radius: inherit;
-      background-image: linear-gradient(#fff, #fff);
+      background-image: linear-gradient(var(--media-foreground), var(--media-foreground));
       background-size: var(--media-volume-fill, 0%) 100%;
       width: 100%;
       height: 100%;
@@ -1169,7 +1170,7 @@
       white-space: nowrap;
       min-width: 0;
       font-size: calc(var(--media-spacing) * 4);
-      color: #fff;
+      color: var(--media-foreground);
       transition-property: opacity, transform;
       transition-duration: 0.15s;
       transition-duration: var(--media-duration-instant);
@@ -1431,38 +1432,14 @@
         background-color: #000;
       }
     }
+    /* The v4 icons at their 24 px design size, as v4 drew them */
     :where(.media-skin[data-theme="compat"][data-preset="video"]) .media-button-icon {
-      width: calc(var(--media-spacing) * 4.5);
-      height: calc(var(--media-spacing) * 4.5);
+      width: calc(var(--media-spacing) * 6);
+      height: calc(var(--media-spacing) * 6);
       grid-row-start: 1;
       grid-column-start: 1;
     }
 
-    :where(.media-skin[data-theme="compat"][data-preset="video"]) .media-seek-button-backward-icon {
-      transform: scaleX(-1);
-    }
-
-    :where(.media-skin[data-theme="compat"][data-preset="video"]) .media-seek-button-backward-label {
-      left: -1px;
-    }
-
-    :where(.media-skin[data-theme="compat"][data-preset="video"]) .media-seek-button-content {
-      display: grid;
-      position: relative;
-    }
-
-    :where(.media-skin[data-theme="compat"][data-preset="video"]) .media-seek-button-forward-label {
-      right: -1px;
-    }
-
-    :where(.media-skin[data-theme="compat"][data-preset="video"]) .media-seek-button-label {
-      bottom: calc(var(--media-spacing) * -0.75);
-      font-size: calc(var(--media-spacing) * 2.25);
-      letter-spacing: -0.05em;
-      font-variant-numeric: tabular-nums;
-      font-weight: 500;
-      position: absolute;
-    }
     :where(.media-skin[data-theme="compat"][data-preset="video"]) .media-menu-indicator {
       opacity: 0;
       flex-shrink: 0;
@@ -1833,12 +1810,16 @@
       position: absolute;
       overflow: hidden;
     }
+    /* The slider on the top edge of the control bar, as v4: its track is the top line of the bar. It goes 6 px into the
+       button boxes below, above their icons: the buttons win there, but the thumb is over them, so it keeps its 24 px
+       target (axe target-size). */
     :where(.media-skin[data-theme="compat"][data-preset="video"]) .video-controls-slider-row {
       width: 100%;
+      margin-block: calc(var(--media-spacing) * -2.5) calc(var(--media-spacing) * -1.5);
     }
     :where(.media-skin[data-theme="compat"][data-preset="video"]) .media-slider-thumbnail {
       max-width: calc(var(--media-spacing) * 39);
-      background-color: #00000080;
+      background-color: color-mix(in srgb, var(--media-background) 50%, transparent);
       border-radius: 0.375rem;
       display: block;
       overflow: hidden;
@@ -1855,8 +1836,9 @@
       display: block;
     }
 
+    /* As tall as the thumb's 24 px target, so the thumb does not overlap the buttons below */
     :where(.media-skin[data-theme="compat"][data-preset="video"]) .media-time-slider {
-      height: calc(var(--media-spacing) * 5);
+      height: calc(var(--media-spacing) * 6);
       min-width: calc(var(--media-spacing) * 12);
       cursor: pointer;
       flex: 1;
@@ -2059,7 +2041,11 @@
       }
     }
 
+    /* On the v4 surface, as the v4 time tooltip: the text keeps 4.5:1 over any video */
     :where(.media-skin[data-theme="compat"][data-preset="video"]) .media-time-slider-preview-label {
+      padding: calc(var(--media-spacing) * 0.5) calc(var(--media-spacing) * 1.5);
+      background-color: var(--cld-surface);
+      border-radius: 0.25rem;
       align-items: center;
       gap: calc(var(--media-spacing) * 2);
       min-width: 0;
@@ -2075,19 +2061,36 @@
       display: flex;
     }
 
+    /* A 24 px target (WCAG 2.5.8) that draws the 12 px dot in its content box. It stays 16 px from the ends of the
+       full-width slider, so its focus ring stays inside the player. */
     :where(.media-skin[data-theme="compat"][data-preset="video"]) .media-time-slider-thumb {
-      left: var(--media-slider-fill, 0%);
-      width: calc(var(--media-spacing) * 3);
-      height: calc(var(--media-spacing) * 3);
+      left: clamp(calc(var(--media-spacing) * 4), var(--media-slider-fill, 0%), calc(100% - var(--media-spacing) * 4));
+      z-index: 1;
+      transition-property: scale;
+      transition-duration: var(--media-duration-fast);
+      transition-timing-function: cubic-bezier(0, 0, 0.2, 1);
+      box-sizing: border-box;
+      width: calc(var(--media-spacing) * 6);
+      height: calc(var(--media-spacing) * 6);
+      padding: calc(var(--media-spacing) * 1.5);
       background-color: currentColor;
+      background-clip: content-box;
       border-radius: 9999px;
       outline-style: none;
       position: absolute;
       transform: translateX(-50%);
     }
       :where(.media-skin[data-theme="compat"][data-preset="video"]) :where(.media-time-slider)[data-dragging] .media-time-slider-thumb {
-        left: var(--media-slider-pointer);
+        left: clamp(calc(var(--media-spacing) * 4), var(--media-slider-pointer), calc(100% - var(--media-spacing) * 4));
       }
+
+    /* As v4, no dot at rest: it shows on pointer hover, while dragging and with the keyboard focus. Always on a touch
+       screen. */
+    @media (hover: hover) {
+      :where(.media-skin[data-theme="compat"][data-preset="video"]) :where(.media-time-slider):not([data-pointing], [data-dragging], :has(:focus-visible)) .media-time-slider-thumb {
+        scale: 0;
+      }
+    }
 
     :where(.media-skin[data-theme="compat"][data-preset="video"]) .media-time-slider-thumb:focus-visible {
       outline-offset: 2px;
@@ -2150,7 +2153,7 @@
 
   :where(.media-skin[data-theme="compat"][data-preset="video"]) .media-slider-thumbnail {
     max-width: calc(var(--media-spacing) * 39);
-    background-color: #00000080;
+    background-color: color-mix(in srgb, var(--media-background) 50%, transparent);
     border-radius: 0.375rem;
     display: block;
     overflow: hidden;
@@ -2215,8 +2218,8 @@
       }
     }
     :where(.media-skin[data-theme="compat"][data-preset="video"]) .media-button-icon-base {
-      width: calc(var(--media-spacing) * 4.5);
-      height: calc(var(--media-spacing) * 4.5);
+      width: calc(var(--media-spacing) * 6);
+      height: calc(var(--media-spacing) * 6);
       grid-row-start: 1;
       grid-column-start: 1;
       display: none;
@@ -2365,10 +2368,17 @@
       }
     }
 
+    /* The v4 control bar (theme.css): flat, the full width of the player, on the v4 surface. Its bottom padding and the
+       row padding keep the focus ring (2 px offset and 2 px width) of the edge controls inside the player, which clips
+       its content. */
     :where(.media-skin[data-theme="compat"][data-preset="video"]) .video-controls-bottom {
       pointer-events: auto;
-      inset-inline: calc(var(--media-spacing) * 2);
-      bottom: calc(var(--media-spacing) * 2);
+      padding-bottom: var(--media-spacing);
+      inset-inline: 0;
+      bottom: 0;
+      background-color: var(--cld-surface);
+      -webkit-backdrop-filter: blur(10px);
+      backdrop-filter: blur(10px);
       transition-property: opacity, transform;
       transition-duration: 0.15s;
       transition-duration: var(--media-duration-instant);
@@ -2399,14 +2409,13 @@
     @media (forced-colors: active) {
       :where(.media-skin[data-theme="compat"][data-preset="video"]) .video-controls-bottom {
         background-color: canvas;
-        border-radius: 0.5rem;
       }
     }
 
     @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
-      :where(.media-skin[data-theme="compat"][data-preset="video"]) .video-controls-bottom {
+      :where(.media-skin[data-theme="compat"][data-preset="video"]) .video-controls-bottom,
+      :where(.media-skin[data-theme="compat"][data-preset="video"]) .media-time-slider-preview-label {
         background-color: var(--media-background);
-        border-radius: 0.5rem;
       }
     }
 
@@ -2466,19 +2475,20 @@
       }
     }
 
+    /* The v4 big play button surface (theme.css): the icon keeps 3:1 over any poster */
     :where(.media-skin[data-theme="compat"][data-preset="video"]) .video-controls-center-button {
-      background-color: #0006 !important;
+      background-color: var(--cld-surface) !important;
     }
 
     @media (hover: hover) {
       :where(.media-skin[data-theme="compat"][data-preset="video"]) .video-controls-center-button:hover {
-        background-color: #0009 !important;
+        background-color: var(--cld-surface-hover) !important;
       }
     }
 
     :where(.media-skin[data-theme="compat"][data-preset="video"]) .video-controls-center-button:focus-visible,
     :where(.media-skin[data-theme="compat"][data-preset="video"]) .video-controls-center-button[aria-expanded="true"] {
-      background-color: #0009 !important;
+      background-color: var(--cld-surface-hover) !important;
     }
 
     @media (forced-colors: active) {
@@ -2515,28 +2525,176 @@
       }
     }
 
+    /* The big play button grows with the player, from 40 px to 72 px (v4: 15% of the width) */
     :where(.media-skin[data-theme="compat"][data-preset="video"]) .video-controls-center-play {
-      width: calc(var(--media-spacing) * 14.5) !important;
-      height: calc(var(--media-spacing) * 14.5) !important;
-    }
-
-    @container media-root (width < 22.5rem) {
-      :where(.media-skin[data-theme="compat"][data-preset="video"]) .video-controls-center-play {
-        width: calc(var(--media-spacing) * 10) !important;
-        height: calc(var(--media-spacing) * 10) !important;
-      }
+      width: clamp(calc(var(--media-spacing) * 10), 11cqw, calc(var(--media-spacing) * 18)) !important;
+      height: clamp(calc(var(--media-spacing) * 10), 11cqw, calc(var(--media-spacing) * 18)) !important;
     }
 
     :where(.media-skin[data-theme="compat"][data-preset="video"]) .video-controls-center-play-icon {
-      width: calc(var(--media-spacing) * 7) !important;
-      height: calc(var(--media-spacing) * 7) !important;
+      width: 48% !important;
+      height: 48% !important;
     }
 
-    @container media-root (width < 22.5rem) {
-      :where(.media-skin[data-theme="compat"][data-preset="video"]) .video-controls-center-play-icon {
-        width: calc(var(--media-spacing) * 5) !important;
-        height: calc(var(--media-spacing) * 5) !important;
+    /* v4: the big play button shows while paused, not while playing. It stays while it has the keyboard focus, so
+       the focus does not go to a hidden button. */
+    :where(.media-skin[data-theme="compat"][data-preset="video"]) .video-controls-center-play[data-started]:not([data-paused]):not([data-ended]):not(:focus-visible) {
+      display: none;
+    }
+
+    /* `bigPlayButton: 'init'` (v4): only until the source starts */
+    :where(.cld-big-play-init) :where(.media-skin[data-theme="compat"][data-preset="video"]) .video-controls-center-play[data-started]:not(:focus-visible) {
+      display: none;
+    }
+
+    /* The speed button (`playbackRates`), from the Compat audio skin: the rate label fits the button */
+    :where(.media-skin[data-theme="compat"][data-preset="video"]) .media-playback-rate-button {
+      font-variant-numeric: tabular-nums;
+    }
+
+    @supports not (text-fit: shrink) {
+      :where(.media-skin[data-theme="compat"][data-preset="video"]) .media-playback-rate-button {
+        font-size: min(1em, calc(4em / (var(--media-playback-rate-length, 3) + 1)));
       }
+    }
+
+    :where(.media-skin[data-theme="compat"][data-preset="video"]) .media-playback-rate-button-label {
+      text-align: center;
+      white-space: nowrap;
+      text-fit: shrink;
+      width: 80%;
+      min-width: 0;
+    }
+
+    :where(.media-skin[data-theme="compat"][data-preset="video"]) .media-menu-rate-popup {
+      min-width: 0 !important;
+    }
+
+    /* The title bar (`title`, `description`, `info`): the full width of the player at the top, on the v4 gradient with
+       the v4 text shadow. The type and the padding grow with the player. Over a bright video, the description can have
+       less than 4.5:1, as in v4 (log.md). It fades with the controls and, as in v4, shows before the start. */
+    :where(.media-skin[data-theme="compat"][data-preset="video"]) .cld-title-bar {
+      pointer-events: none;
+      padding: clamp(calc(var(--media-spacing) * 3), 4cqw, calc(var(--media-spacing) * 6));
+      padding-bottom: clamp(calc(var(--media-spacing) * 4.5), 6cqw, calc(var(--media-spacing) * 9));
+      line-height: 1.4;
+      inset-inline: 0;
+      top: 0;
+      color: var(--media-foreground);
+      background-image: linear-gradient(color-mix(in srgb, var(--media-background) 70%, transparent), transparent);
+      text-shadow: 0 0 0.5em var(--media-background);
+      transition-property: opacity, transform;
+      transition-duration: var(--media-duration-instant);
+      transition-timing-function: cubic-bezier(0, 0, 0.2, 1);
+      position: absolute;
+    }
+
+    :where(.media-skin[data-theme="compat"][data-preset="video"]) :is(.cld-title-bar-title, .cld-title-bar-subtitle) {
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      margin: 0;
+      overflow: hidden;
+    }
+
+    :where(.media-skin[data-theme="compat"][data-preset="video"]) .cld-title-bar-title {
+      font-size: clamp(calc(var(--media-spacing) * 4), 3.6cqw, calc(var(--media-spacing) * 6));
+      font-weight: 600;
+      line-height: 1.2;
+    }
+
+    :where(.media-skin[data-theme="compat"][data-preset="video"]) .cld-title-bar-subtitle {
+      font-size: clamp(calc(var(--media-spacing) * 3.25), 2.5cqw, calc(var(--media-spacing) * 4));
+      margin-top: var(--media-spacing);
+    }
+
+    :where(.media-skin[data-theme="compat"][data-preset="video"]) :where(.video-controls-content):not([data-visible]) .cld-title-bar {
+      opacity: 0;
+      transition-duration: var(--media-duration);
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+      :where(.media-skin[data-theme="compat"][data-preset="video"]) :where(.video-controls-content):not([data-visible]) .cld-title-bar {
+        transform: translateY(calc(var(--media-spacing) * -1));
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      :where(.media-skin[data-theme="compat"][data-preset="video"]) .cld-title-bar {
+        transition-property: none;
+      }
+    }
+
+    @media (forced-colors: active) {
+      :where(.media-skin[data-theme="compat"][data-preset="video"]) .cld-title-bar {
+        color: canvastext;
+        background-color: canvas;
+      }
+    }
+
+    @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+      :where(.media-skin[data-theme="compat"][data-preset="video"]) .cld-title-bar {
+        background-color: var(--media-background);
+        background-image: none;
+        text-shadow: none;
+      }
+    }
+
+    @container media-root (width < 15rem) {
+      :where(.media-skin[data-theme="compat"][data-preset="video"]) .cld-title-bar {
+        display: none;
+      }
+    }
+
+    /* The logo link (`showLogo`), last in the control bar after a divider, as v4 */
+    :where(.media-skin[data-theme="compat"][data-preset="video"]) .cld-logo {
+      margin-inline-start: calc(var(--media-spacing) * 2);
+    }
+
+    :where(.media-skin[data-theme="compat"][data-preset="video"]) .cld-logo::before {
+      content: "";
+      inset-block: calc(var(--media-spacing) * 2);
+      inset-inline-start: calc(var(--media-spacing) * -1);
+      border-inline-start: 1px solid;
+      opacity: 0.25;
+      position: absolute;
+    }
+
+    :where(.media-skin[data-theme="compat"][data-preset="video"]) .cld-logo-icon {
+      width: calc(var(--media-spacing) * 6);
+      height: calc(var(--media-spacing) * 6);
+      object-fit: contain;
+    }
+
+    /* The context menu (`hideContextMenu: false`): the skin's menu, at the pointer, over the controls */
+    :where(.media-skin[data-theme="compat"][data-preset="video"]) .cld-context-menu {
+      z-index: 40;
+      position: absolute;
+    }
+
+    :where(.media-skin[data-theme="compat"][data-preset="video"]) .cld-context-menu > .media-menu-item {
+      width: 100%;
+    }
+
+    :where(.media-skin[data-theme="compat"][data-preset="video"]) .cld-context-menu > [aria-disabled] {
+      cursor: default;
+    }
+
+    @media (hover: hover) {
+      :where(.media-skin[data-theme="compat"][data-preset="video"]) .cld-context-menu > .media-menu-item:not([aria-disabled]):hover {
+        background-color: var(--media-button-highlight);
+      }
+    }
+
+    /* A two-color focus ring (WCAG technique C40): the ring in the text color, with a band in the base color next
+       to it, so one of the two keeps 3:1 over any video. The center buttons and the player ring sit on the video. */
+    :where(.media-skin[data-theme="compat"][data-preset="video"]) .media-button:focus-visible {
+      box-shadow: 0 0 0 2px var(--media-background);
+    }
+
+    :where(.media-skin[data-theme="compat"][data-preset="video"]).media-container:focus-visible::after {
+      box-shadow:
+        inset 0 0 0 1px var(--media-container-ring),
+        inset 0 0 0 3px var(--media-background);
     }
 
     :where(.media-skin[data-theme="compat"][data-preset="video"]) .video-controls-content {
@@ -2557,6 +2715,7 @@
     }
 
     :where(.media-skin[data-theme="compat"][data-preset="video"]) .video-controls-row {
+      padding-inline: calc(var(--media-spacing) * 2);
       justify-content: space-between;
       align-items: center;
       gap: calc(var(--media-spacing) * 2);
@@ -2571,83 +2730,9 @@
       min-width: 0;
     }
 
-    :where(.media-skin[data-theme="compat"][data-preset="video"]) .video-controls-top {
-      pointer-events: auto;
-      inset-inline-end: calc(var(--media-spacing) * 3);
-      top: calc(var(--media-spacing) * 2.5);
-      align-items: center;
-      gap: var(--media-spacing);
-      transition-property: opacity, transform;
-      transition-duration: 0.15s;
-      transition-duration: var(--media-duration-instant);
-      transition-timing-function: cubic-bezier(0, 0, 0.2, 1);
-      display: flex;
-      position: absolute;
-    }
-
-    :where(.media-skin[data-theme="compat"][data-preset="video"]) .video-controls-top:not([data-started]) {
-      visibility: var(--media-controls-before-start, hidden);
-    }
-      :where(.media-skin[data-theme="compat"][data-preset="video"]) :where(.video-controls-content):not([data-visible]) .video-controls-top {
-        pointer-events: none;
-        opacity: 0;
-        transition-duration: var(--media-duration);
-      }
-
-    @media (prefers-reduced-motion: no-preference) {
-        :where(.media-skin[data-theme="compat"][data-preset="video"]) :where(.video-controls-content):not([data-visible]) .video-controls-top {
-          transform: translateY(var(--media-spacing));
-        }
-    }
-
-    @media (prefers-reduced-motion: reduce) {
-      :where(.media-skin[data-theme="compat"][data-preset="video"]) .video-controls-top {
-        transition-property: none;
-      }
-    }
-
-    @media (forced-colors: active) {
-      :where(.media-skin[data-theme="compat"][data-preset="video"]) .video-controls-top {
-        padding-inline: calc(var(--media-spacing) * 3);
-        padding-block: calc(var(--media-spacing) * 2.5);
-        inset-inline: 0;
-        background-color: canvas;
-        border-radius: 0.5rem;
-        justify-content: flex-end;
-        top: 0;
-        border-radius: 0 !important;
-      }
-    }
-
-    @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
-      :where(.media-skin[data-theme="compat"][data-preset="video"]) .video-controls-top {
-        background-color: var(--media-background);
-        border-radius: 0.5rem;
-      }
-    }
-
-    @container media-root (width < 42rem) {
-      :where(.media-skin[data-theme="compat"][data-preset="video"]) .video-controls-top {
-        inset-inline-end: calc(var(--media-spacing) * 2);
-        top: calc(var(--media-spacing) * 2);
-      }
-
-      @media (forced-colors: active) {
-        :where(.media-skin[data-theme="compat"][data-preset="video"]) .video-controls-top {
-          padding-inline: calc(var(--media-spacing) * 2);
-          padding-block: calc(var(--media-spacing) * 2);
-          inset-inline-end: 0;
-          top: 0;
-        }
-      }
-    }
-
-    @container not style(--media-controls-before-start: visible) {
-      :where(.media-skin[data-theme="compat"][data-preset="video"]) .video-controls-top:not([data-started]) {
-        opacity: 0;
-      }
-    }
-      :where(.media-skin[data-theme="compat"][data-preset="video"]) :where(.video-controls-content):not([data-started]) .video-controls-video-bottom {
+      /* Not while it holds the focus: Video.js 10 counts a paused video at 0:00 as not started, so Home on the time
+         slider would hide the bar and drop the focus (v4 keeps the bar) */
+      :where(.media-skin[data-theme="compat"][data-preset="video"]) :where(.video-controls-content):not([data-started]) .video-controls-video-bottom:not(:focus-within) {
         visibility: var(--media-controls-before-start, hidden);
       }
 
@@ -2662,7 +2747,7 @@
     }
 
     @container not style(--media-controls-before-start: visible) {
-        :where(.media-skin[data-theme="compat"][data-preset="video"]) :where(.video-controls-content):not([data-started]) .video-controls-video-bottom {
+        :where(.media-skin[data-theme="compat"][data-preset="video"]) :where(.video-controls-content):not([data-started]) .video-controls-video-bottom:not(:focus-within) {
           opacity: 0;
         }
     }
@@ -2680,8 +2765,8 @@
       }
     }
 
+    /* Full text color, not 0.7 (Compat): dimmed, the duration was 3.76:1 on the dark bar over a white frame (FR-019) */
     :where(.media-skin[data-theme="compat"][data-preset="video"]) .media-time-duration-value {
-      opacity: 0.7;
       display: none;
     }
 
@@ -2708,8 +2793,8 @@
       flex-direction: row-reverse;
     }
 
+    /* Full text color, as the duration */
     :where(.media-skin[data-theme="compat"][data-preset="video"]) .media-time-separator {
-      opacity: 0.7;
       display: none;
     }
 
@@ -2770,9 +2855,6 @@
       :where(.media-skin[data-theme="compat"][data-preset="video"]) :where(.media-airplay-button)[data-airplay-state="connected"] .media-airplay-button-exit-icon {
         display: block;
       }
-    :where(.media-skin[data-theme="compat"][data-preset="video"]) .media-tooltip-screen-popup {
-      --media-tooltip-side-offset: 8px !important;
-    }
     :where(.media-skin[data-theme="compat"][data-preset="video"]) :where(.media-cast-button)[data-cast-state="connected"] .media-cast-button-enter-icon,
     :where(.media-skin[data-theme="compat"][data-preset="video"]) .media-cast-button-exit-icon {
       display: none;
@@ -2815,30 +2897,24 @@
       }
     }
 
-    :where(.media-skin[data-theme="compat"][data-preset="video"]) .video-controls-center-seek {
-      display: none;
-      width: calc(var(--media-spacing) * 9) !important;
-      height: calc(var(--media-spacing) * 9) !important;
-    }
-      :where(.media-skin[data-theme="compat"][data-preset="video"]) :where(.video-controls-content):not([data-started]) .video-controls-center-seek {
-        display: none !important;
-      }
-
-    @media (pointer: fine) {
-      :where(.media-skin[data-theme="compat"][data-preset="video"]) .video-controls-center-seek {
-        display: grid;
+    /* A narrow player keeps the control bar on one line: the jump buttons go first, then picture-in-picture, then
+       the speed button (the keys and gestures still work). The Compat rules hide captions and settings under 15rem. */
+    @container media-root (width < 30rem) {
+      :where(.media-skin[data-theme="compat"][data-preset="video"]) .media-seek-button {
+        display: none;
       }
     }
 
     @container media-root (width < 22.5rem) {
-      :where(.media-skin[data-theme="compat"][data-preset="video"]) .video-controls-center-seek {
-        display: none !important;
+      :where(.media-skin[data-theme="compat"][data-preset="video"]) .media-pip-button {
+        display: none;
       }
     }
 
-    :where(.media-skin[data-theme="compat"][data-preset="video"]) .video-controls-center-seek-icon {
-      width: calc(var(--media-spacing) * 4.5);
-      height: calc(var(--media-spacing) * 4.5);
+    @container media-root (width < 17.5rem) {
+      :where(.media-skin[data-theme="compat"][data-preset="video"]) .media-playback-rate-button {
+        display: none;
+      }
     }
     :where(.media-skin[data-theme="compat"][data-preset="video"]) .media-container,
     :where(.media-skin[data-theme="compat"][data-preset="video"]).media-container {

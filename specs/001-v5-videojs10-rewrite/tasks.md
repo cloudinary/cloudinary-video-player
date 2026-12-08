@@ -173,18 +173,18 @@ description: "Task list for the Cloudinary Video Player v5 rewrite on Video.js 1
 
 **Exit**: SC-009 on the default skin (zero axe violations, keyboard only); default CSS ≤ 12 KB.
 
-- [ ] T081 [US1] Restyle the ejected skin in `src/skins/` to the v4 dark and light skins (FR-040); one set of CSS tokens; `skin` option switches dark/light
-- [ ] T082 [P] [US7] Implement `src/features/colors/`: `colors` → CSS variables (`--color-*`)
-- [ ] T083 [P] [US1] Add Inter (Latin subset, ≤ 2 weights, `woff2`) served from Cloudinary with `@font-face` in `src/skins/` and `font-display: swap`; `fontFace` loads a named font when set (FR-041)
-- [ ] T084 [P] [US1] Add SVG icons in `src/icons/` (v10 icons plus our own; no icon font)
-- [ ] T085 [US1] Implement `bigPlayButton: 'init'`, the Video.js 10 mobile controls and `playbackRates` (speed button with the `rates` list) in `src/skins/`
-- [ ] T086 [P] [US7] Implement `src/features/title/` (title and description from options or `info`, rendered as text)
-- [ ] T087 [P] [US7] Implement `src/features/logo/` (`showLogo`, `logoImageUrl`, `logoOnclickUrl`; URL checked, text only)
-- [ ] T088 [P] [US7] Implement `src/features/jump/` (±10 s buttons, `showJumpControls`)
-- [ ] T089 [P] [US7] Implement the picture-in-picture toggle (`pictureInPictureToggle`) through the public Video.js 10 control in `src/skins/`
-- [ ] T090 [P] [US7] Implement `src/features/context-menu/` (`hideContextMenu`)
-- [ ] T091 [US4] Accessibility pass on the default skin in `src/skins/` and the base-UI features: keyboard order, visible focus (no text-shadow focus), accessible names, contrast in dark and light (FR-019)
-- [ ] T092 [P] [US4] Add `test/browser/skin/*.test.ts` (keyboard and names per control) and `test/e2e/a11y.spec.ts` (axe on both skins, `@smoke` on the default skin)
+- [x] T081 [US1] Restyle the ejected skin in `src/skins/` to the v4 dark and light skins (FR-040); one set of CSS tokens; `skin` option switches dark/light (the v4 colors, surfaces, icons and control positions; `getSkin()`/`setSkin()` switch at run time; log.md §12)
+- [x] T082 [P] [US7] Implement `src/features/colors/`: `colors` → CSS variables (`--color-*`) (done in the shell, `setSkin`, so the colors do not jump; log.md §12)
+- [x] T083 [P] [US1] Add Inter (Latin subset, ≤ 2 weights, `woff2`) served from Cloudinary with `@font-face` in `src/skins/` and `font-display: swap`; `fontFace` loads a named font when set (FR-041) (shipped in `dist/fonts/`, not from Cloudinary; one variable file; log.md §12)
+- [x] T084 [P] [US1] Add SVG icons in `src/icons/` (v10 icons plus our own; no icon font) (the v4 icon where v4 had one, the Compat one otherwise; log.md §12)
+- [x] T085 [US1] Implement `bigPlayButton: 'init'`, the Video.js 10 mobile controls and `playbackRates` (speed button with the `rates` list) in `src/skins/` (the speed button is a feature chunk, `src/features/playback-rates/`; the mobile controls are the Compat ones; log.md §12)
+- [x] T086 [P] [US7] Implement `src/features/title/` (title and description from options or `info`, rendered as text) (`true` reads the metadata; `Source.info`; log.md §12)
+- [x] T087 [P] [US7] Implement `src/features/logo/` (`showLogo`, `logoImageUrl`, `logoOnclickUrl`; URL checked, text only) (log.md §12)
+- [x] T088 [P] [US7] Implement `src/features/jump/` (±10 s buttons, `showJumpControls`) (no chunk: the Compat seek buttons, removed in `create.ts` when off; log.md §12)
+- [x] T089 [P] [US7] Implement the picture-in-picture toggle (`pictureInPictureToggle`) through the public Video.js 10 control in `src/skins/` (removed in `create.ts` when off; log.md §12)
+- [x] T090 [P] [US7] Implement `src/features/context-menu/` (`hideContextMenu`) (log.md §12)
+- [x] T091 [US4] Accessibility pass on the default skin in `src/skins/` and the base-UI features: keyboard order, visible focus (no text-shadow focus), accessible names, contrast in dark and light (FR-019) (two-color focus ring, WCAG C40; log.md §12)
+- [x] T092 [P] [US4] Add `test/browser/skin/*.test.ts` (keyboard and names per control) and `test/e2e/a11y.spec.ts` (axe on both skins, `@smoke` on the default skin) (`keyboard.test.ts`; the axe spec was there; log.md §12)
 
 **Checkpoint**: v4 look with base controls; accessible.
 
