@@ -1,5 +1,6 @@
 // The time slider draws its track, buffer and fill without the chapters element (it loads with its feature).
 import { afterEach, expect, it } from 'vitest';
+import { userEvent } from 'vitest/browser';
 import { DEMO, LIVE, LIVE_TEST, mountLayer, unmountLayers } from '../helpers/layer.ts';
 
 afterEach(unmountLayers);
@@ -15,4 +16,24 @@ it('fills the track up to the current time', LIVE_TEST, async () => {
   const fill = root.querySelector('.media-time-slider-fill');
   expect(width(track)).toBeGreaterThan(100);
   await expect.poll(() => width(fill) / width(track), LIVE).toBeCloseTo(0.5, 1);
+});
+
+const frame = (): Promise<number> => new Promise((resolve) => requestAnimationFrame(resolve));
+
+// Video.js 10 counts a paused video at 0:00 as not started, and the skin hides the control bar before the start
+it('keeps the control bar and the focus when Home seeks a paused video to the start [qa:VIDEO-21422/home-key-keeps-controls-and-focus risk:high]', LIVE_TEST, async () => {
+  const { root, media, layer } = mountLayer({ controls: true });
+  layer.source(DEMO.seaTurtle, { sourceTypes: ['mp4'] });
+  await media.play();
+  media.pause();
+  const thumb = root.querySelector('.video-controls-bottom .media-time-slider-thumb') as HTMLElement;
+  thumb.focus();
+  await userEvent.keyboard('{Home}');
+  await expect.poll(() => root.querySelector('.video-controls-content')?.hasAttribute('data-started'), LIVE).toBe(false);
+  await frame();
+  await frame();
+  const bar = getComputedStyle(root.querySelector('.video-controls-video-bottom') as HTMLElement);
+  expect(media.currentTime).toBe(0);
+  expect([bar.visibility, bar.opacity]).toEqual(['visible', '1']);
+  expect(document.activeElement).toBe(thumb);
 });
