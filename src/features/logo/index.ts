@@ -4,6 +4,7 @@
 import { DEFAULTS } from '../../core/options/defaults.js';
 import { isHttpUrl } from '../../core/options/validate.js';
 import type { FeatureContext, Teardown } from '../../player/context.js';
+import { HIDDEN_LABEL, playerText } from '../shared/text.js';
 
 // The v4 `cloudinary_icon_for_black_bg.svg`, one color
 const CLOUDINARY_ICON = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 172.8 113.18" fill="currentColor" aria-hidden="true" class="cld-logo-icon">
@@ -16,8 +17,11 @@ const CLOUDINARY_ICON = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 17
 export function setup({ player, options }: FeatureContext): Teardown {
   const href = isHttpUrl(options.logoOnclickUrl) ? options.logoOnclickUrl : (DEFAULTS.logoOnclickUrl as string);
   const link = Object.assign(document.createElement('a'), { href, target: '_blank', rel: 'noopener', className: 'media-button cld-logo' });
-  // v4 said "Logo link"; the host tells where the link goes
-  link.setAttribute('aria-label', `${new URL(href).hostname}, opens in a new tab`);
+  // v4 said "Logo link"; the host tells where the link goes. Video.js has no text for the rest: English until a
+  // locale has one.
+  const name = Object.assign(document.createElement('span'), { className: HIDDEN_LABEL, textContent: `${new URL(href).hostname}, ` });
+  name.append(playerText('common.newTab', 'opens in a new tab'));
+  link.append(name);
   if (isHttpUrl(options.logoImageUrl)) link.append(Object.assign(document.createElement('img'), { src: options.logoImageUrl, alt: '', className: 'cld-logo-icon' }));
   else link.append(document.createRange().createContextualFragment(CLOUDINARY_ICON));
   (player.querySelector('.video-controls-row > .video-controls-group:last-child') as Element).append(link);

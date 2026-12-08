@@ -2,6 +2,7 @@
  * Public player events (contracts/events.md, FR-027) and the extended-event logic.
  * The extended events are pure: the layer feeds media state in, the tracker emits typed events out.
  */
+import type { PlaylistItemChange } from './playlist/types.js';
 
 /** `eventData` of `error`: a media error or a Cloudinary error. */
 export interface PlayerErrorData {
@@ -18,7 +19,7 @@ export interface VideoResolution {
 
 /**
  * The one typed list of public events: event name → `eventData` (`undefined` when there is none).
- * Internal events are not in it. Ad events are added when R-04 fixes their names.
+ * Internal events are not in it.
  */
 export interface PlayerEventMap {
   // Media events, forwarded from the media element.
@@ -62,11 +63,21 @@ export interface PlayerEventMap {
   /** Media or Cloudinary error. */
   error: PlayerErrorData;
   dispose: undefined;
-  // Playlist events. `unknown` until the playlist state types land (T044).
   playlistcreated: undefined;
-  playlistitemchanged: { readonly playlist: unknown; readonly current: unknown; readonly next: unknown };
+  playlistitemchanged: PlaylistItemChange;
   upcomingvideoshow: undefined;
   upcomingvideohide: undefined;
+  // Ad events, with the v4 names (videojs-ima and videojs-contrib-ads).
+  /** An ad break starts: the content waits. */
+  adstart: undefined;
+  /** An ad break ends: the content goes on. */
+  adend: undefined;
+  /** An ad of a break starts. */
+  'ads-ad-started': undefined;
+  /** The IMA error code and message. The ads stop and the content plays. */
+  adserror: PlayerErrorData;
+  /** No pre-roll in `prerollTimeout`, or no post-roll in `postrollTimeout`: the content goes on. */
+  adtimeout: undefined;
 }
 
 export type PlayerEventName = keyof PlayerEventMap;

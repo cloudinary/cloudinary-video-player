@@ -20,6 +20,16 @@ export const LIVE = { timeout: 20_000, interval: 100 } as const;
 
 export const ENGINE_TAGS = ['hlsjs-video', 'dash-video'] as const;
 
+/**
+ * The accessible name of a player control, as the player gives it: `aria-label`, else the text of its
+ * `aria-labelledby` element, else its own text (a hidden label).
+ */
+export function nameOf(element: Element | null | undefined): string {
+  const labelledBy = element?.getAttribute('aria-labelledby');
+  const text = labelledBy ? document.getElementById(labelledBy)?.textContent : element?.textContent;
+  return element?.getAttribute('aria-label') ?? text?.trim().replace(/\s+/g, ' ') ?? '';
+}
+
 export interface MountedLayer {
   readonly layer: Layer;
   readonly root: HTMLElement;
@@ -53,9 +63,12 @@ export function mountLayer(options: PlayerOptions = {}): MountedLayer {
 
   const emitted: MountedLayer['emitted'] = [];
   const emit = ((type: PlayerEventName, eventData?: unknown) => emitted.push({ type, eventData })) as Emit;
-  const normalized = normalizeOptions([{ cloudName: DEMO.cloudName, muted: true, ...options }]);
+  // Cloudinary analytics off unless a test asks for it: its library (1.8.2) throws from a timer when a view stops in
+  // the task it started, which these tests do often (a real page rarely does)
+  const normalized = normalizeOptions([{ cloudName: DEMO.cloudName, muted: true, cloudinaryAnalytics: false, ...options }]);
   // As the shell does before it loads the layer
   setSkin(root, normalized.skin, normalized.colors);
+  root.classList.toggle('cld-fluid', normalized.fluid);
   const layer = createLayer({ root, media, options: normalized, emit });
 
   const engines: string[] = [];
@@ -91,4 +104,23 @@ export function unmountLayers(): void {
     layer.dispose();
     root.remove();
   }
+}
+
+/**
+ * Scrolls the player into or out of view (on a page taller than the viewport, with the player under the top), and
+ * settles once the browser saw it there and the next frame and the tasks after it ran: the observers of the features
+ * reported by then (an order between observers is not given).
+ */
+export async function scroll({ root }: MountedLayer, into: boolean): Promise<void> {
+  if (into) root.scrollIntoView({ block: 'center' });
+  else window.scrollTo(0, 0);
+  await new Promise<void>((resolve) => {
+    const observer = new IntersectionObserver(([entry]) => {
+      if ((entry?.intersectionRatio ?? 0) >= 0.5 !== into) return;
+      observer.disconnect();
+      resolve();
+    }, { threshold: 0.5 });
+    observer.observe(root);
+  });
+  await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(resolve))));
 }

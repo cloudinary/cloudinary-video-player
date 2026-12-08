@@ -16,7 +16,7 @@ test('api: source() and play() called with videoPlayer() take effect once the pl
 });
 
 // S4 (US2-2): source options belong to one source; the next source starts from the player options.
-test('api: a source carries no part of the previous source’s transformation, cloud or query parameters', async ({ examplePage, page }) => {
+test('api: a source carries no part of the previous source’s transformation, cloud or query parameters [qa:VIDEO-21423/new-source-drops-previous-transformation risk:high]', async ({ examplePage, page }) => {
   await examplePage.open('api');
   await expectPlays(playerVideo(page));
 
@@ -29,14 +29,22 @@ test('api: a source carries no part of the previous source’s transformation, c
   expect(previous).toContain('e_sepia');
   expect(previous).toContain('e2e=previous');
 
-  const sent = examplePage.requests.length;
-  await callPlayer(page, 1, 'source', assets.dog.publicId);
+  // Only the requests that start after the call count: one of the previous source can still be in flight (CI)
+  const at = await page.evaluate((id) => {
+    performance.clearResourceTimings();
+    const now = performance.now();
+    (window.examples.players[0] as { source(id: string): unknown }).source(id);
+    return now;
+  }, assets.dog.publicId);
   await expect.poll(() => callPlayer(page, 1, 'currentSourceUrl')).toContain(assets.dog.publicId);
+  // A new source loads paused
+  await callPlayer(page, 1, 'play');
   await expectPlays(playerVideo(page));
+  const started = await page.evaluate((start) => performance.getEntriesByType('resource').flatMap(({ name, startTime }) => (startTime >= start ? [name] : [])), at);
   const urls = [
     String(await callPlayer(page, 1, 'currentSourceUrl')),
     String(await callPlayer(page, 1, 'currentPoster')),
-    ...examplePage.requests.slice(sent).filter((url) => CLOUDINARY.test(url)),
+    ...started.filter((url) => CLOUDINARY.test(url)),
   ];
   expect(urls.filter((url) => url.includes(assets.dog.publicId)).length).toBeGreaterThan(1);
   expect(urls.filter((url) => new RegExp(`/${cloudName}/|e_sepia|e2e=`).test(url))).toEqual([]);

@@ -171,7 +171,7 @@ description: "Task list for the Cloudinary Video Player v5 rewrite on Video.js 1
 
 **Goal**: the v4 look (dark and light) on the ejected Video.js 10 skin, with the base controls, accessible.
 
-**Exit**: SC-009 on the default skin (zero axe violations, keyboard only); default CSS ≤ 12 KB.
+**Exit**: SC-009 on the default skin (zero axe violations, keyboard only); default CSS ≤ 12 KB (14 KB from Phase 5, `plan.md`).
 
 - [x] T081 [US1] Restyle the ejected skin in `src/skins/` to the v4 dark and light skins (FR-040); one set of CSS tokens; `skin` option switches dark/light (the v4 colors, surfaces, icons and control positions; `getSkin()`/`setSkin()` switch at run time; log.md §12)
 - [x] T082 [P] [US7] Implement `src/features/colors/`: `colors` → CSS variables (`--color-*`) (done in the shell, `setSkin`, so the colors do not jump; log.md §12)
@@ -198,41 +198,41 @@ description: "Task list for the Cloudinary Video Player v5 rewrite on Video.js 1
 
 ### Captions, chapters, thumbnails, graph
 
-- [ ] T093 [US4] Implement `src/features/captions/`: load VTT, SRT and transcript tracks (`textTracks`), own renderer from S-3 with `textTracks.options` styles and word highlight, own captions menu, native `showing` in iPhone fullscreen, pending transcripts shown once ready (FR-017)
-- [ ] T094 [P] [US7] Implement `src/features/chapters/`: chapters track for seek-bar segments plus the own chapters menu (`chapters`, `chaptersButton`)
-- [ ] T095 [P] [US7] Implement `src/features/thumbnails/`: metadata track with `label="thumbnails"` and `#xywh` cues from the Cloudinary sprite (`seekThumbnails`)
-- [ ] T096 [P] [US7] Implement `src/features/highlights-graph/` (`aiHighlightsGraph`)
-- [ ] T097 [US4] Add `test/browser/features/text-tracks.test.ts`: captions, chapters, thumbnails and graph together; loading or removing captions keeps the other tracks (FR-018, FR-023)
+- [x] T093 [US4] Implement `src/features/captions/`: load VTT, SRT and transcript tracks (`textTracks`), own renderer from S-3 with `textTracks.options` styles and word highlight, own captions menu, native `showing` in iPhone fullscreen, pending transcripts shown once ready (FR-017)
+- [x] T094 [P] [US7] Implement `src/features/chapters/`: chapters track for seek-bar segments plus the own chapters menu (`chapters`, `chaptersButton`)
+- [x] T095 [P] [US7] Implement `src/features/thumbnails/`: metadata track with `label="thumbnails"` and `#xywh` cues from the Cloudinary sprite (`seekThumbnails`)
+- [x] T096 [P] [US7] Implement `src/features/highlights-graph/` (`aiHighlightsGraph`)
+- [x] T097 [US4] Add `test/browser/features/text-tracks.test.ts`: captions, chapters, thumbnails and graph together; loading or removing captions keeps the other tracks (FR-018, FR-023)
 
 ### Overlay, playlist, recommendations
 
-- [ ] T098 [US7] Implement `src/features/overlay/` and `player.addOverlay()`: content (element, factory or `{title, text, image, actions}` as text), triggers (`at`, `beforeEnd`, `ended`, `manual`), placements, `dismissible`, `pausesPlayback`, focus in/out, `Escape`; removed on source change (FR-039, `contracts/public-api.md`)
-- [ ] T099 [US6] Implement `src/features/playlist/`: `playlist()`, `playlistByTag()`, `sourcesByTag()`, auto-advance, repeat, `playNext`/`playPrevious` queued before load, events `playlistcreated`, `playlistitemchanged {playlist, current, next}` (FR-021)
-- [ ] T100 [P] [US6] Implement the playlist widget (`playlistWidget`: vertical, horizontal, custom render; `direction`, `total`, `show`, `selector`, `renderTo`, `useCustomLayout`) in `src/features/playlist/widget.ts`
-- [ ] T101 [P] [US6] Implement the upcoming-video overlay on the overlay feature (`upcomingvideoshow`/`upcomingvideohide`) in `src/features/playlist/upcoming.ts`
-- [ ] T102 [P] [US6] Implement `src/features/recommendations/`: end screen on the overlay feature (`recommendations`, `autoShowRecommendations`)
+- [x] T098 [US7] Implement `src/features/overlay/` and `player.addOverlay()`: content (element, factory or `{title, text, image, actions}` as text), triggers (`at`, `beforeEnd`, `ended`, `manual`), placements, `dismissible`, `pausesPlayback`, focus in/out, `Escape`; removed on source change (FR-039, `contracts/public-api.md`)
+- [x] T099 [US6] Implement `src/features/playlist/`: `playlist()`, `playlistByTag()`, `sourcesByTag()`, auto-advance, repeat, `playNext`/`playPrevious` queued before load, events `playlistcreated`, `playlistitemchanged {playlist, current, next}` (FR-021)
+- [x] T100 [P] [US6] Implement the playlist widget (`playlistWidget`: vertical, horizontal, custom render; `direction`, `total`, `show`, `selector`, `renderTo`, `useCustomLayout`) in `src/features/playlist/widget.ts` (v4 sets `renderTo` and `useCustomLayout` from `selector`: no public options)
+- [x] T101 [P] [US6] Implement the upcoming-video overlay on the overlay feature (`upcomingvideoshow`/`upcomingvideohide`) in `src/features/playlist/upcoming.ts`
+- [x] T102 [P] [US6] Implement `src/features/recommendations/`: end screen on the overlay feature (`recommendations`, `autoShowRecommendations`)
 
 ### Ads
 
-- [ ] T103 [US5] Implement `src/features/ads/`: load `ima3.js` with timeout and error = "no ads, play content"; one `AdDisplayContainer` and `AdsLoader`; states `idle → waiting → ad → content → postroll-wait → done`; idempotent resume; `ResizeObserver` resize; iPhone branch (R-04, FR-020)
-- [ ] T104 [US5] In `src/features/ads/`, map the ad settings (`locale`, `adTagUrl`, `showCountdown`, `adLabel`, `prerollTimeout`, `postrollTimeout`) and implement `adsInPlaylist` (`first-video`, `every-video`) with the v4 behavior recorded by S-4 (ads are requested once per page; a per-item fix is a future option, `log.md` §8); honor `postrollTimeout` (v4 ignored it; default 5000 ms)
-- [ ] T105 [P] [US5] Add `test/browser/features/ads.test.ts` with a fake `google.ima` (pre-roll, blocked SDK, ad error, playlist ads, post-roll hold)
+- [x] T103 [US5] Implement `src/features/ads/`: load `ima3.js` with timeout and error = "no ads, play content"; one `AdDisplayContainer` and `AdsLoader`; states `idle → waiting → ad → content → postroll-wait → done`; idempotent resume; `ResizeObserver` resize; iPhone branch (R-04, FR-020)
+- [x] T104 [US5] In `src/features/ads/`, map the ad settings (`locale`, `adTagUrl`, `showCountdown`, `adLabel`, `prerollTimeout`, `postrollTimeout`) and implement `adsInPlaylist` (`first-video`, `every-video`) with the v4 behavior recorded by S-4 (ads are requested once per page; a per-item fix is a future option, `log.md` §8); honor `postrollTimeout` (v4 ignored it; default 5000 ms)
+- [x] T105 [P] [US5] Add `test/browser/features/ads.test.ts` with a fake `google.ima` (pre-roll, blocked SDK, ad error, playlist ads, post-roll hold)
 
 ### Other features
 
-- [ ] T106 [P] [US7] Implement `src/features/download/` (`download`)
-- [ ] T107 [P] [US7] Implement `src/features/source-switcher/` (`videoSources`)
-- [ ] T108 [P] [US7] Implement `src/features/floating/` (`floatingWhenNotVisible`)
-- [ ] T109 [P] [US7] Implement `src/features/autoplay-on-scroll/` (`autoplayMode: 'on-scroll'`)
-- [ ] T110 [P] [US9] Implement `src/features/analytics-ga/` (opt-in `analytics`)
-- [ ] T111 [P] [US9] Implement `src/features/cloudinary-analytics/` (`cloudinaryAnalytics`) with `cloudinary-video-analytics` (on by default) and send the usage report from T046 (FR-028)
+- [x] T106 [P] [US7] Implement `src/features/download/` (`download`)
+- [x] T107 [P] [US7] Implement `src/features/source-switcher/` (`videoSources`)
+- [x] T108 [P] [US7] Implement `src/features/floating/` (`floatingWhenNotVisible`)
+- [x] T109 [P] [US7] Implement `src/features/autoplay-on-scroll/` (`autoplayMode: 'on-scroll'`)
+- [x] T110 [P] [US9] Implement `src/features/analytics-ga/` (opt-in `analytics`)
+- [x] T111 [P] [US9] Implement `src/features/cloudinary-analytics/` (`cloudinaryAnalytics`) with `cloudinary-video-analytics` (on by default) and send the usage report from T046 (FR-028)
 
 ### Feature tests and demos
 
-- [ ] T112 [P] [US7] Add `test/browser/features/<name>.test.ts` for each feature: setup, source change without leftover state (US7-1), teardown leaves nothing (US7-2)
-- [ ] T113 [US4] Add presets `captions`, `ads`, `playlist`, `overlay` and one per remaining kept feature in `examples/presets/` (SC-003, FR-033)
-- [ ] T114 [P] Add `test/unit/presets.test.ts`: every kept feature in the 5.0 feature list has a preset; preset ids are unique (SC-003)
-- [ ] T115 [US4] Add `test/e2e/*.spec.ts` for quickstart S9–S13, S17 and S18; tag one case each as `@smoke`
+- [x] T112 [P] [US7] Add `test/browser/features/<name>.test.ts` for each feature: setup, source change without leftover state (US7-1), teardown leaves nothing (US7-2)
+- [x] T113 [US4] Add presets `captions`, `ads`, `playlist`, `overlay` and one per remaining kept feature in `examples/presets/` (SC-003, FR-033)
+- [x] T114 [P] Add `test/unit/presets.test.ts`: every kept feature in the 5.0 feature list has a preset; preset ids are unique (SC-003)
+- [x] T115 [US4] Add `test/e2e/*.spec.ts` for quickstart S9–S13, S17 and S18; tag one case each as `@smoke`
 
 **Checkpoint**: feature-complete 5.0.
 
@@ -245,6 +245,7 @@ description: "Task list for the Cloudinary Video Player v5 rewrite on Video.js 1
 **Exit**: SC-004 (≥ 90 % of v4 samples run unchanged; the rest log a message that names the fix) and SC-005.
 
 - [ ] T116 [US3] Write `docs/v5/MIGRATION.md`: the rename table printed from `src/core/options/renames.ts`; every deliberate break (`.vjs-*` selectors, `{id}_html5_api`, `cldsourcechanged`, error details in `eventData`, split getters/setters, `width()`/`height()`, `Cloudinary.new()` (FR-034), CommonJS, Video.js 8 options, `player.videojs` as an escape hatch, removed CDN files)
+  - T116 also covers the Phase 5 decisions (developer, 2026-12-01; log.md §13): a CSP that limits `media-src` must allow `blob:` (captions, chapters and thumbnails are Blob URL tracks); the player loads `ima3.js` from `imasdk.googleapis.com` with ads (CSP `script-src`); IMA `ads.locale` is page-wide (two players share the last one); `fontFace` sets `font-family` only (the page loads the font); `analytics` takes `true` only (a v4 object turns GA on with the v4 defaults); the ad events `ads-pod-ended` and `adskip` are gone; Google Analytics and Cloudinary analytics see the play and pause that the ad gate holds; the analytics library limit (a view it ends on its own); translation through `lang` and Video.js `registerI18n`, the locale pack before the own keys (`contracts/public-api.md` §7).
 - [ ] T117 [P] [US3] Generate the option reference `docs/v5/options.md` from the committed `schema.json` in `scripts/build-option-docs.mjs`
 - [ ] T118 [P] Rewrite `README.md` for v5 (CDN, npm, element, minimal snippet unchanged)
 - [ ] T119 [US3] Add `test/e2e/v4-configs.spec.ts`: run every sample in `test/fixtures/v4-configs/` with `debug: true`; report the share that runs unchanged and check the debug message for the rest (S7, SC-004)
@@ -270,6 +271,7 @@ description: "Task list for the Cloudinary Video Player v5 rewrite on Video.js 1
 - [ ] T128 Run the full e2e suite on three engines (WebKit on macOS) and fix, or skip with a ticket, every failure
 - [ ] T129 Run the WebView checks (S1, S2, S6, S9, S11) on the team's iPhone and Android devices and record them in `docs/v5/release-checklist.md`
 - [ ] T130 Set `package.json` to `5.0.0-rc.0`, publish it to npm (pre-release tag) and to a CDN test folder; move the first internal host product to it (owners per host from D-03)
+- [ ] T131 [P] Bring the default CSS (`player.min.css`) back toward 12 KB and lower its budget in `.size-limit.json` and `plan.md` → "Size budgets" (developer, 2026-12-02: 14 KB is fine for now, "we'll optimize later"). One way: the CSS of the playlist widget, recommendations and the floating player loads with their chunks (a build-output change: ask first)
 
 **Checkpoint**: release candidate.
 
@@ -354,7 +356,7 @@ After Phase 3, one engineer takes skin and base UI (Phase 4), another starts the
 | 5. Skin (v4 look) and base UI | 4 | T081–T092 | 4 |
 | 6. Features | 5 | T093–T115 | 14 |
 | 7. Migration guide and docs | 6 | T116–T121 | 3 |
-| 8. Hardening and release candidate | 7 | T122–T130 | 3 |
+| 8. Hardening and release candidate | 7 | T122–T131 | 3 |
 
 ## Notes
 

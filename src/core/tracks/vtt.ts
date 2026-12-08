@@ -72,7 +72,7 @@ export function parseVtt(source: string): Cue[] {
 const escapeText = (text: string): string => text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
 // Whole milliseconds, so 59.9996 s gives `00:01:00.000`, not `00:00:60.000`. WebVTT has no negative times.
-function formatTimestamp(seconds: number): string {
+export function formatTimestamp(seconds: number): string {
   const ms = Math.max(0, Math.round(seconds * 1000));
   const pad = (value: number, length = 2): string => String(value).padStart(length, '0');
   return `${pad(Math.floor(ms / 3_600_000))}:${pad(Math.floor(ms / 60_000) % 60)}:${pad(Math.floor(ms / 1000) % 60)}.${pad(ms % 1000, 3)}`;

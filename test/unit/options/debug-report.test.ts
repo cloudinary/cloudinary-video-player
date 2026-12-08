@@ -15,7 +15,7 @@ describe('debugReport (FR-008)', () => {
       colors: { accent: '#ff0000' },
       transformation: [{ width: 400 }, { effect: 'blur' }],
       textTracks: { captions: { label: 'English', default: true }, options: { gravity: 'top' } },
-      cloudinaryAnalytics: { customData1: 'x' },
+      cloudinaryAnalytics: { customData: { customData1: 'x' } },
       lazy: { loadOnScroll: true },
       recommendations: () => [],
       _internalAnalyticsMetadata: {},

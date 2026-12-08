@@ -15,9 +15,12 @@ export default defineConfig({
         },
       },
       {
+        // A CommonJS package that only a lazy feature imports: optimized before the first test, not during it
+        optimizeDeps: { include: ['cloudinary-video-analytics'] },
         test: {
           name: 'browser',
           include: ['test/browser/**/*.test.ts'],
+          setupFiles: ['test/browser/setup/no-analytics.ts'],
           browser: {
             enabled: true,
             headless: true,

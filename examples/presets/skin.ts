@@ -18,4 +18,11 @@ export const skin: Preset[] = [
       { options: { cloudName: 'demo', skin: 'light', colors: { accent: '#c8102e' } }, source: 'dog' },
     ],
   },
+  {
+    id: 'font-face',
+    title: 'Custom font',
+    feature: 'Skin',
+    // A font the page has (a system font here): the player sets it and loads none
+    players: [{ options: { cloudName: 'demo', fontFace: 'Georgia', title: 'Sea turtle', description: 'In Georgia' }, source: 'sea_turtle' }],
+  },
 ];

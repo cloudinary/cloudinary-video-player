@@ -2,10 +2,13 @@ import { cleanOptions, resolveCloudConfig, type NormalizedOptions, type RawOptio
 import type { CloudConfig, PosterOptions, SourceOptions, Transformation, TransformationStep } from '../options/types.js';
 import { isRawUrl, mediaUrl, queryParamsOf } from '../url/media-url.js';
 import { transformationString } from '../url/transformation.js';
+import { chaptersSpec } from '../tracks/chapters.js';
+import { textTrackSpecs } from '../tracks/text-tracks.js';
 import { VIDEO_EXTENSIONS, transformationValue } from './codecs.js';
 import { resolvePoster } from './poster.js';
 import { rawUrlRenditions, renditions } from './renditions.js';
 import type { Source, SourceKind } from './types.js';
+import { videoSourceItems } from './video-sources.js';
 
 /** Facts about the page that the URLs depend on; inputs, so the core stays pure. */
 export interface Display {
@@ -30,13 +33,16 @@ const freezeAll = <T extends object>(items: T[]): readonly T[] => Object.freeze(
  * (resolved delivery settings). No player defaults and no `_s=vp`: `buildSource` adds them.
  */
 export function resolveSource(options: SourceOptions, cloud: CloudConfig, display: Display = {}): Source {
-  const { publicId = '', type = 'upload', resourceType = 'video', sourceTypes = ['auto'], transformation } = options;
+  const { publicId = '', type = 'upload', resourceType = 'video', sourceTypes = ['auto'], transformation, recommendations } = options;
   const queryParams = Object.freeze(queryParamsOf(options.queryParams));
   const live = type === 'live';
   const raw = isRawUrl(publicId);
   const kind: SourceKind = raw ? 'raw-url' : sourceTypes.includes('audio') ? 'audio' : 'video';
   const id = raw ? undefined : publicId.replace(kind === 'audio' ? AUDIO_EXTENSION : VIDEO_EXTENSION, '');
   const asset = { cloud, publicId: id, resourceType, type };
+  // The video service serves a Cloudinary asset only
+  const target = id === undefined ? undefined : { ...asset, publicId: id };
+  const chapters = chaptersSpec(options.chapters, target, queryParams);
   const sources = id === undefined
     ? rawUrlRenditions(publicId, sourceTypes)
     : renditions({
@@ -51,6 +57,7 @@ export function resolveSource(options: SourceOptions, cloud: CloudConfig, displa
       query: queryParams,
     });
   const poster = resolvePoster({ kind, asset, poster: options.poster, posterOptions: options.posterOptions, live, query: queryParams });
+  const switcher = videoSourceItems(options.videoSources);
   return Object.freeze({
     kind,
     ...(raw ? { url: publicId } : { publicId: id }),
@@ -62,7 +69,17 @@ export function resolveSource(options: SourceOptions, cloud: CloudConfig, displa
     poster: poster && Object.freeze(poster),
     withCredentials: options.withCredentials === true,
     queryParams,
+    textTracks: freezeAll(textTrackSpecs(options.textTracks, target, queryParams)),
+    textTrackOptions: Object.freeze(structuredClone(options.textTracks?.options ?? {})),
+    chapters: chapters && Object.freeze('starts' in chapters ? { starts: freezeAll([...chapters.starts]) } : chapters),
     ...sourceText(options, raw),
+    features: Object.freeze({
+      download: options.download === true,
+      // Copies: the integrator's items stay as they are
+      videoSources: Object.freeze({ items: freezeAll(switcher.map((item) => ({ ...item }))), current: switcher.findIndex((item) => item.publicId === publicId) }),
+      // The array copied, the items as given: an item can hold a function (its own `recommendations`)
+      ...(options.autoShowRecommendations && recommendations && { recommendations: Array.isArray(recommendations) ? Object.freeze([...recommendations]) : recommendations }),
+    }),
   });
 }
 
@@ -141,6 +158,11 @@ function posterTransformation(posterOptions: PosterOptions, video: Transformatio
   return poster;
 }
 
+/** The options of one source: the player's, with the source's own (cleaned: `cleanOptions`) over them. */
+export function mergeOptions(own: SourceOptions, { cloud: _cloud, ...player }: NormalizedOptions): SourceOptions {
+  return { ...player, ...own };
+}
+
 /**
  * The one place where player options and source options merge (data-model §3). Pure: the result
  * depends only on the inputs, and nothing is shared with another call (FR-009). Adds, as the v4
@@ -149,9 +171,8 @@ function posterTransformation(posterOptions: PosterOptions, video: Transformatio
  */
 export function buildSource(options: SourceOptions, player: NormalizedOptions, display: Display = {}): Source {
   const own = cleanOptions(options as RawOptions) as SourceOptions;
-  const { cloud: playerCloud, ...playerOptions } = player;
-  const merged: SourceOptions = { ...playerOptions, ...own };
-  const cloud = resolveCloudConfig(own, playerCloud);
+  const merged = mergeOptions(own, player);
+  const cloud = resolveCloudConfig(own, player.cloud);
   const dpr = Math.min(merged.maxDpr ?? DEFAULT_DPR, display.dpr ?? DEFAULT_DPR, DEFAULT_DPR);
   const transformation = mergeTransformation(player.transformation,
     mergeTransformation(own.transformation, sizingStep({ ...merged, transformation: own.transformation }, display, dpr)));
@@ -178,4 +199,19 @@ export function thumbnailSpriteUrl(source: Source): string | null {
   const safe = imageSafe(source.transformation, false);
   const transformation = [safe && transformationString(safe), 'fl_sprite'].filter(Boolean).join('/');
   return mediaUrl({ ...source, publicId: `${publicId}.vtt` }, { transformation, query: source.queryParams });
+}
+
+// The trim of the video, which the graph follows
+const TRIM_KEYS = ['start_offset', 'end_offset', 'duration'] as const;
+
+/**
+ * The AI highlights graph data (JSON) of a video source, as v4: the trim of the transformation with
+ * `e_preview` and `fl_getinfo`. `null` for audio or a raw URL.
+ */
+export function highlightsGraphUrl(source: Source): string | null {
+  const { kind, publicId } = source;
+  if (kind !== 'video' || publicId === undefined) return null;
+  const trim = Object.fromEntries(TRIM_KEYS.map((key) => [key, transformationValue(source.transformation, key)]).filter(([, value]) => value !== undefined));
+  const transformation = transformationString({ ...trim, effect: 'preview', flags: ['getinfo'] });
+  return mediaUrl({ ...source, publicId }, { transformation, query: source.queryParams });
 }

@@ -45,8 +45,6 @@ import '@videojs/html/ui/seek-indicator';
 import '@videojs/html/ui/seek-indicator-value';
 import { registerIcons } from '@videojs/html/icons';
 import { chevronIcon, restartIcon, spinnerIcon } from '@videojs/html/icons/compat';
-import { captionsOffIcon } from '../../icons/captions-off.js';
-import { captionsOnIcon } from '../../icons/captions-on.js';
 import { fullscreenEnterIcon } from '../../icons/fullscreen-enter.js';
 import { fullscreenExitIcon } from '../../icons/fullscreen-exit.js';
 import { pauseIcon } from '../../icons/pause.js';
@@ -62,8 +60,6 @@ import { volumeOffIcon } from '../../icons/volume-off.js';
 /** Registers the skin's icons (the v4 ones, and the Compat ones v4 had none for); importing this module registers its elements. */
 export function defineSkin(): void {
   registerIcons('compat', {
-    'captions-off': captionsOffIcon,
-    'captions-on': captionsOnIcon,
     chevron: chevronIcon,
     'fullscreen-enter': fullscreenEnterIcon,
     'fullscreen-exit': fullscreenExitIcon,

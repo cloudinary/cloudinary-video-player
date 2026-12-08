@@ -2,7 +2,7 @@
 // the keyboard. The speed menu, the jump buttons and the context menu have their own keyboard tests.
 import { afterEach, describe, expect, it } from 'vitest';
 import { userEvent } from 'vitest/browser';
-import { DEMO, LIVE, LIVE_TEST, type MountedLayer, mountLayer, unmountLayers } from '../helpers/layer.ts';
+import { DEMO, LIVE, LIVE_TEST, type MountedLayer, mountLayer, nameOf, unmountLayers } from '../helpers/layer.ts';
 
 let before: HTMLButtonElement | undefined;
 
@@ -36,7 +36,6 @@ async function tabStops({ root }: MountedLayer, look: (stop: HTMLElement) => voi
   }
 }
 
-const nameOf = (element: HTMLElement): string => element.getAttribute('aria-label') ?? '';
 
 describe('keyboard', () => {
   it('reaches every control in the visual order (center, time slider, control bar), each with a name', LIVE_TEST, async () => {
@@ -61,7 +60,7 @@ describe('keyboard', () => {
     { skin: 'dark', ring: 'rgb(255, 255, 255)', band: 'rgb(0, 0, 0)' },
     { skin: 'light', ring: 'rgb(0, 0, 0)', band: 'rgb(255, 255, 255)' },
   ]) {
-    it(`shows a two-color focus ring on every control in the ${skin} skin (WCAG C40)`, LIVE_TEST, async () => {
+    it(`shows a two-color focus ring on every control in the ${skin} skin (WCAG C40) [qa:VIDEO-21422/keyboard-reaches-every-control-both-skins risk:high]`, LIVE_TEST, async () => {
       const stops = await tabStops(await startAll({ skin }), (stop) => {
         const { outlineStyle, outlineWidth, outlineColor } = getComputedStyle(stop);
         expect([outlineStyle, outlineWidth, outlineColor], nameOf(stop)).toEqual(['solid', '2px', ring]);

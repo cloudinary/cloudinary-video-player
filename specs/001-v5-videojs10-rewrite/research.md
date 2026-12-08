@@ -112,6 +112,8 @@ Versions verified on npm on 2026-11-11: Vite 8.3.8, tsdown 0.23.7, Rolldown 1.3.
 
 **Decision.** One `event-bridge.ts` in the layer turns media-element events and Video.js 10 state changes into the public events (`contracts/events.md`) and dispatches them on the shell's `EventTarget`, so listeners attached before ready keep working. Features do not talk through public events. Each feature gets a `FeatureContext` with: `media` (the media element), `root` (container), `store` access through `player/context.ts`, `source$` (current `Source`, with a change callback), `signal` (aborted on source change), `emit(publicEvent)`, `onDispose`. Cross-feature needs go through the context (for example `setControlsVisible`, `setAdActive`), not through each other.
 
+**Update (T110).** A feature that reports the public events (Google Analytics) listens to them through `FeatureContext.on` until the next source; features still do not talk to each other through them. `videoload` and `start` of the current source replay to a feature that sets up after them.
+
 **Rationale.** v4 had ~30 string events, two source events, a Node `EventEmitter` on top of Video.js events and state hung on the player (audit G). One bridge and one context make dependencies explicit and testable; the ad gate (R-04) lives in one place.
 
 **Alternatives.** A global event bus (rejected: same implicit coupling as v4). Using Video.js 10 store slices for our state (rejected for core state: requires internal `definePlayerFeature`; see R-02).

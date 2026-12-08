@@ -3,9 +3,15 @@
 @import '../skins/v4/skin.css';
 @import '../skins/v4/theme.css';
 @import '../player/error-display.css';
+@import '../features/playlist/widget.css';
 
 .cld-video-player:not(video) {
   display: block;
+}
+
+/* The translation provider around the skin and in the playlist widget (Video.js global CSS): no box of its own */
+:is(.cld-video-player, .cld-plw-col-list) media-i18n {
+  display: contents;
 }
 
 /* An engine element takes the media's place in the skin; the <video> inside it is sized by the skin (S-7). */
@@ -25,6 +31,45 @@
   display: block;
   width: 100%;
   height: 100%;
+}
+
+/* The floating player (`floatingWhenNotVisible`, v4): the skin's container in a bottom corner of the window, 300 px
+   wide (v4); the root keeps its place in the page, with the video's ratio. */
+.cld-video-player.cld-floating {
+  aspect-ratio: var(--cld-aspect-ratio, 16 / 9);
+}
+
+.cld-floating > cld-videojs-player .media-container {
+  position: fixed;
+  inset: auto calc(var(--media-spacing) * 5) calc(var(--media-spacing) * 5) auto;
+  z-index: 9;
+  width: min(calc(var(--media-spacing) * 75), 100% - calc(var(--media-spacing) * 10));
+  height: auto;
+  aspect-ratio: var(--cld-aspect-ratio, 16 / 9);
+  box-shadow: var(--media-shadow-surface);
+}
+
+.cld-floating-left > cld-videojs-player .media-container {
+  inset: auto auto calc(var(--media-spacing) * 5) calc(var(--media-spacing) * 5);
+}
+
+/* While it floats, as a mini player: its close button in the top end corner, and no time display (v4). Above the
+   controls and the overlays, under the context menu. */
+.cld-floating-close {
+  position: absolute;
+  top: calc(var(--media-spacing) * 2.5);
+  inset-inline-end: calc(var(--media-spacing) * 3);
+  z-index: 35;
+}
+
+.cld-video-player:not(.cld-floating) .cld-floating-close,
+.cld-floating .media-time-group {
+  display: none;
+}
+
+/* The title bar is the full width of the player: its text ends before the close button */
+.cld-floating .cld-title-bar {
+  padding-inline-end: calc(var(--media-spacing) * 13);
 }
 
 /* Audio only (v4): the waveform poster stays during playback, and the controls never hide. */

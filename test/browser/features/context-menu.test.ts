@@ -2,7 +2,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import { VERSION } from '../../../src/core/version.ts';
-import { DEMO, LIVE, type MountedLayer, mountLayer, unmountLayers } from '../helpers/layer.ts';
+import { DEMO, LIVE, type MountedLayer, mountLayer, nameOf, unmountLayers } from '../helpers/layer.ts';
 
 afterEach(unmountLayers);
 
@@ -40,7 +40,7 @@ describe('context menu', () => {
     await expect.poll(() => rightClick(mounted), LIVE).toBe(false);
     // The test layer is muted
     expect(labels(mounted)).toEqual(['Loop', 'Play', 'Unmute', 'Fullscreen', `Cloudinary Player v${VERSION}`]);
-    expect(menu(mounted)?.getAttribute('aria-label')).toBe('Player menu');
+    expect(nameOf(menu(mounted))).toBe('Player menu');
     expect(placeOf(mounted).slice(0, 2)).toEqual([100, 20]);
     // Inside the player at its corner
     const { width, height } = mounted.root.getBoundingClientRect();
