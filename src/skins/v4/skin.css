@@ -2730,7 +2730,9 @@
       min-width: 0;
     }
 
-      :where(.media-skin[data-theme="compat"][data-preset="video"]) :where(.video-controls-content):not([data-started]) .video-controls-video-bottom {
+      /* Not while it holds the focus: Video.js 10 counts a paused video at 0:00 as not started, so Home on the time
+         slider would hide the bar and drop the focus (v4 keeps the bar) */
+      :where(.media-skin[data-theme="compat"][data-preset="video"]) :where(.video-controls-content):not([data-started]) .video-controls-video-bottom:not(:focus-within) {
         visibility: var(--media-controls-before-start, hidden);
       }
 
@@ -2745,7 +2747,7 @@
     }
 
     @container not style(--media-controls-before-start: visible) {
-        :where(.media-skin[data-theme="compat"][data-preset="video"]) :where(.video-controls-content):not([data-started]) .video-controls-video-bottom {
+        :where(.media-skin[data-theme="compat"][data-preset="video"]) :where(.video-controls-content):not([data-started]) .video-controls-video-bottom:not(:focus-within) {
           opacity: 0;
         }
     }
