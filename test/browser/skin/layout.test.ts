@@ -113,7 +113,7 @@ describe('layout', () => {
 
   // At 320 px the two lines put the time slider under the big play button (a known limit)
   for (const [width, bigPlay] of [[640, true], [320, false]] as const) {
-    it(`wraps the control bar with every feature button at ${width} px`, LIVE_TEST, async () => {
+    it(`wraps the control bar with every feature button at ${width} px [qa:VIDEO-21422/phone-bar-every-control-tappable risk:medium]`, LIVE_TEST, async () => {
       await expectFit(await loadEveryFeature(width), bigPlay);
     });
   }

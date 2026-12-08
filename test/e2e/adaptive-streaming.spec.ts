@@ -60,7 +60,7 @@ for (const delivery of ['cdn', 'npm', 'element'] as const) {
     expect(await examplePage.axe()).toEqual([]);
   });
 
-  test(`adaptive-streaming: the Quality menu lists Auto and every manifest rendition with delivery=${delivery} @smoke`, async ({ examplePage, page }) => {
+  test(`adaptive-streaming: the Quality menu lists Auto and every manifest rendition with delivery=${delivery} @smoke [qa:VIDEO-21423/quality-menu-lists-renditions risk:high]`, async ({ examplePage, page }) => {
     await examplePage.open('adaptive-streaming', delivery);
     await expectQualityMenus(page, examplePage.requests);
     expect(await examplePage.axe()).toEqual([]);

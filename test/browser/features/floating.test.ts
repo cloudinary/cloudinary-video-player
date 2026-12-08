@@ -56,7 +56,7 @@ async function playAndLeave(mounted: MountedLayer): Promise<void> {
 }
 
 describe('floating player', () => {
-  it('floats in the bottom right corner once played, while less than half of it is in view, also when paused', LIVE_TEST, async () => {
+  it('floats in the bottom right corner once played, while less than half of it is in view, also when paused [qa:VIDEO-21423/floating-and-end-screen risk:medium]', LIVE_TEST, async () => {
     const mounted = await load();
     const { root, media } = mounted;
     const height = root.offsetHeight;

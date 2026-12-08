@@ -14,7 +14,7 @@ async function seekTo(video: ReturnType<typeof playerVideo>, time: number): Prom
 }
 
 // S9 (US4-1) and SC-009: a VTT track (the default) and an SRT track; the menu works from the keyboard.
-test('captions: the default VTT cue shows, the menu lists every track, and the keyboard picks the SRT track @smoke', async ({ examplePage, page }) => {
+test('captions: the default VTT cue shows, the menu lists every track, and the keyboard picks the SRT track @smoke [qa:VIDEO-21423/captions-listed-and-shown risk:high]', async ({ examplePage, page }) => {
   await examplePage.open('captions');
   const region = playerRegion(page, 'Captions and subtitles 1');
   // Both first cues hold at 1 s

@@ -94,7 +94,7 @@ describe('seek thumbnails', () => {
     await expect.poll(() => firstImage(mounted), LIVE).toBe(`${IMAGE}#xywh=0,0,160,90`);
   });
 
-  it('replaces the track for the next source, also when the earlier sprite loads after the change', LIVE_TEST, async () => {
+  it('replaces the track for the next source, also when the earlier sprite loads after the change [qa:VIDEO-21423/seek-preview-matches-current-source risk:medium]', LIVE_TEST, async () => {
     let answer: (response: Response) => void = () => {};
     const files = mockSprites(() => new Promise((resolve) => (answer = resolve)));
     const mounted = load(DEMO.seaTurtle);

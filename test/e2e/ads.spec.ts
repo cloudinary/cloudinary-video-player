@@ -60,7 +60,7 @@ async function playOnHttps(page: Page, context: BrowserContext): Promise<{ adEve
 }
 
 // S11 (US5-1): Google's sample VMAP tag. It depends on Google's ad server: no ad from it skips the test.
-test('ads: a pre-roll from the sample VMAP tag plays, then the content', async ({ examplePage: _failsOnConsoleErrors, page, context }) => {
+test('ads: a pre-roll from the sample VMAP tag plays, then the content [qa:VIDEO-21423/preroll-then-content risk:high]', async ({ examplePage: _failsOnConsoleErrors, page, context }) => {
   test.setTimeout(120_000);
   const { adEvents, until } = await playOnHttps(page, context);
   const video = playerVideo(page);

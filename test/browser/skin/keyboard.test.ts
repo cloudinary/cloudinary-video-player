@@ -60,7 +60,7 @@ describe('keyboard', () => {
     { skin: 'dark', ring: 'rgb(255, 255, 255)', band: 'rgb(0, 0, 0)' },
     { skin: 'light', ring: 'rgb(0, 0, 0)', band: 'rgb(255, 255, 255)' },
   ]) {
-    it(`shows a two-color focus ring on every control in the ${skin} skin (WCAG C40)`, LIVE_TEST, async () => {
+    it(`shows a two-color focus ring on every control in the ${skin} skin (WCAG C40) [qa:VIDEO-21422/keyboard-reaches-every-control-both-skins risk:high]`, LIVE_TEST, async () => {
       const stops = await tabStops(await startAll({ skin }), (stop) => {
         const { outlineStyle, outlineWidth, outlineColor } = getComputedStyle(stop);
         expect([outlineStyle, outlineWidth, outlineColor], nameOf(stop)).toEqual(['solid', '2px', ring]);

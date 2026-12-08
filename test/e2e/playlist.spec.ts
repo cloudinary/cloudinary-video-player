@@ -28,7 +28,7 @@ test('playlist: playNext() before the tag list loads applies once it loads', asy
 });
 
 // S12 (US6-2): the "Next up" card 5 s before the end, then the next video plays.
-test('playlist: the upcoming card shows before the end, and the next video plays @smoke', async ({ examplePage, page }) => {
+test('playlist: the upcoming card shows before the end, and the next video plays @smoke [qa:VIDEO-21423/playlist-upcoming-then-next risk:medium]', async ({ examplePage, page }) => {
   await examplePage.open('playlist');
   const video = playerVideo(page);
   const card = playerRegion(page, 'Playlist 1').locator('.cld-overlay[data-placement="corner"]');
