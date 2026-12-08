@@ -3066,8 +3066,8 @@
       }
     }
 
+    /* Full text color, not 0.7 (Compat): dimmed, the duration was 3.76:1 on the dark bar over a white frame (FR-019) */
     :where(.media-skin[data-theme="compat"][data-preset="video"]) .media-time-duration-value {
-      opacity: 0.7;
       display: none;
     }
 
@@ -3094,8 +3094,8 @@
       flex-direction: row-reverse;
     }
 
+    /* Full text color, as the duration */
     :where(.media-skin[data-theme="compat"][data-preset="video"]) .media-time-separator {
-      opacity: 0.7;
       display: none;
     }
 
