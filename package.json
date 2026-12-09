@@ -126,7 +126,7 @@
     "@vitest/ui": "^4.0.16",
     "babel-jest": "^29.7.0",
     "babel-loader": "^9.2.1",
-    "bundlewatch": "^0.4.1",
+    "bundlewatch": "^1.2.0",
     "conventional-changelog-angular": "^8.1.0",
     "conventional-changelog-cli": "^5.0.0",
     "conventional-recommended-bump": "^11.2.0",
@@ -147,7 +147,7 @@
     "jest-puppeteer": "^10.1.4",
     "jsdom": "^27.4.0",
     "mini-css-extract-plugin": "^2.9.4",
-    "puppeteer": "^22.15.0",
+    "puppeteer": "^26.1.0",
     "puppeteer-request-spy": "^1.4.0",
     "rollup": "^4.28.1",
     "sass": "^1.94.2",
@@ -161,7 +161,7 @@
     "webpack-bundle-analyzer": "^4.10.2",
     "webpack-cli": "^5.1.4",
     "webpack-conditional-loader": "^1.0.12",
-    "webpack-dev-server": "^5.2.2",
+    "webpack-dev-server": "^6.2.1",
     "webpack-merge": "^6.0.1"
   },
   "overrides": {
