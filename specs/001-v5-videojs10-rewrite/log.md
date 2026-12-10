@@ -593,8 +593,8 @@ The developer answered the §7 questions the same day.
 ## 14. v4-to-v5 regressions (2026-12-10)
 
 A v4-to-v5 regression run on the PR 1131 head (cb5b2fcc) found 9 regressions. The developer: "go with all your
-recommendations, send to VP re-write session, then run QAgent again". Each fix is on the branch where the code started,
-then merged up the stack. Each fix has the test that the run proposed (`[qa:VIDEO-21423/...]` in its title).
+recommendations". Each fix is on the branch where the code started, then merged up the stack. Each fix has the test
+that the run proposed (`[qa:VIDEO-21423/...]` in its title).
 
 - **`source` option** (`data-cld-source`, Phase 2): it stayed a nested object that no code read, so the player had no
   source. `normalizeOptions` now moves it up into its layer: an object gives its keys, a string gives `publicId`. As in
@@ -604,15 +604,16 @@ then merged up the stack. Each fix has the test that the run proposed (`[qa:VIDE
 - **`aspectRatio`** (Phase 3): the video ratio replaced it on `loadedmetadata`. Now the video ratio applies only when no
   `aspectRatio` is set, as Video.js 8 did.
 - **One layout for every player** (Phase 3, developer decision): every root is full width with
-  `aspect-ratio: var(--cld-aspect-ratio, 16 / 9)` until the video gives its ratio, as Video.js 10. The `width`
-  attribute of the `<video>` is the root's `max-width` in px. `fluid` stays accepted but has no layout effect
+  `aspect-ratio: var(--cld-aspect-ratio, 16 / 9)` until the video gives its ratio, as Video.js 10. A pixel `width`
+  attribute of the `<video>` (digits only; v4 docs also use `20%`) is the root's `max-width` in px. `fluid` stays accepted but has no layout effect
   (`isFluid()` returns the value set); `height` does not size the player. This replaces §10 (fluid default), §11 (fluid
   layout) and the "Not fluid" note of the playlist widget in §13. It fixes a 0×0 player in a centered flex container,
   the 59 px audio bar, and the 150 px player before metadata or on an error.
 - **DASH VP9** (Phase 3): the Cloudinary MPD gives `codecs="vp9"`. The Media Capabilities API rejects that short
   string, and dash.js 5.2.0 uses it by default, so it dropped the stream ("No supported media found"). The player now
   gives dash.js `streaming.capabilities.useMediaCapabilitiesApi: false` with the source (`source.engine.dashJs`, the
-  documented structured source of `@videojs/dash-video`, as `engine.hlsJs`), so dash.js uses the MSE check, as v4 (VHS).
+  structured source of `@videojs/dash-video`, as `engine.hlsJs`; the adapter is tagged `@experimental`, so R-02 notes it),
+  so dash.js uses the MSE check, as v4 (VHS).
   To tell the delivery team: the MPD should give the full VP9 codec string (for example `vp09.00.10.08`).
 - **`loadPlayer()`** (Phase 3, developer decision: Keep): it opens the lazy cover and the schedule wait at once,
   without play, and settles at `ready` (at once when ready). In `contracts/public-api.md`.
