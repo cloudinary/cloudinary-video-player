@@ -76,4 +76,10 @@ export interface PosterModule {
 export interface Loaders {
   readonly player: () => Promise<LayerModule>;
   readonly poster: () => Promise<PosterModule>;
+  /** The option report of debug mode (log.md §10): loaded only with `debug: true`. */
+  readonly report: () => Promise<ReportModule>;
+}
+
+export interface ReportModule {
+  debugReport(raw: Record<string, unknown>): string[];
 }

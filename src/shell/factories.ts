@@ -4,6 +4,7 @@ import { normalizeOptions, type NormalizedOptions, type RawOptions } from '../co
 import type { PlayerOptions } from '../core/options/types.js';
 import { fetchConfig } from '../core/video-service.js';
 import { environment } from './environment.js';
+import { load } from './load-player.js';
 import { ELEMENT_TAG, VideoPlayer } from './video-player.js';
 
 /** An element ID (with or without `#`), a `<video>`, or a `<cld-video-player>`. */
@@ -60,6 +61,8 @@ function mount(element: HTMLVideoElement | PlayerHost): Mounted {
   }
   const root = document.createElement('div');
   root.className = 'cld-video-player';
+  // The width attribute is the maximum width (Video.js 10 layout); the height attribute does not size it
+  if (element.width) root.style.maxWidth = `${element.width}px`;
   element.replaceWith(root);
   root.append(element);
   return { root, media: element, attributes: parseAttributes(element.attributes, element.className) };
@@ -80,7 +83,11 @@ export function startPlayer(element: HTMLVideoElement | PlayerHost, options: Pla
   const env = environment();
   const local = [attributes.options, options as RawOptions];
   const initial = normalizeOptions(local, env);
-  if (initial.debug) attributes.errors.forEach(warn);
+  if (initial.debug) {
+    attributes.errors.forEach(warn);
+    // The option report loads in debug mode only; a failed load leaves the player as it is
+    void load('report').then(({ debugReport }) => local.forEach((layer) => debugReport(layer).forEach(warn)), () => {});
+  }
   if (!savedConfig && initial.profile) warn('"profile" is ignored by videoPlayer(): use player() or <cld-video-player>.');
   let applied: Promise<unknown> = Promise.resolve();
   // The constructor calls this at once, so `applied` is set before `startPlayer` returns.

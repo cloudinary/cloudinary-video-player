@@ -118,3 +118,18 @@ describe('error display', () => {
     expect(inner.bottom).toBeLessThanOrEqual(outer.bottom);
   });
 });
+
+describe('the player box', () => {
+  it('[qa:VIDEO-21423/docs-custom-cld-errors risk:high] an error before metadata keeps a 16:9 box', async () => {
+    const page = document.body.appendChild(document.createElement('div'));
+    page.style.width = '640px';
+    const player = page.appendChild(document.createElement('div'));
+    player.className = 'cld-video-player';
+    const skin = player.appendChild(container);
+    skin.style.width = skin.style.height = '100%';
+    createErrorDisplay(skin).show(NOT_READY_ERROR);
+    await expect.poll(message).toBe(NOT_READY_ERROR.message);
+    expect(player.getBoundingClientRect()).toMatchObject({ width: 640, height: 360 });
+    page.remove();
+  });
+});

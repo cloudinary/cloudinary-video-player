@@ -15,6 +15,11 @@ const isEngine = (element: Element | null): element is HTMLElement & { src: stri
 
 type HlsJsElement = HTMLElement & { source: { src: string; engine: { hlsJs: HlsJsConfig }; minAutoResolution: typeof MIN_AUTO_RESOLUTION } };
 
+type DashSettings = { streaming: { capabilities: { useMediaCapabilitiesApi: boolean } } };
+type DashSourceElement = HTMLElement & { source: { src: string; engine: { dashJs: DashSettings } } };
+// The Cloudinary MPD gives codecs="vp9"; the Media Capabilities API rejects that short string, and dash.js
+// then drops the stream. The MSE check (v4, VHS) accepts it.
+const DASH_SETTINGS: DashSettings = { streaming: { capabilities: { useMediaCapabilitiesApi: false } } };
 type DashElement = HTMLElement & { engine: { on(type: 'error', listener: (event: { error?: { message?: string } }) => void): void } };
 
 // <dash-video> 10.7.0 does not report dash.js errors (<hlsjs-video> does): forward them the same way,
@@ -64,6 +69,7 @@ export async function attachRendition(media: HTMLVideoElement, rendition: Rendit
   if (crossOrigin) wrapper.setAttribute('crossorigin', crossOrigin);
   // hls.js reads its settings when it is built: they come with the src, so it is built once, with them
   if (engine === 'hls' && hlsJs) (wrapper as unknown as HlsJsElement).source = { src: url, engine: { hlsJs }, minAutoResolution: MIN_AUTO_RESOLUTION };
+  else if (engine === 'dash') (wrapper as unknown as DashSourceElement).source = { src: url, engine: { dashJs: DASH_SETTINGS } };
   else wrapper.src = url;
   return wrapper;
 }

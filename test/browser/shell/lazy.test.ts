@@ -144,6 +144,17 @@ describe('the player in lazy mode', () => {
     expect(layers[0]?.calls).toEqual([]);
   });
 
+  it('[qa:VIDEO-21423/docs-lazy-player risk:medium] a lazy player loads on loadPlayer()', async () => {
+    const player = videoPlayer(addVideo(), { lazy: true, cloudName: 'demo', publicId: 'sea_turtle' });
+    await expect.poll(() => playButton(player.el())).not.toBeNull();
+    await player.loadPlayer();
+    // Loaded, not played; a second call settles at once
+    expect(layers[0]?.calls).toEqual([]);
+    expect(player.el().querySelector('.cld-lazy')).toBeNull();
+    await player.loadPlayer();
+    expect(layers).toHaveLength(1);
+  });
+
   it('never loads the layer when disposed before the click', async () => {
     const player = videoPlayer(addVideo(), { lazy: true, cloudName: 'demo', publicId: 'sea_turtle' });
     const root = player.el();

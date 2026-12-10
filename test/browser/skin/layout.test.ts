@@ -4,6 +4,7 @@
 // (log.md, T081 layout): on a short player the big play button can cover the time slider, and at 15–16rem every feature
 // button takes three lines.
 import { afterEach, describe, expect, it } from 'vitest';
+import '../../../src/shell/shell.css';
 import type { PlayerOptions, SourceOptions } from '../../../src/core/options/types.ts';
 import { PlaylistController } from '../../../src/shell/playlist.ts';
 import { DEMO, LIVE, LIVE_TEST, type MountedLayer, mountLayer, scroll, unmountLayers } from '../helpers/layer.ts';
@@ -133,5 +134,38 @@ describe('layout', () => {
     const close = (mounted.root.querySelector('.cld-floating-close') as HTMLElement).getBoundingClientRect();
     const title = (mounted.root.querySelector('.cld-title-bar-title') as HTMLElement).getBoundingClientRect();
     expect(overlaps(title, close), 'title / close').toBe(false);
+  });
+});
+
+// One layout for every player (Video.js 10): full width, a 16:9 box until the video gives its ratio.
+describe('the player box', () => {
+  const loaded = (media: HTMLVideoElement): Promise<void> => expect.poll(() => media.readyState >= HTMLMediaElement.HAVE_METADATA, LIVE).toBe(true);
+
+  it('[qa:VIDEO-21423/aspect-ratio-box-kept-after-load risk:high] aspectRatio 1:1 keeps a square box after loadedmetadata', LIVE_TEST, async () => {
+    const mounted = mountLayer({ aspectRatio: '1:1' });
+    mounted.layer.source(DEMO.seaTurtle, { sourceTypes: ['mp4'] });
+    await loaded(mounted.media);
+    expect(mounted.media.videoWidth).not.toBe(mounted.media.videoHeight);
+    const { width, height } = mounted.root.getBoundingClientRect();
+    expect(height).toBe(width);
+  });
+
+  it('[qa:VIDEO-21423/docs-interaction-area risk:low] a player in a centered flex container has a visible size', () => {
+    const mounted = mountLayer();
+    const flex = document.body.appendChild(document.createElement('div'));
+    flex.style.cssText = 'display: flex; justify-content: center; align-items: center; width: 800px';
+    mounted.root.style.width = '';
+    flex.append(mounted.root);
+    expect(mounted.root.getBoundingClientRect()).toMatchObject({ width: 800, height: 450 });
+    flex.remove();
+  });
+
+  it('[qa:VIDEO-21423/docs-audio risk:medium] an audio source keeps a 16:9 box with the waveform poster', LIVE_TEST, async () => {
+    const mounted = mountLayer();
+    mounted.layer.source(DEMO.dog, { sourceTypes: ['audio'] });
+    await mounted.media.play();
+    mounted.media.pause();
+    expect(mounted.layer.state.currentPoster).toContain('/fl_waveform/');
+    expect(mounted.root.getBoundingClientRect()).toMatchObject({ width: 640, height: 360 });
   });
 });

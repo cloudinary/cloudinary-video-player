@@ -82,6 +82,16 @@ function freezeCopy<T>(value: T): T {
 }
 
 /**
+ * The v4 `source` option of one layer, moved up into the layer: an object gives its keys, a string gives
+ * `publicId`. As in v4, it wins over the layer's own keys.
+ */
+function liftSource(layer: RawOptions): RawOptions {
+  const { source, ...rest } = layer;
+  if (typeof source === 'string') return { ...rest, publicId: source };
+  return isPlainObject(source) ? { ...rest, ...source } : layer;
+}
+
+/**
  * The one normalization at entry (FR-006). `layers` are in increasing precedence, for example
  * `[saved.playerOptions, saved.sourceOptions, attributes, options]` (data-model §12, contracts/element.md).
  * Merging is shallow, as in v4; only default objects (`adaptiveStreaming`) merge one level deep.
@@ -91,7 +101,7 @@ export function normalizeOptions(
   env: Environment = { ios: false },
 ): NormalizedOptions {
   const given: RawOptions = {};
-  for (const layer of layers) if (layer) Object.assign(given, cleanOptions(layer));
+  for (const layer of layers) if (layer) Object.assign(given, liftSource(cleanOptions(layer)));
 
   const merged: RawOptions = { ...DEFAULTS, playsinline: env.ios };
   for (const [key, value] of Object.entries(given)) {

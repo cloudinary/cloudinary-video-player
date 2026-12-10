@@ -249,7 +249,7 @@ The developer answered the §7 questions the same day.
 
 - **One option definition**: `src/core/options/types.ts` holds every input type (player, source, cloud). ts-json-schema-generator inlines the base interfaces into `PlayerOptions` and hides functions (the function form of `recommendations` is not in the schema). `build-schema.mjs` sets the top-level `additionalProperties: true` (unknown options are reported, not rejected).
 - **Validation**: the debug report uses a validator table typed `Record<keyof PlayerOptions, Spec>`, so `tsc` fails when an option has no check or a check has no option. A unit test keeps `DEFAULTS` equal to the `@default` tags. The report module is meant to load only in debug mode; normalization does not import it.
-- **Defaults**: the v4 run-time values (`src/config/defaults.js`), not the v4 schema documentation: `controls` false, `fluid` false (the v4 schema said true; v4 used it only when set), no `logoImageUrl` (the CSS logo), no `posterOptions`.
+- **Defaults**: the v4 run-time values (`src/config/defaults.js`), not the v4 schema documentation: `controls` false, `fluid` false (the v4 schema said true; v4 used it only when set; no layout effect since §14), no `logoImageUrl` (the CSS logo), no `posterOptions`.
 - **Aliases**: the snake_case cloud keys, `resource_type` and `raw_transformation` (v4 validated it and passed it to the URL). They convert without a message. Removed options and secrets are dropped; unknown options stay in the normalized options and are reported in debug mode.
 - **Attributes**: a numeric value stays a string for string-typed options (`data-cld-public-id="12345"`). Native boolean attributes follow `contracts/element.md` (`muted="false"` → false), unlike v4 (presence = true).
 - **Open question**: the built-in profile `cld-adaptive-stream` (cloudinary-video-player-profiles 1.3.0) sets the Video.js 8 option `controlBar: { fullscreenToggle: false }`. v5 reports it as unknown and ignores it, so that profile shows the fullscreen button. Map it (hide the fullscreen button) or accept the change?
@@ -291,7 +291,7 @@ The developer answered the §7 questions the same day.
 - **Skin dropped by the bundler (fixed)**: the root `package.json` has `"sideEffects": ["*.css"]`, so tsdown dropped the bare `import '../skins/v4/skin.js'` and the built layer defined no skin elements (no control bar, no Settings button). `src/skins/v4/skin.ts` now exports `defineSkin()`, which the layer entry calls. Rule for every side-effect module of ours: export a function and call it. The e2e minimal spec checks that no element in the player is undefined.
 - **Lazy mode** (FR-024): after the click, the cover stays with `aria-busy="true"` and the button gets `aria-disabled="true"` until the layer is up; then the cover goes and the focus moves to the skin's play button when the cover had it. `lazy` and schedules remove the `<video>` `controls` attribute.
 - **Schedules** (FR-025): the window check runs at most every hour; the schedule gate runs before the lazy gate.
-- **Fluid layout**: the shell sets `cld-fluid` and `--cld-aspect-ratio` before the layer loads, so the height does not jump. The layer sets the ratio from `aspectRatio`, then from the video size on `loadedmetadata` (v4).
+- **Fluid layout** (replaced in §14: one layout for every player): the shell sets `cld-fluid` and `--cld-aspect-ratio` before the layer loads, so the height does not jump. The layer sets the ratio from `aspectRatio`, then from the video size on `loadedmetadata` (v4).
 - **Watchdog and live retry** (US2-5): the not-ready watchdog stops on `play`, `canplaythrough`, the final error and a source change. On iOS, `HAVE_METADATA` counts as ready (v4). The live retry requests the stream URL with the same request as the error probe (`probeRequest`: `HEAD`, or `GET` with `Range: bytes=0-0`; cookies only with `withCredentials`).
 - **hls.js settings seam** (`src/core/adaptive.ts`, new core module): the ABR strategy presets go in with the source (`source = { src, engine: { hlsJs }, minAutoResolution }`), so a late adaptive chunk never rebuilds hls.js. `minAutoResolution` is `270p`. **Ask-first item** (new core seam): in the PR.
 - **Adaptive chunk** (decision 2026-11-30): `adaptiveStreaming` is on by default. The chunk (11.5 KB gzip, with the Quality and Audio menus) loads with the first HLS or DASH source, and only then: each `FEATURES` loader in `src/player/features.ts` takes the options and the source. An e2e test checks that an MP4 player requests no adaptive chunk.
@@ -582,10 +582,53 @@ The developer answered the §7 questions the same day.
   - **Defaults**: `vertical` and `4`, as the v4 code applied them (developer, 2026-12-02). The v4 `schema.json` (a build copy of `src/config/configSchema.json` for tools; v4 never applies it) said `horizontal` and `0`; the v5 `schema.json` now has the v4 code values.
   - **Against v4** (asked in the PR): the thumbnail is the item's poster in a 16:9 frame (v4: a `c_pad` 16:9 image). A selector that finds nothing warns and shows no widget (v4 failed with an error).
   - **Fixed after review**: the fluid root kept its 16:9 ratio (the shell rule `.cld-video-player.cld-fluid` comes after `widget.css` and had the same specificity), so the vertical tiles stretched the player out of its ratio. The layer test helper did not set `cld-fluid` (the shell does), so the fluid cases ran without it and passed only when the metadata came fast; `mountLayer` now sets it.
-  - **Not fluid**: the root grows by the widget, and the player keeps the height of its video (before the metadata, the browser's default video height, as without the widget). A root with a fixed height does not grow: the widget goes out of it (use `selector` there).
+  - **Not fluid** (replaced in §14: every player is 16:9 until the video gives its ratio): the root grows by the widget, and the player keeps the height of its video (before the metadata, the browser's default video height, as without the widget). A root with a fixed height does not grow: the widget goes out of it (use `selector` there).
   - **Tests**: six cases in `test/browser/features/playlist.test.ts` (vertical tiles beside a fluid player, a click plays the item and keeps the focus, the keyboard focus ring; a player that is not fluid, vertical by default; horizontal in the root with four items by default, `total` with `repeat`; rows on a small screen; `selector` with every item and the colors, gone when the playlist ends, and a missing selector; shown only with the option, after a list by tag, gone on `end()`). Two mutations (the fluid root rule, the focus ring) each fail a case. The `playlist-widget` preset has the three layouts, and `a11y.spec.ts` runs axe on it and checks Tab reaches an item with a focus ring. Chrome and Firefox pass.
 - **Decisions (2026-12-02, developer)**:
   - **Playlist widget defaults**: "default to the actual default we get today, i.e. runtime, but once again - keep it simple". `vertical` and `4` (above).
   - **Ad events**: "we want to keep it simple, we can always extend later". No `ads-pod-ended` and no `adskip`: the ad events stay as they are.
   - **Cloudinary analytics limit** (above): no library ticket now.
   - **CSS budget**: 14 KB is fine, "we'll optimize later": T131 (Phase 7). The Jira story text (12 KB) stays as it is.
+
+## 14. v4-to-v5 regressions (2026-12-10)
+
+A v4-to-v5 regression run on the PR 1131 head (cb5b2fcc) found 9 regressions. The developer: "go with all your
+recommendations, send to VP re-write session, then run QAgent again". Each fix is on the branch where the code started,
+then merged up the stack. Each fix has the test that the run proposed (`[qa:VIDEO-21423/...]` in its title).
+
+- **`source` option** (`data-cld-source`, Phase 2): it stayed a nested object that no code read, so the player had no
+  source. `normalizeOptions` now moves it up into its layer: an object gives its keys, a string gives `publicId`. As in
+  v4, it wins over the `publicId` of the same layer; a later layer still wins over it.
+- **Poster transformation keys** (Phase 2): v4 took camelCase keys there (`startOffset`). The poster transformation now
+  converts camelCase keys to snake_case. The source transformation does not (URL parity fixtures).
+- **`aspectRatio`** (Phase 3): the video ratio replaced it on `loadedmetadata`. Now the video ratio applies only when no
+  `aspectRatio` is set, as Video.js 8 did.
+- **One layout for every player** (Phase 3, developer decision): every root is full width with
+  `aspect-ratio: var(--cld-aspect-ratio, 16 / 9)` until the video gives its ratio, as Video.js 10. The `width`
+  attribute of the `<video>` is the root's `max-width` in px. `fluid` stays accepted but has no layout effect
+  (`isFluid()` returns the value set); `height` does not size the player. This replaces §10 (fluid default), §11 (fluid
+  layout) and the "Not fluid" note of the playlist widget in §13. It fixes a 0×0 player in a centered flex container,
+  the 59 px audio bar, and the 150 px player before metadata or on an error.
+- **DASH VP9** (Phase 3): the Cloudinary MPD gives `codecs="vp9"`. The Media Capabilities API rejects that short
+  string, and dash.js 5.2.0 uses it by default, so it dropped the stream ("No supported media found"). The player now
+  gives dash.js `streaming.capabilities.useMediaCapabilitiesApi: false` with the source (`source.engine.dashJs`, the
+  documented structured source of `@videojs/dash-video`, as `engine.hlsJs`), so dash.js uses the MSE check, as v4 (VHS).
+  To tell the delivery team: the MPD should give the full VP9 codec string (for example `vp09.00.10.08`).
+- **`loadPlayer()`** (Phase 3, developer decision: Keep): it opens the lazy cover and the schedule wait at once,
+  without play, and settles at `ready` (at once when ready). In `contracts/public-api.md`.
+- **Debug report** (Phase 3): `debugReport` had no caller. With `debug: true`, the shell loads it as a lazy module
+  (`esm/report.js`, a third loader) and warns each message for the attributes and the options. The shell stays at
+  6.6 KB gzip.
+- **Not changed**: `videoPlayer()` returns no `then()` (a thenable player traps `await player`); v4's came from its
+  internal lazy proxy, and no v4 doc uses it.
+- **For T116**:
+  - "videoPlayer() returns the player, not a Promise: use the ready callback, player.on('ready'), or await
+    cloudinary.player()."
+  - "Every player fills its container with a 16:9 box until the video gives its ratio. The width attribute on <video>
+    sets the maximum width. fluid has no effect, and height does not size the player."
+  - "The tag's id, class and style stay on the inner <video>; the player root has no classes. Move player CSS from
+    #id / .class / .cld-video-player-<id> to a wrapper element."
+  - "Playlist and source items are plain objects: read item.publicId, not item.publicId()."
+- **Seen, not in this change**: the analytics code throws an uncaught `SecurityError` when the browser blocks storage
+  (v4 also stopped while it loaded, in the same test).
+

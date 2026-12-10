@@ -1,5 +1,6 @@
 // VideoPlayer before and after ready (contracts/public-api.md §2, FR-003, US1-4), with a fake layer.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { buildSource } from '../../../src/core/source/build-source.ts';
 import { startPlayer, videoPlayer } from '../../../src/shell/factories.ts';
 import type { PlayerEvent, VideoPlayer } from '../../../src/shell/video-player.ts';
 import {
@@ -21,6 +22,23 @@ beforeEach(resetFakeModules);
 afterEach(() => {
   vi.restoreAllMocks();
   cleanPage();
+});
+
+describe('the v4 data-cld-source attribute', () => {
+  it('[qa:VIDEO-21423/docs-colors risk:high] data-cld-source publicId is the source when no publicId option is set', async () => {
+    const player = videoPlayer(addVideo({ 'data-cld-source': '{"publicId":"sea_turtle"}' }), { cloudName: 'demo' });
+    expect(player.currentPublicId()).toBe('sea_turtle');
+    await nextEvent(player, 'ready');
+    expect(layers[0]?.init.options.publicId).toBe('sea_turtle');
+  });
+
+  it('[qa:VIDEO-21423/docs-transformations risk:high] data-cld-source with a transformation sets the source and its URL', async () => {
+    const source = JSON.stringify({ publicId: 'sea_turtle', transformation: { effect: 'sepia' } });
+    const player = videoPlayer(addVideo({ 'data-cld-source': source }), { cloudName: 'demo', allowUsageReport: false });
+    await nextEvent(player, 'ready');
+    const { options } = layers[0]!.init;
+    expect(buildSource({}, options).renditions[0]?.url).toMatch(/^https:\/\/res\.cloudinary\.com\/demo\/video\/upload\/e_sepia\/.*sea_turtle/);
+  });
 });
 
 describe('before ready: the call queue (US1-4)', () => {

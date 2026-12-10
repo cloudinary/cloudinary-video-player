@@ -1,7 +1,9 @@
 // Factories (contracts/public-api.md §1, FR-003), with a fake layer and a fake video service.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import '../../../src/shell/shell.css';
 import { defineElement } from '../../../src/shell/element.ts';
 import { player, players, videoPlayer, videoPlayers } from '../../../src/shell/factories.ts';
+import type { PlayerOptions } from '../../../src/core/options/types.ts';
 import { VideoPlayer } from '../../../src/shell/video-player.ts';
 import { addVideo, cleanPage, nextEvent, page, resetFakeModules, stubVideoService, useFakeModules } from '../helpers/shell.ts';
 
@@ -68,6 +70,24 @@ describe('videoPlayer()', () => {
 
     expect(requests).toHaveLength(0);
     expect(warn).toHaveBeenCalledWith(expect.stringContaining('"profile" is ignored by videoPlayer()'));
+  });
+
+  it('[qa:VIDEO-21423/docs-debug risk:medium] debug: true prints the option report for a bad option', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    videoPlayer(addVideo(), { cloudName: 'demo', debug: true, colours: {} } as PlayerOptions);
+    await expect.poll(() => warn.mock.calls.flat().join('\n')).toContain('Unknown option "colours"');
+  });
+
+  it('prints no option report without debug', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    await nextEvent(videoPlayer(addVideo(), { cloudName: 'demo', colours: {} } as PlayerOptions), 'ready');
+    expect(warn).not.toHaveBeenCalled();
+  });
+
+  it('caps the player width at the <video> width attribute; the height attribute does not size it', () => {
+    page().style.width = '800px';
+    const root = videoPlayer(addVideo({ width: '500', height: '100' }), { cloudName: 'demo' }).el();
+    expect(root.getBoundingClientRect()).toMatchObject({ width: 500, height: 281.25 });
   });
 });
 

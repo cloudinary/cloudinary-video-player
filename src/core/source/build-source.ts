@@ -138,13 +138,22 @@ function imageSafe(transformation: Transformation | undefined, keepAutoFormat: b
   return steps.length > 0 ? steps : undefined;
 }
 
+const snakeCaseStep = (step: Record<string, unknown>): Record<string, unknown> =>
+  Object.fromEntries(Object.entries(step).map(([key, value]) => [key.replace(/[A-Z]/g, (letter) => `_${letter.toLowerCase()}`), value]));
+
+/** v4 took camelCase keys in the poster transformation (`startOffset`); the serializer reads snake_case only. */
+function snakeCaseKeys(transformation: Transformation | undefined): Transformation | undefined {
+  if (Array.isArray(transformation)) return transformation.map((step) => (typeof step === 'string' ? step : snakeCaseStep(step)));
+  return isStep(transformation) ? snakeCaseStep(transformation) : transformation;
+}
+
 /**
  * The poster transformation (v4 `posterOptionsForCurrent`): `posterOptions.transformation`
  * (`c_scale` with a size), the player width rounded up to 100 px when the video has no width,
  * then the video's image-safe transformation.
  */
 function posterTransformation(posterOptions: PosterOptions, video: Transformation | undefined, display: Display, dpr: number): Transformation | undefined {
-  let poster = posterOptions.transformation;
+  let poster = snakeCaseKeys(posterOptions.transformation);
   if (isStep(poster) && (poster.width || poster.height) && !poster.crop) poster = { ...poster, crop: 'scale' };
   if (!transformationValue(video, 'width') && display.width) {
     const width = 100 * Math.ceil((display.width * dpr) / 100);

@@ -252,9 +252,9 @@ describe('playlist widget', () => {
   const { innerWidth, innerHeight } = window;
   afterEach(() => page.viewport(innerWidth, innerHeight));
 
-  it('shows tiles beside a fluid player from the current item, and a click plays its item, with the focus on it', LIVE_TEST, async () => {
+  it('shows tiles beside the player from the current item, and a click plays its item, with the focus on it', LIVE_TEST, async () => {
     await page.viewport(1024, 768);
-    const mounted = mountLayer({ fluid: true, playlistWidget: { direction: 'vertical', total: 2 } });
+    const mounted = mountLayer({ playlistWidget: { direction: 'vertical', total: 2 } });
     start(mounted, {}, WIDGET_ITEMS);
     await expect.poll(() => namesOf(mounted.root), LIVE).toEqual(['Now playing Sea turtle', 'Dog']);
     const list = listOf(mounted.root) as HTMLElement;
@@ -280,7 +280,7 @@ describe('playlist widget', () => {
     expect(getComputedStyle(document.activeElement as Element, '::after').boxShadow).toContain('inset');
   });
 
-  it('keeps the height of the video of a player that is not fluid, with the tiles beside it by default', LIVE_TEST, async () => {
+  it('keeps a 16:9 player without fluid, with the tiles beside it by default', LIVE_TEST, async () => {
     await page.viewport(1024, 768);
     const mounted = mountLayer({ playlistWidget: {} });
     start(mounted, {}, WIDGET_ITEMS);
@@ -291,7 +291,7 @@ describe('playlist widget', () => {
 
   it('shows tiles under the player, four items by default, and `total` items on from the first with repeat', LIVE_TEST, async () => {
     await page.viewport(1024, 768);
-    const mounted = mountLayer({ fluid: true, playlistWidget: { direction: 'horizontal' } });
+    const mounted = mountLayer({ playlistWidget: { direction: 'horizontal' } });
     start(mounted, {}, [...WIDGET_ITEMS, ...WIDGET_ITEMS]);
     await expect.poll(() => namesOf(mounted.root), LIVE).toEqual(['Now playing Sea turtle', 'Dog', 'snow_horses', 'Sea turtle']);
     // Four 16:9 tiles across, in the root: the player keeps its ratio
@@ -308,7 +308,7 @@ describe('playlist widget', () => {
 
   it('shows rows under the player on a small screen, as v4', LIVE_TEST, async () => {
     await page.viewport(414, 896);
-    const mounted = mountLayer({ fluid: true, playlistWidget: { direction: 'vertical' } });
+    const mounted = mountLayer({ playlistWidget: { direction: 'vertical' } });
     start(mounted, {}, WIDGET_ITEMS);
     await expect.poll(() => namesOf(mounted.root).length, LIVE).toBe(3);
     const list = listOf(mounted.root);
