@@ -10,7 +10,7 @@ import { addVideo, cleanPage, fakeLayerModule, fakePosterModule, layers, nextEve
 let resolveLayerModule: (module: LayerModule) => void = () => {};
 const layerModule = new Promise<LayerModule>((resolve) => (resolveLayerModule = resolve));
 const loadLayer = vi.fn(() => layerModule);
-setLoaders({ player: loadLayer, poster: () => Promise.resolve(fakePosterModule) });
+setLoaders({ player: loadLayer, poster: () => Promise.resolve(fakePosterModule), report: () => Promise.reject(new Error('not used')) });
 
 afterEach(() => {
   vi.restoreAllMocks();

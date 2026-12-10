@@ -81,6 +81,15 @@ for (const delivery of ['cdn', 'npm'] as const) {
   });
 }
 
+// The Cloudinary MPD gives codecs="vp9", which the Media Capabilities API rejects: dash.js uses the MSE check (v4).
+test('[qa:VIDEO-21423/docs-adaptive-streaming risk:high] the DASH VP9 preset plays in Chromium', async ({ examplePage, page }) => {
+  await examplePage.open('adaptive-streaming');
+  await callPlayer(page, 2, 'source', assets.seaTurtle.publicId, { sourceTypes: ['dash/vp9'], transformation: { streaming_profile: 'full_hd_vp9' } });
+  await callPlayer(page, 2, 'play');
+  await expectPlays(playerVideo(page, 2));
+  expect(examplePage.requests.some((url) => url.includes('sp_full_hd_vp9') && url.includes('.mpd'))).toBe(true);
+});
+
 // Formats that Cloudinary has no public sample of: third-party test streams (assets.ts).
 test('adaptive-streaming: AES-128 encrypted HLS with TS segments plays', async ({ examplePage, page }) => {
   await examplePage.open('adaptive-streaming');

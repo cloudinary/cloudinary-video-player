@@ -82,7 +82,7 @@ export const fakeLayerModule: LayerModule = {
  * whole page, so a later `setLoaders()` does not replace it.
  */
 export function useFakeModules(): void {
-  setLoaders({ player: () => Promise.resolve(fakeLayerModule), poster: () => Promise.resolve(fakePosterModule) });
+  setLoaders({ player: () => Promise.resolve(fakeLayerModule), poster: () => Promise.resolve(fakePosterModule), report: () => import('../../../src/core/options/validate.ts') });
 }
 
 /** Clears what the fake modules recorded. */

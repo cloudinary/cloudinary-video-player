@@ -45,6 +45,7 @@ Getter answers before `ready`: `currentPublicId()` → last requested public ID;
 | `maximize()`, `exitMaximize()`, `isMaximized()` | Keep | Fullscreen. |
 | `duration()` | Keep | Getter. |
 | `dispose()` | Keep | |
+| `loadPlayer()` | Keep | Loads a lazy or scheduled player now, without playing. Returns a Promise that settles at `ready` (at once when ready). Kept on 10 Dec 2026 (user decision, log.md). |
 | `el()` | Keep | Root element (`<cld-video-player>` or the wrapper around the `<video>`). |
 | `currentPublicId()`, `currentSourceUrl()`, `currentPoster()` | Keep | `currentPoster()` returns the URL string (v4 returned an internal `ImageSource`). |
 | `on`, `one`, `off`, `trigger` | Keep | Typed by `PlayerEventMap` (`contracts/events.md`). |
