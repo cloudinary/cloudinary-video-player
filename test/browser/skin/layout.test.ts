@@ -1,6 +1,7 @@
 // The v4 layout (FR-040): one control bar under the time slider. Every control that shows fits in the bar, also on a
 // narrow player, and none covers another.
 import { afterEach, describe, expect, it } from 'vitest';
+import '../../../src/shell/shell.css';
 import { DEMO, LIVE, LIVE_TEST, mountLayer, unmountLayers } from '../helpers/layer.ts';
 
 afterEach(unmountLayers);
@@ -41,4 +42,37 @@ describe('layout', () => {
       }
     });
   }
+});
+
+// One layout for every player (Video.js 10): full width, a 16:9 box until the video gives its ratio.
+describe('the player box', () => {
+  const loaded = (media: HTMLVideoElement): Promise<void> => expect.poll(() => media.readyState >= HTMLMediaElement.HAVE_METADATA, LIVE).toBe(true);
+
+  it('[qa:VIDEO-21423/aspect-ratio-box-kept-after-load risk:high] aspectRatio 1:1 keeps a square box after loadedmetadata', LIVE_TEST, async () => {
+    const mounted = mountLayer({ aspectRatio: '1:1' });
+    mounted.layer.source(DEMO.seaTurtle, { sourceTypes: ['mp4'] });
+    await loaded(mounted.media);
+    expect(mounted.media.videoWidth).not.toBe(mounted.media.videoHeight);
+    const { width, height } = mounted.root.getBoundingClientRect();
+    expect(height).toBe(width);
+  });
+
+  it('[qa:VIDEO-21423/docs-interaction-area risk:low] a player in a centered flex container has a visible size', () => {
+    const mounted = mountLayer();
+    const flex = document.body.appendChild(document.createElement('div'));
+    flex.style.cssText = 'display: flex; justify-content: center; align-items: center; width: 800px';
+    mounted.root.style.width = '';
+    flex.append(mounted.root);
+    expect(mounted.root.getBoundingClientRect()).toMatchObject({ width: 800, height: 450 });
+    flex.remove();
+  });
+
+  it('[qa:VIDEO-21423/docs-audio risk:medium] an audio source keeps a 16:9 box with the waveform poster', LIVE_TEST, async () => {
+    const mounted = mountLayer();
+    mounted.layer.source(DEMO.dog, { sourceTypes: ['audio'] });
+    await mounted.media.play();
+    mounted.media.pause();
+    expect(mounted.layer.state.currentPoster).toContain('/fl_waveform/');
+    expect(mounted.root.getBoundingClientRect()).toMatchObject({ width: 640, height: 360 });
+  });
 });
