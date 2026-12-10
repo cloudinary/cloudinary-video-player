@@ -106,8 +106,6 @@
     "webfontloader": "^1.6.28"
   },
   "devDependencies": {
-    "@actions/core": "^1.11.1",
-    "@actions/github": "^9.1.1",
     "@babel/core": "^7.28.5",
     "@babel/eslint-parser": "^7.28.5",
     "@babel/plugin-transform-runtime": "^7.28.5",
@@ -120,8 +118,8 @@
     "@rollup/plugin-node-resolve": "^16.0.0",
     "@rollup/plugin-replace": "^6.0.0",
     "@types/node": "22.10.1",
-    "@typescript-eslint/eslint-plugin": "^8.48.0",
-    "@typescript-eslint/parser": "^8.48.0",
+    "@typescript-eslint/eslint-plugin": "^8.75.0",
+    "@typescript-eslint/parser": "^8.75.0",
     "@vitest/coverage-v8": "^4.0.16",
     "@vitest/ui": "^4.0.16",
     "babel-jest": "^29.7.0",
@@ -166,6 +164,9 @@
   },
   "overrides": {
     "basic-ftp": "5.2.2",
-    "postcss": "8.5.14"
+    "cloudinary-video-analytics": {
+      "uuid": "$uuid"
+    },
+    "postcss": "8.5.34"
   }
 }
