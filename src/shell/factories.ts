@@ -60,8 +60,9 @@ function mount(element: HTMLVideoElement | PlayerHost): Mounted {
   }
   const root = document.createElement('div');
   root.className = 'cld-video-player';
-  // The width attribute is the maximum width (Video.js 10 layout); the height attribute does not size it
-  if (element.width) root.style.maxWidth = `${element.width}px`;
+  // A pixel width attribute is the maximum width (Video.js 10 layout); the height attribute does not size it
+  const width = element.getAttribute('width') ?? '';
+  if (/^\d+$/.test(width)) root.style.maxWidth = `${width}px`;
   element.replaceWith(root);
   root.append(element);
   return { root, media: element, attributes: parseAttributes(element.attributes, element.className) };
