@@ -1,3 +1,7 @@
+## [4.1.8](https://github.com/cloudinary/cloudinary-video-player/compare/v4.1.7...v4.1.8) (2026-12-10)
+
+
+
 ## [4.1.7](https://github.com/cloudinary/cloudinary-video-player/compare/v4.1.6...v4.1.7) (2026-12-03)
 
 
