@@ -89,6 +89,22 @@ describe('normalizeOptions', () => {
   });
 });
 
+describe('the v4 source option', () => {
+  it('moves its keys up into its layer, over the layer\'s own keys', () => {
+    const options = normalizeOptions([{ publicId: 'a', source: { publicId: 'b', transformation: { effect: 'sepia' } } }]);
+    expect(options).toMatchObject({ publicId: 'b', transformation: { effect: 'sepia' } });
+    expect(options).not.toHaveProperty('source');
+  });
+
+  it('takes a string as the public ID', () => {
+    expect(normalizeOptions([{ source: 'b' }]).publicId).toBe('b');
+  });
+
+  it('does not win over a later layer', () => {
+    expect(normalizeOptions([{ source: { publicId: 'b' } }, { publicId: 'c' }]).publicId).toBe('c');
+  });
+});
+
 describe('secrets (FR-029)', () => {
   it.each([
     ['the top level', [{ cloudName: 'demo', api_secret: 'x' }]],

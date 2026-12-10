@@ -25,6 +25,14 @@ describe('poster precedence (data-model §5, FR-038)', () => {
     expect(posterOf({ publicId: 'sea_turtle', posterOptions: { transformation: { width: 300 } } })?.url).toBe(`${SAVED}?tx=c_scale%2Cw_300`);
   });
 
+  it('[qa:VIDEO-21423/docs-poster risk:high] posterOptions.transformation.startOffset gives so_ in the poster URL', () => {
+    // v4 took camelCase keys in the poster transformation
+    const transformation = { startOffset: 0, width: 600, crop: 'limit' };
+    expect(posterOf({ publicId: 'snow_horses', posterOptions: { transformation } })?.url).toMatch(/\?tx=c_limit%2Cso_0%2Cw_600$/);
+    expect(posterOf({ publicId: 'snow_horses', posterOptions: { publicId: 'sample', transformation: [{ startOffset: 2 }] } })?.url)
+      .toBe('https://res.cloudinary.com/demo/image/upload/so_2/sample');
+  });
+
   it('shows the waveform for audio', () => {
     expect(posterOf({ publicId: 'song', sourceTypes: ['audio'] })).toEqual({
       url: 'https://res.cloudinary.com/demo/video/upload/fl_waveform/song.jpg',
