@@ -88,6 +88,8 @@ describe('videoPlayer()', () => {
     page().style.width = '800px';
     const root = videoPlayer(addVideo({ width: '500', height: '100' }), { cloudName: 'demo' }).el();
     expect(root.getBoundingClientRect()).toMatchObject({ width: 500, height: 281.25 });
+    // A percent width (v4 docs: "20%") is not a pixel cap
+    expect(videoPlayer(addVideo({ width: '20%' }), { cloudName: 'demo' }).el().getBoundingClientRect().width).toBe(800);
   });
 });
 
