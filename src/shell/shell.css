@@ -13,13 +13,14 @@
   height: 100%;
 }
 
-/* Fluid (v4 `fluid`): the full width; the height from the ratio that the shell and the layer set. */
-.cld-video-player.cld-fluid {
+/* Every player (Video.js 10): the full width, up to the <video> width attribute; the height from the
+   ratio that the shell and the layer set. `fluid` has no effect. */
+.cld-video-player:not(video) {
   width: 100%;
   aspect-ratio: var(--cld-aspect-ratio, 16 / 9);
 }
 
-.cld-fluid > :is(video, cld-videojs-player) {
+.cld-video-player > :is(video, cld-videojs-player) {
   display: block;
   width: 100%;
   height: 100%;

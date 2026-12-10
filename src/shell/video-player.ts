@@ -41,6 +41,11 @@ export class VideoPlayer {
   #disposed = false;
   #publicId: string;
   readonly #abort = new AbortController();
+  #requestLoad = (): void => {};
+  /** Settles on `loadPlayer()`: it opens the lazy and schedule gates. */
+  readonly #loadRequested = new Promise<void>((resolve) => {
+    this.#requestLoad = resolve;
+  });
 
   /**
    * Created by the factories and `<cld-video-player>`, not by integrators. `saved` gives the options
@@ -69,10 +74,9 @@ export class VideoPlayer {
       this.#options = applied;
       this.#publicId ||= applied.publicId ?? '';
       // The layout first: a lazy or scheduled player keeps its final size while it waits (v4)
-      this.#root.classList.toggle('cld-fluid', applied.fluid ?? false);
       setAspectRatio(this.#root, applied.aspectRatio);
       // A click on the lazy play button asks to play too: queued, it runs at `ready`
-      if (await whenLoadable(this.#root, applied, signal)) this.play();
+      if (await whenLoadable(this.#root, applied, signal, this.#loadRequested)) this.play();
       const module = await load('player');
       if (this.#disposed) return;
       const layer = module.createLayer({ root: this.#root, media: this.#media, options: applied, emit: this.#emit });
@@ -200,6 +204,15 @@ export class VideoPlayer {
 
   setControls(controls: boolean): this {
     return this.#run((layer) => layer.setControls(controls));
+  }
+
+  /**
+   * Loads a lazy or scheduled player now, without playing (v4). Settles at `ready`, at once when the
+   * player is already ready.
+   */
+  loadPlayer(): Promise<void> {
+    this.#requestLoad();
+    return this.#layer ? Promise.resolve() : new Promise((resolve) => this.one('ready', () => resolve()));
   }
 
   setFluid(fluid: boolean): this {

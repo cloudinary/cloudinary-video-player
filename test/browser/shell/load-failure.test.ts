@@ -8,6 +8,7 @@ let offline = true;
 setLoaders({
   player: () => (offline ? Promise.reject(new Error('offline')) : Promise.resolve(fakeLayerModule)),
   poster: () => Promise.resolve(fakePosterModule),
+  report: () => Promise.reject(new Error('not used')),
 });
 
 afterEach(() => {

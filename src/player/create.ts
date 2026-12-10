@@ -65,6 +65,7 @@ export function createLayer({ root, media, options, emit }: LayerInit): Layer {
   media.autoplay = options.autoplayMode === 'always' || (options.autoplay === true && options.autoplayMode !== 'never');
 
   let controls = false;
+  let fluid = options.fluid ?? false;
   const setControls = (visible: boolean): void => {
     controls = visible;
     controlsBar.style.display = visible ? '' : 'none';
@@ -188,11 +189,14 @@ export function createLayer({ root, media, options, emit }: LayerInit): Layer {
     root.classList.toggle('cld-audio', next.kind === 'audio');
     errorDisplay.hide();
     media.addEventListener('playing', () => errorDisplay.hide(), { signal });
-    // The fluid height: `aspectRatio` (or 16:9) until the delivered video tells its own ratio, as v4
-    setAspectRatio(root, own.aspectRatio ?? options.aspectRatio);
-    media.addEventListener('loadedmetadata', () => {
-      if (media.videoWidth) setAspectRatio(root, `${media.videoWidth}:${media.videoHeight}`);
-    }, { signal });
+    // The height: `aspectRatio`, or 16:9 until the delivered video tells its own ratio (Video.js 8)
+    const aspectRatio = own.aspectRatio ?? options.aspectRatio;
+    setAspectRatio(root, aspectRatio);
+    if (!aspectRatio) {
+      media.addEventListener('loadedmetadata', () => {
+        if (media.videoWidth) setAspectRatio(root, `${media.videoWidth}:${media.videoHeight}`);
+      }, { signal });
+    }
     bridge.reset();
     player.poster = next.poster?.url ?? '';
     emit('posterchange');
@@ -231,8 +235,9 @@ export function createLayer({ root, media, options, emit }: LayerInit): Layer {
       media.loop = loop;
     },
     setControls,
-    setFluid: (fluid) => {
-      root.classList.toggle('cld-fluid', fluid);
+    // Every player has the fluid layout (Video.js 10); the value is kept for isFluid() only
+    setFluid: (value) => {
+      fluid = value;
     },
     maximize: () => void player.store.requestFullscreen().catch(ignore),
     exitMaximize: () => void player.store.exitFullscreen().catch(ignore),
@@ -268,7 +273,7 @@ export function createLayer({ root, media, options, emit }: LayerInit): Layer {
         return controls;
       },
       get fluid() {
-        return root.classList.contains('cld-fluid');
+        return fluid;
       },
     },
     videojs: player,

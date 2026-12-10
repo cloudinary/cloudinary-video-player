@@ -4,7 +4,7 @@ import '../shell/shell.css';
 import { defineElement } from '../shell/element.js';
 import { player, players, videoPlayer, videoPlayers } from '../shell/factories.js';
 import { setLoaders } from '../shell/load-player.js';
-import type { LayerModule, PosterModule } from '../shell/types.js';
+import type { LayerModule, PosterModule, ReportModule } from '../shell/types.js';
 import { VideoPlayer } from '../shell/video-player.js';
 
 // At top level: `document.currentScript` is null inside callbacks
@@ -12,6 +12,7 @@ const base = new URL('.', (document.currentScript as HTMLScriptElement).src);
 setLoaders({
   player: () => import(new URL('esm/player.js', base).href) as Promise<LayerModule>,
   poster: () => import(new URL('esm/poster.js', base).href) as Promise<PosterModule>,
+  report: () => import(new URL('esm/report.js', base).href) as Promise<ReportModule>,
 });
 
 const global = window as Window & { cloudinary?: object };
