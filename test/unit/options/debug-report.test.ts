@@ -28,6 +28,11 @@ describe('debugReport (FR-008)', () => {
     expect(debugReport({ width: 640, height: 360 })).toEqual([]);
   });
 
+  it('[qa:VIDEO-21423/width-height-debug risk:low] says nothing for a width attribute with a height option', () => {
+    expect(debugReport({ width: 500 }, { height: 500 })).toEqual([]);
+    expect(debugReport({ width: '20%' }, { height: 500 })).toEqual(['Option "width" has an invalid value: "20%".']);
+  });
+
   it('names unknown options', () => {
     expect(debugReport({ controlz: true })).toEqual(['Unknown option "controlz": it is ignored.']);
   });
