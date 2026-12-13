@@ -1,6 +1,7 @@
 // Seek thumbnails (T095) on live `demo` media: the Cloudinary sprite of the asset as a `thumbnails` metadata track that
 // Video.js shows in the time slider preview. Failures come from a mocked `fetch`.
 import { afterEach, describe, expect, it, type MockInstance, vi } from 'vitest';
+import { userEvent } from 'vitest/browser';
 import { normalizeOptions } from '../../../src/core/options/normalize.ts';
 import type { SourceOptions } from '../../../src/core/options/types.ts';
 import { buildSource } from '../../../src/core/source/build-source.ts';
@@ -70,6 +71,21 @@ describe('seek thumbnails', () => {
     // A keyboard focus counts as a use too
     slider(mounted).dispatchEvent(new FocusEvent('focusin', { bubbles: true }));
     await expect.poll(() => firstImage(mounted), LIVE).toBe(`${IMAGE}#xywh=0,0,160,90`);
+  });
+
+  it('[qa:VIDEO-21423/thumbnails-keyboard risk:medium] shows the thumbnail from the keyboard: focus on the time slider, then an arrow key', LIVE_TEST, async () => {
+    const mounted = load(DEMO.seaTurtle);
+    // The control bar shows once the video started
+    await mounted.media.play();
+    mounted.media.pause();
+    await expect.poll(() => tracks(mounted).length, LIVE).toBe(1);
+    const input = slider(mounted).querySelector<HTMLElement>('[role="slider"]') ?? slider(mounted);
+    input.focus();
+    await userEvent.keyboard('{ArrowRight}');
+    const image = mounted.root.querySelector('.media-slider-thumbnail-image') as HTMLImageElement;
+    await expect.poll(() => image.getAttribute('src'), LIVE).toBe(IMAGE);
+    const preview = mounted.root.querySelector('.media-time-slider-preview') as HTMLElement;
+    await expect.poll(() => getComputedStyle(preview).opacity, LIVE).toBe('1');
   });
 
   it('shows the thumbnail of the pointer time in the time slider preview', LIVE_TEST, async () => {

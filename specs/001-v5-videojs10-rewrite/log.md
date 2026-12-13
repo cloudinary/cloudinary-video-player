@@ -707,3 +707,16 @@ Developer decisions (all fixed):
   `autoplay` plays. The default source has a 200 KB budget; HLS `metadata` one segment and its init file at most.
   Break checks: each fix reverted on its own (the HLS handoff, `lazy`, `schedule`, the sprite), and `preload: 'auto'`
   for all, fail the spec. On the shell branch, `engines.test.ts` checks the same preload values without the network.
+
+## 17. v4-to-v5 regressions, fourth run (2026-12-13)
+
+- **#24 (Medium, fixed on skin)**: without controls (the default), a click on the video played or paused it, and a
+  double click went fullscreen; v4 ignores both. Developer decision: with `controls: false` the player is a playing
+  box with no interactivity. `setControls` now also disables the skin's `media-gesture` and `media-hotkey` elements, and
+  turns them on with the controls. Test: `no-controls.test.ts`. A later option for "transparent" controls (gestures
+  without a visible bar) is possible; not planned.
+- **#23 (Low, open)**: a scheduled player inside its slot ignores `preload` and loads nothing before play; v4 4.1.7
+  loads it as a normal player (38 to 96 KB; about 1.5 MB with `preload: 'auto'`). The §16 probe row "Schedule inside
+  its slot ... v4 0" is wrong: its schedule used `Wednesday`, so v4 did not see the slot. Waiting for the decision.
+- Test gaps closed: `width-height-debug-layers` (factories, the report reads the layers together) and
+  `thumbnails-keyboard` (focus and an arrow key show the thumbnail and the preview).
