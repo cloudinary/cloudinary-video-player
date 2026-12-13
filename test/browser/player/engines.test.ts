@@ -104,9 +104,11 @@ describe('preload', () => {
     expect(mounted.media.preload).toBe('none');
   });
 
-  it('[qa:VIDEO-21423/deferred-player-preload risk:medium] loads no media for a lazy or scheduled player until play, as v4', () => {
+  it('[qa:VIDEO-21423/schedule-in-slot-preload risk:medium] a lazy or scheduled player keeps its `preload` option once it opens', () => {
+    const schedule = { weekly: [{ day: 'Monday', start: '00:00', duration: 1 }] };
     expect(mountLayer().media.preload).toBe('metadata');
-    expect(mountLayer({ lazy: true }).media.preload).toBe('none');
-    expect(mountLayer({ schedule: { weekly: [{ day: 'Monday', start: '00:00', duration: 1 }] }, preload: 'auto' }).media.preload).toBe('none');
+    expect(mountLayer({ lazy: true }).media.preload).toBe('metadata');
+    expect(mountLayer({ schedule, preload: 'auto' }).media.preload).toBe('auto');
+    expect(mountLayer({ schedule, preload: 'none' }).media.preload).toBe('none');
   });
 });
