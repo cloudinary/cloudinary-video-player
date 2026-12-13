@@ -1,6 +1,6 @@
 # Implementation Plan: v5 examples workbench
 
-**Spec**: `spec.md` | **Date**: 2026-12-13 | **Status**: Phase 2 done (page on the Vite site)
+**Spec**: `spec.md` | **Date**: 2026-12-13 | **Status**: Phase 3 done (workbench tests)
 
 ## Summary
 
@@ -68,8 +68,9 @@ check see the same page; no test changes.
 2. **Page** (done): move the mockup into `examples/src/*.ts` on the Vite site; `index.html` redirect;
    presets in the flat form (Q-1) with a `description` (Q-3) and a `label` per player (Q-4).
    Remove the v4 pages from `docs/` and `docs/es-modules/`, keeping the two Netlify files (Q-5).
-3. **Tests**: run the e2e suite against the new page; change what breaks; add one spec for the
-   rail filter, the Config edit link and the theme switch; axe in both themes.
+3. **Tests** (done): the e2e suite runs unchanged on the new page (Phase 2). `test/e2e/workbench.spec.ts`
+   adds the rail filter, a Config edit (invalid JSON, run again, the link, Reset) and the theme switch
+   with axe on each tab panel in the light theme; the other specs run axe on the dark theme.
 4. **Docs**: README section "Examples" and the Netlify preview check.
 
 ## Risks
