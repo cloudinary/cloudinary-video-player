@@ -2,8 +2,8 @@ import type { Page } from '@playwright/test';
 import { expect, test as base } from './fixtures/example-page.ts';
 
 // What a player downloads from Cloudinary before play: media is billed delivery, and a page with many players pays it
-// for each one. As v4: `preload: 'none'`, a lazy player and a scheduled player load no media; `metadata` loads a little;
-// the seek thumbnail image waits for the first use of the time slider.
+// for each one. `preload: 'none'` loads no media; `metadata` loads a little; a lazy or scheduled player loads no media
+// before it opens, then follows `preload`; the seek thumbnail image waits for the first use of the time slider.
 //
 // A "not loaded" check needs time to pass: each page also has a control player of another asset, made after the tested
 // one, and a check waits until the control loaded what the tested player must not.
@@ -128,16 +128,16 @@ test.describe('network budget before play', () => {
     expect(media(transfers)).toEqual([]);
   });
 
-  test('[qa:VIDEO-21423/lazy-player-on-scroll-no-media risk:high] a lazy player that opens in view loads no video data until play', async ({ page }) => {
+  test('[qa:VIDEO-21423/lazy-player-on-scroll-no-media risk:high] a lazy player with `preload: none` that opens in view loads no video data until play', async ({ page }) => {
     // The control comes once the tested player is ready
-    const transfers = await open(page, { lazy: { loadOnScroll: true } }, {}, "await new Promise((resolve) => player.one('ready', resolve));");
+    const transfers = await open(page, { lazy: { loadOnScroll: true }, preload: 'none' }, {}, "await new Promise((resolve) => player.one('ready', resolve));");
     await controlLoaded(page);
     expect(media(transfers)).toEqual([]);
     expect(await readyState(page, 1)).toBe(HAVE_NOTHING);
     await expectPlaysOnPlay(page);
   });
 
-  test('[qa:VIDEO-21423/scheduled-player-no-media risk:high] a scheduled player loads no video data, also after `loadPlayer()`', async ({ page }) => {
+  test('[qa:VIDEO-21423/scheduled-player-no-media risk:high] a scheduled player loads no video data outside its slot, nor after `loadPlayer()` with `preload: none`', async ({ page }) => {
     // Wednesday noon, outside the Monday window
     await page.clock.install({ time: new Date('2026-12-16T12:00:00Z') });
     const schedule = { weekly: [{ day: 'Monday', start: '00:00', duration: 1 }] };
@@ -146,7 +146,7 @@ test.describe('network budget before play', () => {
     expect(media(waiting)).toEqual([]);
 
     await page.unrouteAll();
-    const loaded = await open(page, { schedule }, {}, 'await player.loadPlayer();');
+    const loaded = await open(page, { schedule, preload: 'none' }, {}, 'await player.loadPlayer();');
     await controlLoaded(page);
     expect(media(loaded)).toEqual([]);
     expect(await readyState(page, 1)).toBe(HAVE_NOTHING);

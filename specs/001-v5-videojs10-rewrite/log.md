@@ -694,7 +694,7 @@ Developer decisions (all fixed):
 - **HLS `preload`** (shell, `src/player/media.ts`): the hls.js element keeps its own `preload` (default `metadata`) and
   writes it to the `<video>`; v5 now gives it the player's value. The dash.js element of Video.js 10 has no `preload`
   support: DASH was not measured and is not changed.
-- **Lazy and scheduled players** (shell, `src/player/create.ts`): `preload="none"` until play, as v4's placeholder,
+- **Lazy and scheduled players** (replaced in §17: `preload` now applies once they open): `preload="none"` until play, as v4's placeholder,
   which also overrode an explicit `preload` (the probe: 0 bytes in the slot with `preload: 'auto'` on v4 and v5). A
   lazy player that opens in view (`loadOnScroll`) or a scheduled one that opens without play (`loadPlayer()`, or inside
   its slot) loads no media, and plays on `play()`.
@@ -715,8 +715,14 @@ Developer decisions (all fixed):
   box with no interactivity. `setControls` now also disables the skin's `media-gesture` and `media-hotkey` elements, and
   turns them on with the controls. Test: `no-controls.test.ts`. A later option for "transparent" controls (gestures
   without a visible bar) is possible; not planned.
-- **#23 (Low, open)**: a scheduled player inside its slot ignores `preload` and loads nothing before play; v4 4.1.7
-  loads it as a normal player (38 to 96 KB; about 1.5 MB with `preload: 'auto'`). The §16 probe row "Schedule inside
-  its slot ... v4 0" is wrong: its schedule used `Wednesday`, so v4 did not see the slot. Waiting for the decision.
+- **#23 (Low, fixed on shell)**: a scheduled player inside its slot ignored `preload` and loaded nothing before play;
+  v4 4.1.7 loads it as a normal player (38 to 96 KB; about 1.5 MB with `preload: 'auto'`). The §16 probe row "Schedule
+  inside its slot ... v4 0" is wrong: its schedule used `Wednesday`, so v4 did not see the slot. Developer decision:
+  `preload` and `lazy`/`schedule` are independent. Before it opens, a lazy or scheduled player shows the poster and
+  loads no media; once open (a click, `loadOnScroll`, its slot, or `loadPlayer()`), it uses `preload`. This replaces
+  the §16 "lazy and scheduled players" rule. Change from v4: after `loadPlayer()` v4 used `none`; v5 uses `preload`
+  (default `metadata`), so set `preload: 'none'` for 0 bytes. Test: `schedule-in-slot-preload` (engines).
 - Test gaps closed: `width-height-debug-layers` (factories, the report reads the layers together) and
   `thumbnails-keyboard` (focus and an arrow key show the thumbnail and the preview).
+- **For T116**: "A lazy or scheduled player shows only its poster until it opens, then uses preload (default
+  metadata). v4 used preload none after loadPlayer(): set preload: 'none' to load no video before play."
