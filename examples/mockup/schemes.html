@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Code color schemes · v5 examples mockup</title>
+  <link rel="stylesheet" href="mockup.css">
+  <style>
+    body { overflow: auto; height: auto; }
+    main { max-width: 1280px; margin: 0 auto; padding: var(--sp-5) var(--sp-4); }
+    h1 { margin: 0 0 var(--sp-1); font-size: var(--fs-lg); }
+    .lead { margin: 0 0 var(--sp-4); color: var(--fg-muted); }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr)); gap: var(--sp-4); }
+    .scheme { display: flex; flex-direction: column; gap: var(--sp-2); min-width: 0; }
+    .scheme h2 { margin: 0; font-size: var(--fs-md); }
+    .scheme pre { margin: 0; padding: var(--sp-3); overflow: auto; border-radius: var(--radius-sm); font: var(--fs-sm) / 1.6 var(--mono); }
+    .legend { display: flex; flex-wrap: wrap; gap: var(--sp-1) var(--sp-3); margin: 0; padding: 0; list-style: none; font-size: var(--fs-xs); color: var(--fg-muted); }
+    .legend li { display: flex; align-items: center; gap: var(--sp-1); }
+    .swatch { width: 10px; height: 10px; border-radius: 2px; }
+    .fixed { color: var(--warning); }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Code color schemes</h1>
+    <p class="lead">The same code in each scheme. Colors under 4.5:1 contrast (WCAG AA) are made lighter or darker until they pass; the legend shows the ratio and marks each changed color.</p>
+    <div class="grid" id="grid"></div>
+  </main>
+  <script type="module">
+    const SAMPLE = `<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/cloudinary-video-player@5/dist/player.min.css">
+<video id="player-1" class="cld-video-player" controls muted></video>
+<script>
+  // Captions from a VTT file
+  const player = cloudinary.videoPlayer('player-1', {
+    "cloudName": "demo",
+    "publicId": "outdoors",
+    "loop": true,
+    "playbackRates": [0.5, 1, 1.5, 2],
+    "textTracks": {
+      "captions": { "label": "English", "default": true }
+    }
+  });
+</scr` + `ipt>`;
+
+    // Same tokenizer as the workbench.
+    const TOKENS = new RegExp([
+      String.raw`(?<comment>\/\/.*|<!--[\s\S]*?-->)`,
+      String.raw`(?<string>"(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*'|` + '`[^`]*`)',
+      String.raw`(?<keyword>\b(?:const|let|import|from|await|new|function|return)\b|(?<=<\/?)[a-z][\w-]*)`,
+      String.raw`(?<key>\b[A-Za-z_$][\w$-]*(?=\s*[:=](?!:)))`,
+      String.raw`(?<number>\b\d+(?:\.\d+)?\b|\b(?:true|false|null)\b)`,
+    ].join('|'), 'g');
+
+    const SCHEMES = [
+      { name: 'Monokai (current)', bg: '#272822', fg: '#f8f8f2', keyword: '#ff6188', string: '#e6db74', number: '#ae81ff', key: '#a6e22e', comment: '#9a9580' },
+      { name: 'One Dark', bg: '#282c34', fg: '#abb2bf', keyword: '#c678dd', string: '#98c379', number: '#d19a66', key: '#e06c75', comment: '#5c6370' },
+      { name: 'Dracula', bg: '#282a36', fg: '#f8f8f2', keyword: '#ff79c6', string: '#f1fa8c', number: '#bd93f9', key: '#50fa7b', comment: '#6272a4' },
+      { name: 'Solarized Dark', bg: '#002b36', fg: '#93a1a1', keyword: '#859900', string: '#2aa198', number: '#d33682', key: '#268bd2', comment: '#586e75' },
+      { name: 'GitHub Dark', bg: '#0d1117', fg: '#e6edf3', keyword: '#ff7b72', string: '#a5d6ff', number: '#79c0ff', key: '#7ee787', comment: '#8b949e' },
+      { name: 'GitHub Light (follows the light theme)', bg: '#f6f8fa', fg: '#1f2328', keyword: '#cf222e', string: '#0a3069', number: '#0550ae', key: '#116329', comment: '#6e7781' },
+    ];
+    const TYPES = ['keyword', 'key', 'string', 'number', 'comment'];
+
+    const rgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+    const hex = (c) => `#${c.map((v) => Math.round(v).toString(16).padStart(2, '0')).join('')}`;
+    const lum = (c) => {
+      const [r, g, b] = c.map((v) => v / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    };
+    const ratio = (a, b) => {
+      const [x, y] = [lum(rgb(a)), lum(rgb(b))].sort((p, q) => q - p);
+      return (x + 0.05) / (y + 0.05);
+    };
+    // Mix toward white on a dark background (black on a light one) until AA passes.
+    const passing = (color, bg) => {
+      const target = lum(rgb(bg)) < 0.2 ? [255, 255, 255] : [0, 0, 0];
+      let mixed = color;
+      for (let t = 0; ratio(mixed, bg) < 4.5 && t <= 1; t += 0.02) {
+        mixed = hex(rgb(color).map((v, i) => v + (target[i] - v) * t));
+      }
+      return mixed;
+    };
+
+    const el = (tag, props = {}, ...children) => {
+      const node = Object.assign(document.createElement(tag), props);
+      node.append(...children);
+      return node;
+    };
+
+    function render(scheme) {
+      const colors = Object.fromEntries(TYPES.map((type) => [type, passing(scheme[type], scheme.bg)]));
+      const pre = el('pre', { tabIndex: 0 });
+      pre.style.background = scheme.bg;
+      pre.style.color = scheme.fg;
+      let last = 0;
+      for (const match of SAMPLE.matchAll(TOKENS)) {
+        let type = Object.keys(match.groups).find((name) => match.groups[name] !== undefined);
+        const end = match.index + match[0].length;
+        if (type === 'string' && /^\s*:/.test(SAMPLE.slice(end))) type = 'key';
+        const span = el('span', { textContent: match[0] });
+        span.style.color = colors[type];
+        if (type === 'comment') span.style.fontStyle = 'italic';
+        pre.append(SAMPLE.slice(last, match.index), span);
+        last = end;
+      }
+      pre.append(SAMPLE.slice(last));
+
+      const legend = el('ul', { className: 'legend' }, ...TYPES.map((type) => {
+        const swatch = el('span', { className: 'swatch' });
+        swatch.style.background = colors[type];
+        const changed = colors[type] !== scheme[type];
+        return el('li', {}, swatch, `${type} ${ratio(colors[type], scheme.bg).toFixed(1)}`,
+          ...(changed ? [el('span', { className: 'fixed', textContent: `(was ${scheme[type]}, ${ratio(scheme[type], scheme.bg).toFixed(1)})` })] : []));
+      }));
+      return el('section', { className: 'scheme' }, el('h2', { textContent: scheme.name }), pre, legend);
+    }
+
+    document.getElementById('grid').append(...SCHEMES.map(render));
+  </script>
+</body>
+</html>
