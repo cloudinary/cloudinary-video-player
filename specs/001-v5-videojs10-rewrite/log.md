@@ -657,6 +657,8 @@ started and merged up the stack, each with its `[qa:VIDEO-21423/...]` test:
     no effect."
   - "A fluid player with a width attribute filled its container in v4. In v5 the attribute caps it; remove the
     attribute to fill the container."
+  - "A v4 player without fluid or width took the video's own size; v5 fills its container: set width for a smaller
+    player."
   - "loadPlayer() loads a lazy player and plays it, as a click on its poster."
   - "For your own error text, listen to error and show it; player.videojs.error() is gone."
   - "Events: seek fires after seeked; the ready callback runs before the ready event; eventData has no originalType;
@@ -664,4 +666,8 @@ started and merged up the stack, each with its `[qa:VIDEO-21423/...]` test:
   - "player.videojs is the Video.js 10 player element (undefined before ready), an escape hatch with no stability
     promise, not the Video.js 8 player. player.videoElement is gone: use player.el().querySelector('video').
     player.options is a frozen, read-only copy of the normalized options."
-
+- **Third run (2026-12-13)**: #5, #18 and #19 confirmed fixed. Developer decisions: #21 (a v4 player without `fluid` or
+  `width` took the video's own size, as on the multiple-players and transformations pages) is documented only, the one
+  layout stays; the T116 line above covers it. #22: `debugReport` now takes all the option layers, so a `width`
+  attribute with a `height` option gives no false "no effect" message. The `width` and `height` test markers are
+  `width-height-options` and `width-height-debug` (no docs page sets these options).
