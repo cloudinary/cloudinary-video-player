@@ -485,6 +485,7 @@ button:disabled, select:disabled, input:disabled {
 /* One player: as large as the stage allows (width and height), centered. */
 .stage[data-count="1"] { grid-template-columns: minmax(0, 1fr); align-content: center; }
 .stage[data-count="1"] .player { justify-self: center; width: 100%; }
+.stage { container-type: inline-size; }
 @media (min-width: 900px) {
   .stage { container-type: size; }
   .stage[data-count="1"] .player { width: min(100%, (100cqh - var(--sp-4)) * 16 / 9); }
@@ -496,7 +497,34 @@ button:disabled, select:disabled, input:disabled {
   gap: var(--sp-1);
   min-width: 0;
 }
-.player-head { color: var(--fg-muted); font-size: var(--fs-xs); }
+/* Several players: one per row, each with its setup beside it (below it on narrow stages). */
+.stage:not([data-count="1"]) { grid-template-columns: minmax(0, 1fr); }
+.stage:not([data-count="1"]) .player {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  align-items: start;
+  gap: var(--sp-3);
+  padding-bottom: var(--sp-3);
+  border-bottom: 1px solid var(--border);
+}
+.stage:not([data-count="1"]) .player:last-child { border-bottom: 0; }
+@container (max-width: 640px) {
+  .stage:not([data-count="1"]) .player { grid-template-columns: minmax(0, 1fr); }
+}
+.setup { display: flex; flex-direction: column; gap: var(--sp-1); min-width: 0; }
+.setup-title { margin: 0; font-size: var(--fs-md); font-weight: 600; }
+.setup-id { margin: 0; color: var(--fg-muted); font-size: var(--fs-xs); }
+.setup-code {
+  margin: 0;
+  padding: var(--sp-2);
+  overflow: auto;
+  max-height: 12lh;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  color: var(--fg);
+}
 .player .media {
   /* Keeps the player's own layers under the page chrome (sticky title bar, drawer). */
   isolation: isolate;

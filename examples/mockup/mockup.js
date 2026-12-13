@@ -30,6 +30,28 @@ const MEDIA_EVENTS = [
   'seeking', 'seeked', 'ended', 'ratechange', 'volumechange', 'error',
 ];
 // Short notes per preset for the mockup; the real page would read a `description` field (spec Q-3).
+// What each player of a multi-player preset shows (spec Q-4: a `label` on each player).
+const LABELS = {
+  'multiple-players': ['Loops', 'Sepia effect on the video', 'Jump controls and a blurred poster'],
+  colors: ['Custom base and accent colors', 'Light skin with a red accent'],
+  title: ['Title and description options', 'Title from the source info'],
+  'all-controls': ['Dark skin', 'Light skin'],
+  'adaptive-streaming': ['HLS', 'DASH', 'HLS with the fast-start strategy'],
+  captions: ['Captions and an SRT subtitle file', 'Transcript captions with word highlight'],
+  playlist: ['Playlist from a list of public IDs', 'Playlist from a tag'],
+  'playlist-widget': ['Vertical widget, from a tag', 'Horizontal widget', 'Widget in another element'],
+};
+
+// The settings that make one player differ from the others: options with a different value,
+// the public ID and the calls. Shared settings (for example cloudName) are left out.
+function setupOf(player, players) {
+  const same = (key) => players.every((other) => JSON.stringify(other.options[key]) === JSON.stringify(player.options[key]));
+  const lines = Object.entries(player.options).filter(([key]) => !same(key)).map(([key, value]) => `${key}: ${JSON.stringify(value)}`);
+  if (player.source && !players.every((other) => other.source === player.source)) lines.unshift(`publicId: ${JSON.stringify(player.source)}`);
+  for (const [method, ...args] of player.calls ?? []) lines.push(`${method}(${args.map((arg) => JSON.stringify(arg)).join(', ')})`);
+  return lines.join('\n');
+}
+
 const DESCRIPTIONS = {
   'minimal-v4': 'The smallest v4 setup runs unchanged: a cloud name and a public ID.',
   api: 'source() and play() in the same task as the factory: the player runs them once it is ready.',
@@ -314,8 +336,16 @@ async function run() {
     const media = el('div', { className: 'media' });
     const section = el('section', { className: 'player' });
     section.setAttribute('aria-label', label);
-    if (state.players.length > 1) section.append(el('p', { className: 'player-head mono', textContent: `${id} · ${player.source ?? player.calls?.[0]?.[1] ?? ''}` }));
     section.append(media);
+    if (state.players.length > 1) {
+      // Each player shows a different setup: name it and show what differs, next to the player.
+      const setup = setupOf(player, state.players);
+      section.append(el('div', { className: 'setup' },
+        el('h2', { className: 'setup-title', textContent: preset.players[index].label ?? LABELS[preset.id]?.[index] ?? `Player ${index + 1}` }),
+        el('p', { className: 'setup-id mono', textContent: id }),
+        setup ? el('pre', { className: 'setup-code mono', textContent: setup }) : el('p', { className: 'setup-id', textContent: 'Same settings as the other players.' }),
+      ));
+    }
     stage.append(section);
     // Media events do not bubble: listen on the <video> itself (the element mode makes its own,
     // so a capturing listener on the wrapper sees those).

@@ -27,7 +27,7 @@ easy to see and to share. This feature brings that workbench to the v5 examples,
 
 ### Decided (2026-12-13, with the developer)
 
-- **Target**: `examples/`. The v4 pages in `docs/` are not changed (Phase 6 removes them).
+- **Target**: `examples/`. The v4 demo pages in `docs/` are removed in this feature (Q-5).
 - **Shape**: one workbench page for all presets, not a restyle of each page.
 - **Inspector tabs**: Code, Events, Config (live JSON), Console.
 - **Theme**: dark by default, after the Compare Lab; a switch to a light theme, if it stays small.
@@ -142,3 +142,12 @@ address, so a link shares the changed example.
   tests keep working unchanged. Further test changes only where a test breaks.
 - **Q-3 Descriptions → yes.** The preset comments explain what to look for, so they move to a
   `description` field on `Preset` and show under the title.
+- **Q-4 Several players → show each setup.** Each player of a preset shows a different setup, so
+  the stage does not hide it: one player per row, with a `label` (a new field on each player) and
+  the settings that differ from the other players (options, public ID, calls) beside it, below it
+  on a narrow stage. No grid of small players.
+- **Q-5 `docs/` → remove the v4 pages now.** Nothing on `v5` uses them: the v4 configuration
+  samples are already in `test/fixtures/v4-configs/`, and `master` keeps the pages. Keep
+  `docs/es-modules/netlify.toml` and `docs/es-modules/package.json` (the Netlify site's base
+  directory, which builds the v5 preview). This moves rewrite task T121 into this feature; its
+  coverage check (every kept v4 feature has a preset, SC-003) uses the page list on `master`.
