@@ -112,8 +112,7 @@ address, so a link shares the changed example.
   `index.html` opens the workbench.
 - **FR-003**: The player runs in the page (no frame): the code panel shows exactly what runs.
 - **FR-004**: Inspector tabs Code, Events, Config, Console, with the ARIA tab pattern.
-- **FR-005**: Status bar: errors and warnings count (opens the Console), run state, player version
-  and build.
+- **FR-005**: Status bar: errors and warnings count (opens the Console), run state and delivery mode (the player version is not public API, so it is left out).
 - **FR-006**: Dark theme by default; a theme switch to light that is kept in `localStorage`; both
   themes meet WCAG 2.2 AA contrast.
 - **FR-007**: Keyboard: every control reachable, visible focus, shortcuts listed in a dialog (`?`).
