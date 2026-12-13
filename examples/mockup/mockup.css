@@ -20,8 +20,8 @@
   --warning: #cca700;
   --success: #89d185;
   /* Code: Monokai on a darker background, in both themes (comment made lighter for AA).
-     Contrast on --code-bg: fg 16.4, pink 4.6, yellow 12.3, purple 6.1, green 11.3, comment 5.8. */
-  --code-bg: #191a17;
+     Contrast on --code-bg: fg 18.1, pink 5.1, yellow 13.6, purple 6.8, green 12.5, comment 6.4. */
+  --code-bg: #0e0e0c;
   --code-fg: #f8f8f2;
   --code-pink: #f92672;
   --code-yellow: #e6db74;
