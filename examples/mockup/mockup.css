@@ -19,9 +19,9 @@
   --danger: #f48771;
   --warning: #cca700;
   --success: #89d185;
-  /* Code: Monokai on a darker background, in both themes (comment made lighter for AA).
-     Contrast on --code-bg: fg 18.1, pink 5.1, yellow 13.6, purple 6.8, green 12.5, comment 6.4. */
-  --code-bg: #0e0e0c;
+  /* Code: Monokai colors (comment made lighter for AA). Dark theme: on the panel background;
+     light theme: a dark block (below). Contrast, dark / light: fg 17.6, pink 5.0, yellow 13.2, purple 6.6, green 12.1, comment 6.2 / fg 16.4, pink 4.6, yellow 12.3, purple 6.1, green 11.3, comment 5.8. */
+  --code-bg: var(--surface);
   --code-fg: #f8f8f2;
   --code-pink: #f92672;
   --code-yellow: #e6db74;
@@ -72,6 +72,7 @@
   --danger: #b42318;
   --warning: #8a5a00;
   --success: #1a7f37;
+  --code-bg: #191a17;
   --backdrop: rgb(0 0 0 / 0.35);
   --shadow-high: 0 12px 32px rgb(0 0 0 / 0.18);
 }
