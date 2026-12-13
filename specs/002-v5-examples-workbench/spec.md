@@ -129,15 +129,16 @@ address, so a link shares the changed example.
 - **SC-003**: axe (WCAG 2.2 AA tags) finds no violation in either theme.
 - **SC-004**: The page works at 390 px wide and at 1920 px wide.
 
-## Open questions
+## Clarifications
 
-- **Q-1 Flat options per player.** A preset player has `options`, `source` and `calls`; some
-  presets pass source options through `calls: [['source', id, {…}]]`. Flat JSON needs the presets to
-  move those source options to the top level (`publicId` and the source options next to the player
-  options). Is that the v5 direction for every source option (text tracks, chapters,
-  `videoSources`, `info`, recommendations)? Until it is, the Config tab edits `options` + `publicId`
-  and shows `calls` as read-only.
-- **Q-2 End-to-end rethink.** Which parts of `test/e2e/` change with this page (for example, open a
-  preset by address and keep `window.examples`) is decided in the plan review, not here.
-- **Q-3 Description per preset.** The comments in `presets/*.ts` explain each preset. Move them to a
-  `description` field so the page can show them?
+### Session 2026-12-13
+
+- **Q-1 Flat options → yes.** v5 takes a flat configuration in general: `cloudName`, `publicId` and
+  the source options (text tracks, chapters, `videoSources`, `info`, recommendations, …) sit next
+  to the player options. A separate `source(id, options)` call stays possible. The presets move to
+  the flat form; only presets that show the `source()` call itself (for example "Player API") keep
+  it in `calls`. The Config tab edits the flat object; any `calls` that are left show as read-only.
+- **Q-2 End-to-end → KISS.** `player.html` redirects to the workbench with the same query; the
+  tests keep working unchanged. Further test changes only where a test breaks.
+- **Q-3 Descriptions → yes.** The preset comments explain what to look for, so they move to a
+  `description` field on `Preset` and show under the title.

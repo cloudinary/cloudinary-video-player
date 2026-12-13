@@ -369,6 +369,7 @@ button:disabled, select:disabled, input:disabled {
   text-transform: uppercase;
 }
 .count { color: var(--fg-muted); font-size: var(--fs-xs); }
+.rail-close { display: none; }
 
 .filter { padding: 0 var(--sp-2) var(--sp-2); }
 
@@ -425,11 +426,6 @@ button:disabled, select:disabled, input:disabled {
   .preset, .group-toggle { min-height: var(--row); }
 }
 
-/* ---------- Editor and stage ---------- */
-@media (pointer: coarse) {
-  .group-toggle, .preset, .btn-small, [role="tab"] { min-height: var(--row); }
-  .side-open { min-width: var(--row); min-height: var(--row); }
-
 /* ---------- Title bar: delivery modes ---------- */
 
 .delivery { margin: 0 auto; }
@@ -481,13 +477,19 @@ button:disabled, select:disabled, input:disabled {
   min-height: 0;
   overflow: auto;
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 360px), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
   align-content: start;
   gap: var(--sp-3);
   padding: 0 var(--sp-4) var(--sp-4);
 }
-/* One player: as large as the stage height allows, centered. */
-.stage[data-count="1"] { grid-template-columns: minmax(0, min(100%, 960px)); justify-content: center; }
+/* One player: as large as the stage allows (width and height), centered. */
+.stage[data-count="1"] { grid-template-columns: minmax(0, 1fr); align-content: center; }
+.stage[data-count="1"] .player { justify-self: center; width: 100%; }
+@media (min-width: 900px) {
+  .stage { container-type: size; }
+  .stage[data-count="1"] .player { width: min(100%, (100cqh - var(--sp-4)) * 16 / 9); }
+  .stage[data-count="1"][data-layout="scroll"] { align-content: start; }
+}
 .player {
   display: flex;
   flex-direction: column;
@@ -496,6 +498,8 @@ button:disabled, select:disabled, input:disabled {
 }
 .player-head { color: var(--fg-muted); font-size: var(--fs-xs); }
 .player .media {
+  /* Keeps the player's own layers under the page chrome (sticky title bar, drawer). */
+  isolation: isolate;
   overflow: hidden;
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
@@ -734,20 +738,33 @@ button.status-item:hover, a.status-item:hover { background: var(--surface-3); co
     grid-template-rows: auto auto var(--status-h);
     grid-template-areas: "title" "main" "status";
   }
-  .titlebar { flex-wrap: wrap; padding: var(--sp-1) 0; }
+  /* Sticky, so the examples button stays in reach on a long page. */
+  .titlebar {
+    position: sticky;
+    top: 0;
+    z-index: 15;
+    flex-wrap: wrap;
+    padding: var(--sp-1) 0;
+    background: var(--bg);
+  }
   .brand { display: none; }
   .delivery { order: 3; width: 100%; margin: 0; }
   .delivery .segmented { display: flex; }
   .delivery li { flex: 1; }
   .delivery a { justify-content: center; width: 100%; }
   .label-wide, .status-wide { display: none; }
+  .rail-close { display: inline-grid; margin-left: auto; }
+  /* Icon only on small screens: the same weight as the other title bar buttons. */
+  #copy-link { width: var(--row); padding: 0; justify-content: center; border-color: transparent; background: transparent; color: var(--fg-muted); }
+  #copy-link:hover { background: var(--surface-3); color: var(--fg); }
+  .panel-head .count { margin-left: var(--sp-2); }
   .title-actions { margin-left: auto; }
   .rail {
     position: fixed;
-    z-index: 10;
-    top: calc(var(--title-h) + var(--sp-1));
-    bottom: calc(var(--status-h) + var(--sp-1));
+    top: var(--sp-1);
+    bottom: var(--sp-1);
     left: var(--sp-1);
+    z-index: 20;
     width: min(320px, calc(100vw - 2 * var(--sp-4)));
     margin: 0;
     box-shadow: var(--shadow-high);

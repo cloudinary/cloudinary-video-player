@@ -27,7 +27,7 @@ its test contract.
 examples/
 ├── index.html            # the workbench (rail + stage + inspector); `?preset=&delivery=&config=`
 ├── player.html           # kept: redirects to index.html with the same query (old links, tests)
-├── presets/              # unchanged data (+ optional `description`, Q-3)
+├── presets/              # flat options per player (Q-1) and a `description` field (Q-3)
 └── src/
     ├── examples.css      # tokens (dark default, [data-theme="light"]) and the workbench layout
     ├── workbench.ts      # rail, routing (address ⇄ state), tabs, shortcuts, theme
@@ -61,7 +61,7 @@ later step can point the fixture at `index.html` directly.
 1. **Mockup** (this step): static `examples/mockup/` page with the real v5 build (`dist/` from
    commit `cb5b2fc`), all presets, the four tabs, both themes. Not wired into Vite or the tests.
 2. **Page**: move the mockup into `examples/src/*.ts` on the Vite site; `player.html` redirect;
-   presets `description` (if Q-3 is yes).
+   presets in the flat form (Q-1) with a `description` (Q-3).
 3. **Tests**: run the e2e suite against the new page; change what breaks; add one spec for the
    rail filter, the Config edit link and the theme switch; axe in both themes.
 4. **Docs**: README section "Examples" and the Netlify preview check.

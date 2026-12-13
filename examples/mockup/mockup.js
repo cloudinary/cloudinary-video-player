@@ -1,7 +1,18 @@
 // v5 examples workbench (mockup). One page for every preset: rail, stage, inspector.
 // The players run in this page, so the Code tab shows exactly what runs. The edited options are
 // data: parsed as JSON, passed to the public factory, shown with textContent; never evaluated.
-import { presets } from './presets.js';
+import { presets as rawPresets } from './presets.js';
+
+// Flat options (spec Q-1): a first `source(id, options)` call becomes `publicId` plus top-level
+// options. The real presets will be written this way; `source()` stays possible for presets that
+// show the call itself.
+const flatten = (player) => {
+  const [first, ...rest] = player.calls ?? [];
+  if (player.source || first?.[0] !== 'source') return player;
+  const [, publicId, sourceOptions] = first;
+  return { ...player, options: { ...player.options, ...sourceOptions }, source: publicId, calls: rest.length ? rest : undefined };
+};
+const presets = rawPresets.map((preset) => ({ ...preset, players: preset.players.map(flatten) }));
 
 const PLAYER_JS = '../../dist/player.min.js';
 const PLAYER_CSS = '../../dist/player.min.css';
@@ -129,7 +140,7 @@ function snippet(id, player, delivery) {
     const script = player.calls ? `\n<script>\n  const player = document.getElementById('${id}').player;${callLines(player).replaceAll('\n', '\n  ')}\n</script>` : '';
     return `<script src="${CDN}/player.min.js"></script>\n<link rel="stylesheet" href="${CDN}/player.min.css">\n\n<cld-video-player id="${id}" ${elementAttributes(player).map(htmlAttribute).join(' ')}></cld-video-player>${script}`;
   }
-  const options = JSON.stringify(player.options, null, 2).replaceAll('\n', '\n  ');
+  const options = JSON.stringify(player.options, null, 2);
   const source = player.source ? `\nplayer.source('${player.source}');` : '';
   const saved = player.factory === 'player';
   const factory = delivery === 'npm' ? (saved ? 'createPlayer' : 'videoPlayer') : `cloudinary.${player.factory ?? 'videoPlayer'}`;
@@ -367,8 +378,7 @@ function renderHead() {
   $('desc').hidden = !DESCRIPTIONS[preset.id];
   $('edited-tag').hidden = !state.edits;
   // Player picker: Code and Config show one player of a multi-player preset
-  const many = preset.players.length > 1;
-  $('player-pick').hidden = $('player-pick-field').hidden = !many;
+  showPick();
   $('player-pick').replaceChildren(...preset.players.map((_, i) => el('option', { value: i, textContent: `player-${i + 1}` })));
   $('player-pick').value = String(state.pick);
 }
@@ -513,6 +523,13 @@ function runConfig() {
 
 // ---------- Tabs ----------
 
+// The player picker applies to Code and Config, for presets with more than one player.
+function showPick() {
+  const tab = document.querySelector('[role="tab"][aria-selected="true"]')?.id;
+  const hide = state.preset.players.length < 2 || !['tab-code', 'tab-config'].includes(tab);
+  $('player-pick').hidden = $('player-pick-field').hidden = hide;
+}
+
 const tabs = [...document.querySelectorAll('[role="tab"]')];
 function selectTab(tab, focus = false) {
   for (const t of tabs) {
@@ -522,6 +539,7 @@ function selectTab(tab, focus = false) {
     $(t.getAttribute('aria-controls')).hidden = !on;
   }
   $('copy-code').hidden = tab.id !== 'tab-code';
+  showPick();
   $('console-clear').hidden = tab.id !== 'tab-console';
   if (focus) tab.focus();
 }
@@ -600,6 +618,10 @@ $('preset-list').addEventListener('keydown', (event) => {
   items[Math.min(items.length - 1, Math.max(0, i + (event.key === 'ArrowDown' ? 1 : -1)))].focus();
 });
 $('rail-toggle').addEventListener('click', () => setRail($('app').dataset.rail !== 'open'));
+$('rail-close').addEventListener('click', () => {
+  setRail(false);
+  $('rail-toggle').focus();
+});
 $('rerun').addEventListener('click', run);
 $('theme').addEventListener('click', () => applyTheme(document.documentElement.dataset.theme === 'light' ? 'dark' : 'light'));
 $('copy-link').addEventListener('click', (event) => copy(location.href, event.currentTarget, 'Copy link'));
