@@ -83,9 +83,12 @@ export function createLayer({ root, media, options, emit: send }: LayerInit): La
 
   let controls = false;
   let fluid = options.fluid ?? false;
+  // Without controls the player is a playing box, as v4: no taps, double taps or keys act on it either
+  const inputs = [...player.querySelectorAll<HTMLElement & { disabled: boolean }>('media-gesture, media-hotkey')];
   const setControls = (visible: boolean): void => {
     controls = visible;
     controlsBar.style.display = visible ? '' : 'none';
+    for (const input of inputs) input.disabled = !visible;
   };
   setControls(options.controls ?? false);
 
