@@ -9,6 +9,7 @@ export const ads: Preset[] = [
     id: 'ads',
     title: 'Ads (Google IMA)',
     feature: 'Ads',
-    players: [{ options: { cloudName: 'demo', ads: { adTagUrl: AD_TAG } }, source: 'elephants' }],
+    description: "Google's sample VMAP: a pre-roll, a mid-roll at 15 s and a post-roll.",
+    players: [{ options: { cloudName: 'demo', publicId: 'elephants', ads: { adTagUrl: AD_TAG } } }],
   },
 ];
