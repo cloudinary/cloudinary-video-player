@@ -81,5 +81,5 @@ export interface Loaders {
 }
 
 export interface ReportModule {
-  debugReport(raw: Record<string, unknown>): string[];
+  debugReport(...layers: Array<Record<string, unknown>>): string[];
 }
