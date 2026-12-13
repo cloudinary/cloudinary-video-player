@@ -177,8 +177,19 @@ const OPTION_SPECS: Readonly<Record<keyof PlayerOptions, Spec>> = {
 
 const INTERNAL: Readonly<Record<keyof InternalOptions, true>> = { _internalAnalyticsMetadata: true };
 
-/** The debug messages for one layer of raw options, in key order. Secrets warn elsewhere, in every mode. */
-export function debugReport(raw: Record<string, unknown>): string[] {
+/**
+ * The debug messages for the layers of raw options (the attributes, then the options), each in key order, then the
+ * messages for the layers together. Secrets warn elsewhere, in every mode.
+ */
+export function debugReport(...layers: Array<Record<string, unknown>>): string[] {
+  const messages = layers.flatMap(layerReport);
+  // A `width` attribute and a `height` option size the box together
+  const all = Object.assign({}, ...layers) as Record<string, unknown>;
+  if ('height' in all && !('width' in all)) messages.push('Option "height" has no effect without "width".');
+  return messages;
+}
+
+function layerReport(raw: Record<string, unknown>): string[] {
   const messages: string[] = [];
   for (const [key, value] of Object.entries(raw)) {
     if (SECRETS.includes(key) || key in INTERNAL) continue;
@@ -204,7 +215,6 @@ export function debugReport(raw: Record<string, unknown>): string[] {
       messages.push(`Option "${path}" has an invalid value: ${JSON.stringify(valueAt(raw, path))}.`);
     }
   }
-  if ('height' in raw && !('width' in raw)) messages.push('Option "height" has no effect without "width".');
   return messages;
 }
 
