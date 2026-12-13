@@ -65,8 +65,7 @@ export function createLayer({ root, media, options, emit }: LayerInit): Layer {
   if (media.muted) media.volume = MUTED_VOLUME;
   media.loop = options.loop ?? false;
   media.playsInline = options.playsinline ?? false;
-  // A lazy or scheduled player loads no media until play, as v4 (its placeholder set `preload="none"`)
-  media.preload = options.lazy || options.schedule ? 'none' : (options.preload ?? 'metadata');
+  media.preload = options.preload ?? 'metadata';
   media.autoplay = options.autoplayMode === 'always' || (options.autoplay === true && options.autoplayMode !== 'never');
 
   let controls = false;
