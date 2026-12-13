@@ -76,6 +76,12 @@ const readyState = (page: Page, n: number): Promise<number> =>
   page.evaluate((id) => (document.querySelector(`#${id} video, video#${id}`) as HTMLVideoElement).readyState, `player-${n}`);
 /** The control player has its metadata: the tested player had the time to load as much. */
 const controlLoaded = (page: Page): Promise<void> => expect.poll(() => readyState(page, 2)).toBeGreaterThanOrEqual(HAVE_METADATA);
+const currentTime = (page: Page): Promise<number> => page.evaluate(() => (document.querySelector('#player-1 video, video#player-1') as HTMLVideoElement).currentTime);
+/** A player that loaded nothing still plays. */
+async function expectPlaysOnPlay(page: Page): Promise<void> {
+  await page.evaluate(() => (window as unknown as { player: { play(): Promise<void> } }).player.play());
+  await expect.poll(() => currentTime(page)).toBeGreaterThan(0);
+}
 
 test.describe('network budget before play', () => {
   test.skip(({ browserName }) => browserName !== 'chromium', 'Counts bytes through the Chrome DevTools Protocol');
@@ -92,20 +98,26 @@ test.describe('network budget before play', () => {
     await controlLoaded(page);
     expect(media(transfers)).toEqual([]);
     expect(transfers.filter(({ url }) => url.includes(TESTED) && MANIFEST.test(url)).length).toBeLessThanOrEqual(1);
+    await expectPlaysOnPlay(page);
   });
 
-  test('[qa:VIDEO-21423/preload-metadata-budget risk:medium] the default `preload: metadata` loads the start of an MP4 only', async ({ page }) => {
-    // The control buffers with `preload: auto`
-    const transfers = await open(page, { sourceTypes: ['mp4'] }, { sourceTypes: ['mp4'], preload: 'auto' });
-    await expect.poll(() => bytes(media(transfers, CONTROL))).toBeGreaterThan(2048 * KB);
+  test('[qa:VIDEO-21423/preload-none-hls-autoplay risk:medium] an HLS player with `preload: none` and `autoplay` plays', async ({ page }) => {
+    await open(page, { preload: 'none', sourceTypes: ['hls'], autoplay: true, muted: true }, {});
+    await expect.poll(() => currentTime(page)).toBeGreaterThan(0);
+  });
+
+  test('[qa:VIDEO-21423/preload-metadata-budget risk:medium] the default player (`preload: metadata`) loads the start of the video only', async ({ page }) => {
+    // The control buffers with `preload: auto`: 5 times the budget, slower on a busy network
+    const transfers = await open(page, {}, { sourceTypes: ['mp4'], preload: 'auto' });
+    await expect.poll(() => bytes(media(transfers, CONTROL)), { timeout: 20_000 }).toBeGreaterThan(1024 * KB);
+    // One `f_auto:video` file: 34 to 92 KB measured (v4: 45 to 56 KB)
     expect(media(transfers)).toHaveLength(1);
-    // Chrome reads the start of the 27 MB file, and drops the request
-    expect(bytes(media(transfers))).toBeLessThan(1024 * KB);
+    expect(bytes(media(transfers))).toBeLessThan(200 * KB);
   });
 
   test('[qa:VIDEO-21423/preload-metadata-budget-hls risk:medium] an HLS player with `preload: metadata` loads one segment at most', async ({ page }) => {
     const transfers = await open(page, { sourceTypes: ['hls'] }, { sourceTypes: ['hls'], preload: 'auto' });
-    await expect.poll(() => media(transfers, CONTROL).length).toBeGreaterThanOrEqual(4);
+    await expect.poll(() => media(transfers, CONTROL).length, { timeout: 20_000 }).toBeGreaterThanOrEqual(4);
     // The init file and the first segment of one level (v4: 5 segments, about 470 KB)
     expect(media(transfers).length).toBeLessThanOrEqual(2);
   });
@@ -114,6 +126,15 @@ test.describe('network budget before play', () => {
     const transfers = await open(page, { lazy: true }, {});
     await controlLoaded(page);
     expect(media(transfers)).toEqual([]);
+  });
+
+  test('[qa:VIDEO-21423/lazy-player-on-scroll-no-media risk:high] a lazy player that opens in view loads no video data until play', async ({ page }) => {
+    // The control comes once the tested player is ready
+    const transfers = await open(page, { lazy: { loadOnScroll: true } }, {}, "await new Promise((resolve) => player.one('ready', resolve));");
+    await controlLoaded(page);
+    expect(media(transfers)).toEqual([]);
+    expect(await readyState(page, 1)).toBe(HAVE_NOTHING);
+    await expectPlaysOnPlay(page);
   });
 
   test('[qa:VIDEO-21423/scheduled-player-no-media risk:high] a scheduled player loads no video data, also after `loadPlayer()`', async ({ page }) => {
@@ -129,6 +150,7 @@ test.describe('network budget before play', () => {
     await controlLoaded(page);
     expect(media(loaded)).toEqual([]);
     expect(await readyState(page, 1)).toBe(HAVE_NOTHING);
+    await expectPlaysOnPlay(page);
   });
 
   test('[qa:VIDEO-21423/no-sprite-image-before-use risk:high] the seek thumbnail image loads on the first use of the time slider, not before play nor on play', async ({ page }) => {

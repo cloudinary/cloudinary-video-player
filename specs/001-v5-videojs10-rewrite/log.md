@@ -679,12 +679,14 @@ Chrome, `sea_turtle`, before play:
 
 | Case | v4 | v5 before | v5 after |
 |---|---|---|---|
-| Default MP4 (`metadata`) | 45 to 56 KB | 34 to 56 KB | same |
+| Default source (`metadata`, one `f_auto:video` file) | 45 to 56 KB | 34 to 92 KB | same |
 | `preload: 'none'` MP4 | 0 | 0 | 0 |
 | HLS, default | 7 requests, about 470 KB | 4 requests, about 240 KB | same |
 | HLS, `preload: 'none'` | about 470 KB | about 240 KB | master manifest only, 0 media |
 | Lazy, no click / schedule outside its slot | 0 | 0 | 0 |
 | Schedule + `loadPlayer()` | 0, `readyState` 0 | about 20 to 57 KB, `readyState` 4 | 0, `readyState` 0 |
+| Schedule inside its slot, also with `preload: 'auto'` | 0 | not measured | 0 |
+| Lazy with `loadOnScroll`, in view | 0 | not measured | 0 |
 | Sprite image `fl_sprite/<id>.jpg` | not before play | about 11 KB before play | on the first use of the time slider |
 
 Developer decisions (all fixed):
@@ -692,11 +694,16 @@ Developer decisions (all fixed):
 - **HLS `preload`** (shell, `src/player/media.ts`): the hls.js element keeps its own `preload` (default `metadata`) and
   writes it to the `<video>`; v5 now gives it the player's value. The dash.js element of Video.js 10 has no `preload`
   support: DASH was not measured and is not changed.
-- **Lazy and scheduled players** (shell, `src/player/create.ts`): `preload="none"` until play, as v4's placeholder. A
-  scheduled player that opens without play (`loadPlayer()`, or its window opens) loads no media.
+- **Lazy and scheduled players** (shell, `src/player/create.ts`): `preload="none"` until play, as v4's placeholder,
+  which also overrode an explicit `preload` (the probe: 0 bytes in the slot with `preload: 'auto'` on v4 and v5). A
+  lazy player that opens in view (`loadOnScroll`) or a scheduled one that opens without play (`loadPlayer()`, or inside
+  its slot) loads no media, and plays on `play()`.
 - **Sprite image** (features, `thumbnails`): the thumbnails track stays `disabled`, so Video.js reads no cues and loads
   no image, until the first `pointerover` or `focusin` of the time slider; the next sources of the same player show
   them at once. The VTT file still loads with the source (335 bytes), as v4.
-- **Tests**: `test/e2e/network-budget.spec.ts` (Chrome, CDP byte counts). Each "not loaded" check waits until a control
-  player of another asset, made after the tested one, loaded what the tested player must not: no fixed waits.
-  Break checks: each of the three fixes reverted, and `preload: 'auto'` for all, fail the spec.
+- **Tests**: `test/e2e/network-budget.spec.ts` (Chrome, CDP byte counts; it runs in the PR set). Each "not loaded"
+  check waits until a control player of another asset, made after the tested one, loaded what the tested player must
+  not: no fixed waits. The deferred players then play on `play()`, and an HLS player with `preload: 'none'` and
+  `autoplay` plays. The default source has a 200 KB budget; HLS `metadata` one segment and its init file at most.
+  Break checks: each fix reverted on its own (the HLS handoff, `lazy`, `schedule`, the sprite), and `preload: 'auto'`
+  for all, fail the spec. On the shell branch, `engines.test.ts` checks the same preload values without the network.
