@@ -94,3 +94,19 @@ describe('fallback (FR-013)', () => {
     expectSameVideo(mounted);
   }, LIVE_TEST.timeout);
 });
+
+describe('preload', () => {
+  it('[qa:VIDEO-21423/hls-preload-handoff risk:medium] gives the hls.js element the player\'s `preload`, which it writes to the <video>', async () => {
+    const mounted = mountLayer({ preload: 'none' });
+    mounted.layer.source(DEMO.seaTurtle, { sourceTypes: ['hls'] });
+    await expect.poll(() => mounted.engine(), LIVE).toBe('hlsjs-video');
+    expect((mounted.media.parentElement as HTMLElement & { preload: string }).preload).toBe('none');
+    expect(mounted.media.preload).toBe('none');
+  });
+
+  it('[qa:VIDEO-21423/deferred-player-preload risk:medium] loads no media for a lazy or scheduled player until play, as v4', () => {
+    expect(mountLayer().media.preload).toBe('metadata');
+    expect(mountLayer({ lazy: true }).media.preload).toBe('none');
+    expect(mountLayer({ schedule: { weekly: [{ day: 'Monday', start: '00:00', duration: 1 }] }, preload: 'auto' }).media.preload).toBe('none');
+  });
+});
