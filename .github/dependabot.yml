@@ -1,0 +1,28 @@
+version: 2
+
+# Security updates only: open-pull-requests-limit 0 turns version updates off,
+# and the group puts all security fixes for a manifest in one PR.
+updates:
+  - package-ecosystem: 'npm'
+    directory: '/'
+    schedule:
+      interval: 'weekly'
+      day: 'monday'
+    open-pull-requests-limit: 0
+    groups:
+      security:
+        applies-to: security-updates
+        patterns:
+          - '*'
+
+  - package-ecosystem: 'npm'
+    directory: '/docs/es-modules'
+    schedule:
+      interval: 'weekly'
+      day: 'monday'
+    open-pull-requests-limit: 0
+    groups:
+      security:
+        applies-to: security-updates
+        patterns:
+          - '*'

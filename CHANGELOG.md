@@ -1,3 +1,12 @@
+## [4.1.7](https://github.com/cloudinary/cloudinary-video-player/compare/v4.1.6...v4.1.7) (2026-12-03)
+
+
+### Bug Fixes
+
+* raise an error when the auto source type request fails ([#1134](https://github.com/cloudinary/cloudinary-video-player/issues/1134)) ([cbca023](https://github.com/cloudinary/cloudinary-video-player/commit/cbca0236e4a05d35025c21faf70e5dd39d3e91e0))
+
+
+
 ## [4.1.6](https://github.com/cloudinary/cloudinary-video-player/compare/v4.1.5...v4.1.6) (2026-11-08)
 
 
