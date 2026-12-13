@@ -10,7 +10,7 @@ const loadEngine = (engine: Exclude<Engine, 'native'>): Promise<unknown> =>
 // One task: an engine element that leaves the page detaches from the <video> first (S-7).
 const settle = (): Promise<void> => new Promise((resolve) => setTimeout(resolve));
 
-const isEngine = (element: Element | null): element is HTMLElement & { src: string } =>
+const isEngine = (element: Element | null): element is HTMLElement & { src: string; preload: string } =>
   Object.values(ENGINE_TAGS).includes(element?.localName ?? '');
 
 type HlsJsElement = HTMLElement & { source: { src: string; engine: { hlsJs: HlsJsConfig }; minAutoResolution: typeof MIN_AUTO_RESOLUTION } };
@@ -53,8 +53,10 @@ export async function attachRendition(media: HTMLVideoElement, rendition: Rendit
   await loadEngine(engine);
   if (signal.aborted) return null;
   const parent = media.parentElement;
-  const wrapper = isEngine(parent) ? parent : (document.createElement(ENGINE_TAGS[engine]) as HTMLElement & { src: string });
+  const wrapper = isEngine(parent) ? parent : (document.createElement(ENGINE_TAGS[engine]) as HTMLElement & { src: string; preload: string });
   if (wrapper !== parent) {
+    // The hls.js element keeps its own `preload` (default `metadata`) and writes it to the <video>: it gets the player's
+    wrapper.preload = media.preload;
     media.replaceWith(wrapper);
     media.slot = 'media';
     wrapper.append(media);
