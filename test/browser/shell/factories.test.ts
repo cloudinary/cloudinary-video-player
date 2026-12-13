@@ -139,6 +139,17 @@ describe('player()', () => {
     expect(result.el().firstElementChild).toBe(video);
   });
 
+  it('sizes the box from width and height before the saved configuration arrives', async () => {
+    const requests = stubVideoService();
+    page().style.width = '800px';
+    const pending = player(addVideo({ width: '640', height: '360' }), { cloudName: 'demo', publicId: 'sea_turtle' });
+    await expect.poll(() => requests.length).toBe(1);
+    const root = page().querySelector('.cld-video-player') as HTMLElement;
+    expect(root.getBoundingClientRect()).toMatchObject({ width: 640, height: 360 });
+    requests[0]?.respond({});
+    await pending;
+  });
+
   it('calls the ready callback once, with the player', async () => {
     stubVideoService({});
     const ready = vi.fn();
