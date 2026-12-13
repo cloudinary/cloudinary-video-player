@@ -84,7 +84,7 @@ describe('videoPlayer()', () => {
     expect(warn).not.toHaveBeenCalled();
   });
 
-  it('[qa:VIDEO-21423/docs-multiple-players risk:medium] width and height size the box as on v4, and it scales down', async () => {
+  it('[qa:VIDEO-21423/width-height-options risk:medium] width and height size the box as on v4, and it scales down', async () => {
     page().style.width = '800px';
     const size = async (element: HTMLVideoElement, options: PlayerOptions = {}) => {
       const root = videoPlayer(element, { cloudName: 'demo', ...options }).el();
@@ -92,7 +92,7 @@ describe('videoPlayer()', () => {
       const { width, height } = root.getBoundingClientRect();
       return { width, height };
     };
-    // The JS options (docs multiple-players: width 500) and the <video> attributes
+    // The JS options and the <video> attributes
     expect(await size(addVideo(), { width: 500 })).toEqual({ width: 500, height: 281.25 });
     expect(await size(addVideo({ width: '640', height: '360' }))).toEqual({ width: 640, height: 360 });
     expect(await size(addVideo(), { width: 500, height: 100 })).toEqual({ width: 500, height: 100 });
