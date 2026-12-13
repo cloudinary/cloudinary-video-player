@@ -51,6 +51,9 @@ function loadAll(): MountedLayer {
 /** Waits until all four features show. */
 async function allShown(mounted: MountedLayer): Promise<void> {
   await expect.poll(() => chapters(mounted), LIVE).toEqual(Object.values(STARTS));
+  // The thumbnails load on the first use of the time slider
+  await expect.poll(() => mounted.media.querySelector('track[label="thumbnails"]'), LIVE).not.toBeNull();
+  mounted.root.querySelector('media-time-slider')?.dispatchEvent(new PointerEvent('pointerover', { bubbles: true }));
   await expect.poll(() => thumbnailCount(mounted), LIVE).toBeGreaterThan(0);
   await expect.poll(() => graph(mounted), LIVE).not.toBeNull();
   // The default track loads with the source (v4)

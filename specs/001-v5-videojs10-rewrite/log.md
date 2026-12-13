@@ -671,3 +671,32 @@ started and merged up the stack, each with its `[qa:VIDEO-21423/...]` test:
   layout stays; the T116 line above covers it. #22: `debugReport` now takes all the option layers, so a `width`
   attribute with a `height` option gives no false "no effect" message. The `width` and `height` test markers are
   `width-height-options` and `width-height-debug` (no docs page sets these options).
+
+## 16. Network before play: preload and billing (2026-12-13)
+
+Media is billed delivery, and a page with many players pays it for each one. A probe compared v4 (4.1.7 CDN) and v5 in
+Chrome, `sea_turtle`, before play:
+
+| Case | v4 | v5 before | v5 after |
+|---|---|---|---|
+| Default MP4 (`metadata`) | 45 to 56 KB | 34 to 56 KB | same |
+| `preload: 'none'` MP4 | 0 | 0 | 0 |
+| HLS, default | 7 requests, about 470 KB | 4 requests, about 240 KB | same |
+| HLS, `preload: 'none'` | about 470 KB | about 240 KB | master manifest only, 0 media |
+| Lazy, no click / schedule outside its slot | 0 | 0 | 0 |
+| Schedule + `loadPlayer()` | 0, `readyState` 0 | about 20 to 57 KB, `readyState` 4 | 0, `readyState` 0 |
+| Sprite image `fl_sprite/<id>.jpg` | not before play | about 11 KB before play | on the first use of the time slider |
+
+Developer decisions (all fixed):
+
+- **HLS `preload`** (shell, `src/player/media.ts`): the hls.js element keeps its own `preload` (default `metadata`) and
+  writes it to the `<video>`; v5 now gives it the player's value. The dash.js element of Video.js 10 has no `preload`
+  support: DASH was not measured and is not changed.
+- **Lazy and scheduled players** (shell, `src/player/create.ts`): `preload="none"` until play, as v4's placeholder. A
+  scheduled player that opens without play (`loadPlayer()`, or its window opens) loads no media.
+- **Sprite image** (features, `thumbnails`): the thumbnails track stays `disabled`, so Video.js reads no cues and loads
+  no image, until the first `pointerover` or `focusin` of the time slider; the next sources of the same player show
+  them at once. The VTT file still loads with the source (335 bytes), as v4.
+- **Tests**: `test/e2e/network-budget.spec.ts` (Chrome, CDP byte counts). Each "not loaded" check waits until a control
+  player of another asset, made after the tested one, loaded what the tested player must not: no fixed waits.
+  Break checks: each of the three fixes reverted, and `preload: 'auto'` for all, fail the spec.

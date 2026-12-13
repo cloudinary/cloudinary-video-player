@@ -23,6 +23,12 @@ type Store = VideojsPlayer['store'] & {
 const thumbnails = (mounted: MountedLayer): Store['thumbnailsTrack'] => ((mounted.layer.videojs as VideojsPlayer).store as Store).thumbnailsTrack;
 const tracks = ({ media }: MountedLayer): HTMLTrackElement[] => [...media.querySelectorAll<HTMLTrackElement>('track[label="thumbnails"]')];
 const firstImage = (mounted: MountedLayer): string | undefined => thumbnails(mounted)?.cues[0]?.text;
+const slider = ({ root }: MountedLayer): HTMLElement => root.querySelector('media-time-slider') as HTMLElement;
+/** The first use of the time slider, once the feature listens (its track is there): the thumbnails load from then on. */
+async function point(mounted: MountedLayer): Promise<void> {
+  await expect.poll(() => tracks(mounted).length, LIVE).toBe(1);
+  slider(mounted).dispatchEvent(new PointerEvent('pointerover', { bubbles: true }));
+}
 
 /** A layer with the controls, loading `publicId` with `sourceOptions`. */
 function load(publicId: string, sourceOptions = {}, options = {}): MountedLayer {
@@ -42,6 +48,7 @@ describe('seek thumbnails', () => {
   it('reads the sprite of the asset by default, with absolute image URLs', LIVE_TEST, async () => {
     const files = vi.spyOn(globalThis, 'fetch');
     const mounted = load(DEMO.seaTurtle);
+    await point(mounted);
     await expect.poll(() => firstImage(mounted), LIVE).toBe(`${IMAGE}#xywh=0,0,160,90`);
     expect(files).toHaveBeenCalledWith(SPRITE, expect.not.objectContaining({ credentials: 'include' }));
 
@@ -52,8 +59,22 @@ describe('seek thumbnails', () => {
     expect(track?.track.kind).toBe('metadata');
   });
 
+  it('[qa:VIDEO-21423/thumbnails-on-first-use risk:medium] loads no sprite image until the time slider is used (pointer or keyboard)', LIVE_TEST, async () => {
+    const mounted = load(DEMO.seaTurtle);
+    await expect.poll(() => tracks(mounted).length, LIVE).toBe(1);
+    await expect.poll(() => mounted.media.readyState, LIVE).toBeGreaterThanOrEqual(HTMLMediaElement.HAVE_METADATA);
+    const image = mounted.root.querySelector('.media-slider-thumbnail-image') as HTMLImageElement;
+    expect(tracks(mounted)[0]?.track.mode).toBe('disabled');
+    expect(image.getAttribute('src')).toBeNull();
+    expect(performance.getEntriesByType('resource').some(({ name }) => name === IMAGE)).toBe(false);
+    // A keyboard focus counts as a use too
+    slider(mounted).dispatchEvent(new FocusEvent('focusin', { bubbles: true }));
+    await expect.poll(() => firstImage(mounted), LIVE).toBe(`${IMAGE}#xywh=0,0,160,90`);
+  });
+
   it('shows the thumbnail of the pointer time in the time slider preview', LIVE_TEST, async () => {
     const mounted = load(DEMO.seaTurtle);
+    await point(mounted);
     await expect.poll(() => firstImage(mounted), LIVE).toBeDefined();
     await expect.poll(() => mounted.media.readyState, LIVE).toBeGreaterThanOrEqual(HTMLMediaElement.HAVE_METADATA);
     const slider = mounted.root.querySelector('.media-time-slider') as HTMLElement;
@@ -66,6 +87,7 @@ describe('seek thumbnails', () => {
   it('fetches the sprite with the source credentials', LIVE_TEST, async () => {
     const files = mockSprites(() => new Response('WEBVTT\n\n00:00.000 --> 00:05.000\nsea_turtle.jpg#xywh=0,0,160,90\n'));
     const mounted = load(DEMO.seaTurtle, { withCredentials: true });
+    await point(mounted);
     await expect.poll(() => firstImage(mounted), LIVE).toBe(`${IMAGE}#xywh=0,0,160,90`);
     expect(files).toHaveBeenCalledWith(SPRITE, expect.objectContaining({ credentials: 'include' }));
   });
@@ -91,6 +113,7 @@ describe('seek thumbnails', () => {
   it('reads the sprite of an HLS source through the engine element', LIVE_TEST, async () => {
     const mounted = load(DEMO.seaTurtle, { sourceTypes: ['hls'] });
     await expect.poll(() => mounted.engine(), LIVE).toBe('hlsjs-video');
+    await point(mounted);
     await expect.poll(() => firstImage(mounted), LIVE).toBe(`${IMAGE}#xywh=0,0,160,90`);
   });
 
@@ -99,6 +122,8 @@ describe('seek thumbnails', () => {
     const files = mockSprites(() => new Promise((resolve) => (answer = resolve)));
     const mounted = load(DEMO.seaTurtle);
     await expect.poll(() => files.mock.calls.filter(([input]) => String(input).includes('/fl_sprite/')).length, LIVE).toBe(1);
+    // Used once: the next source shows its thumbnails without a new use
+    slider(mounted).dispatchEvent(new PointerEvent('pointerover', { bubbles: true }));
     const late = answer;
 
     files.mockRestore();

@@ -18,8 +18,22 @@ async function spriteText(url: string, withCredentials: boolean, signal: AbortSi
   }
 }
 
-export function setup({ media, source, signal }: FeatureContext): Teardown {
+// The time sliders the viewer pointed at or focused: the next sources show their thumbnails at once
+const used = new WeakSet<Element>();
+
+export function setup({ player, media, source, signal }: FeatureContext): Teardown {
   let element: HTMLTrackElement | null = null;
+  // Video.js loads the sprite image once the track gives cues: only after the first use of the time slider, so a viewer
+  // who never seeks downloads no image (v4 loaded the VTT file only)
+  const slider = player.querySelector('media-time-slider');
+  const show = (): void => {
+    if (slider) used.add(slider);
+    // Video.js reads the cues of a track that is not `disabled`
+    if (element) element.track.mode = 'hidden';
+  };
+  if (slider && !used.has(slider)) {
+    for (const type of ['pointerover', 'focusin']) slider.addEventListener(type, show, { once: true, signal });
+  }
 
   const dropTrack = (): void => {
     if (element) removeTrack(element);
@@ -40,8 +54,7 @@ export function setup({ media, source, signal }: FeatureContext): Teardown {
     }
     element = addTrack(media, vtt, { kind: 'metadata', label: 'thumbnails' });
     element.addEventListener('error', fail, { signal });
-    // Loads the file; Video.js reads the cues of a track that is not `disabled`
-    element.track.mode = 'hidden';
+    if (!slider || used.has(slider)) show();
   });
 
   return dropTrack;
