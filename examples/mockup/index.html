@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark light">
+  <title>Examples · Cloudinary Video Player v5</title>
+  <link rel="icon" href="data:,">
+  <script>
+    // Before the first paint, so a stored light theme does not flash dark.
+    try { document.documentElement.dataset.theme = localStorage.getItem('cld-examples-theme') || 'dark'; } catch {}
+  </script>
+  <link rel="stylesheet" href="./mockup.css">
+  <script type="module" src="./mockup.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#title">Skip to the example</a>
+  <div class="app" id="app" data-rail="open">
+    <header class="titlebar">
+      <button class="icon-btn" id="rail-toggle" type="button" data-icon="list" aria-controls="rail" aria-expanded="true" aria-label="Examples" title="Examples"></button>
+      <p class="brand"><span class="brand-mark" aria-hidden="true">v5</span> Cloudinary Video Player examples</p>
+      <nav class="delivery" aria-label="Delivery">
+        <ul class="segmented" id="delivery"></ul>
+      </nav>
+      <div class="title-actions">
+        <button class="btn" id="copy-link" type="button" data-icon="link"><span class="label-wide">Copy link</span></button>
+        <button class="icon-btn" id="theme" type="button" data-icon="sun" aria-pressed="false" aria-label="Light theme" title="Light theme (T)" aria-keyshortcuts="T"></button>
+        <button class="icon-btn" id="shortcuts-open" type="button" data-icon="keyboard" aria-label="Keyboard shortcuts" aria-keyshortcuts="?" title="Keyboard shortcuts (?)"></button>
+      </div>
+    </header>
+
+    <aside class="rail panel" id="rail" aria-labelledby="rail-heading">
+      <div class="panel-head">
+        <h2 id="rail-heading">Examples</h2>
+        <span class="count mono" id="preset-count"></span>
+      </div>
+      <div class="filter">
+        <label class="visually-hidden" for="filter">Filter examples</label>
+        <input class="input" id="filter" type="search" placeholder="Filter, for example chapters  ( / )" autocomplete="off" spellcheck="false" aria-keyshortcuts="/">
+      </div>
+      <nav class="preset-list" id="preset-list" aria-label="Examples"></nav>
+      <p class="empty" id="no-match" hidden>No example matches the filter.</p>
+    </aside>
+
+    <main class="main">
+      <section class="editor panel" aria-labelledby="title">
+        <div class="editor-head">
+          <p class="crumbs" id="crumbs"></p>
+          <div class="heading-row">
+            <h1 id="title" tabindex="-1">Example</h1>
+            <span class="tag" id="edited-tag" hidden>Edited</span>
+            <span class="state" id="state" data-state="loading"></span>
+            <button class="icon-btn rerun" id="rerun" type="button" data-icon="rerun" aria-label="Run again" aria-keyshortcuts="R" title="Run again (R)"></button>
+          </div>
+          <p class="desc" id="desc"></p>
+        </div>
+        <div class="stage" id="players"></div>
+      </section>
+
+      <section class="inspector panel" aria-label="Inspector">
+        <div class="panel-tabs">
+          <div role="tablist" aria-label="Inspector">
+            <button role="tab" type="button" id="tab-code" aria-controls="panel-code" aria-selected="true">Code</button>
+            <button role="tab" type="button" id="tab-events" aria-controls="panel-events" aria-selected="false" tabindex="-1">Events <span class="badge mono" id="badge-events">0</span></button>
+            <button role="tab" type="button" id="tab-config" aria-controls="panel-config" aria-selected="false" tabindex="-1">Config</button>
+            <button role="tab" type="button" id="tab-console" aria-controls="panel-console" aria-selected="false" tabindex="-1">Console <span class="badge mono" id="badge-console">0</span></button>
+          </div>
+          <div class="panel-actions">
+            <label class="field-inline" id="player-pick-field" hidden for="player-pick">Player</label>
+            <select class="select mono" id="player-pick" hidden></select>
+            <button class="btn btn-small" type="button" id="copy-code" data-icon="copy">Copy code</button>
+            <button class="btn btn-small" type="button" id="console-clear" hidden>Clear</button>
+          </div>
+        </div>
+
+        <div class="tabpanel" role="tabpanel" id="panel-code" aria-labelledby="tab-code">
+          <pre class="code mono" tabindex="0"><code id="code"></code></pre>
+          <span class="visually-hidden" role="status" id="copy-status"></span>
+        </div>
+
+        <div class="tabpanel" role="tabpanel" id="panel-events" aria-labelledby="tab-events" tabindex="0" hidden>
+          <div class="lanes" id="lanes"></div>
+          <table class="grid">
+            <caption class="visually-hidden">Events: count and first time after the run started</caption>
+            <thead>
+              <tr>
+                <th scope="col">Event</th>
+                <th scope="col">Source</th>
+                <th scope="col" class="num">Count</th>
+                <th scope="col" class="num">First</th>
+                <th scope="col" class="num">Last</th>
+              </tr>
+            </thead>
+            <tbody id="events-body"></tbody>
+          </table>
+          <p class="empty" id="events-empty">No events yet.</p>
+        </div>
+
+        <div class="tabpanel config" role="tabpanel" id="panel-config" aria-labelledby="tab-config" hidden>
+          <div class="config-editor">
+            <label class="visually-hidden" for="config-text">Player options, JSON</label>
+            <textarea class="input mono" id="config-text" spellcheck="false" autocomplete="off" aria-describedby="config-help config-errors" aria-keyshortcuts="Control+Enter Meta+Enter"></textarea>
+          </div>
+          <div class="config-side">
+            <p id="config-help">JSON only. <code>cloudName</code>, <code>publicId</code> and the player options go at the top level. The edit goes in the address: copy the link to share it.</p>
+            <div id="config-errors" class="config-errors" aria-live="polite"></div>
+            <div class="button-row">
+              <button class="btn btn-primary" id="config-run" type="button" data-icon="play">Run <kbd>⌘↵</kbd></button>
+              <button class="btn" id="config-format" type="button">Format</button>
+              <button class="btn" id="config-reset" type="button">Reset</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="tabpanel" role="tabpanel" id="panel-console" aria-labelledby="tab-console" tabindex="0" hidden>
+          <ol class="console mono" id="console-list"></ol>
+          <p class="empty" id="console-empty">No errors or warnings.</p>
+        </div>
+      </section>
+    </main>
+
+    <footer class="statusbar">
+      <button class="status-item" id="status-problems" type="button"></button>
+      <span class="status-item" id="status-run"></span>
+      <span class="status-spacer"></span>
+      <span class="status-item" id="status-delivery"></span>
+      <span class="status-item status-wide" id="status-build">v5 · mockup build cb5b2fc</span>
+    </footer>
+  </div>
+
+  <dialog class="dialog panel" id="shortcuts" aria-labelledby="shortcuts-heading">
+    <div class="dialog-head">
+      <h2 id="shortcuts-heading">Keyboard shortcuts</h2>
+      <button class="icon-btn" type="button" id="shortcuts-close" data-icon="close" aria-label="Close"></button>
+    </div>
+    <table class="grid keys">
+      <caption class="visually-hidden">Keys and actions</caption>
+      <tbody>
+        <tr><th scope="row"><kbd>/</kbd></th><td>Filter the examples</td></tr>
+        <tr><th scope="row"><kbd>↑</kbd> <kbd>↓</kbd></th><td>Move in the example list</td></tr>
+        <tr><th scope="row"><kbd>[</kbd> <kbd>]</kbd></th><td>Previous or next example</td></tr>
+        <tr><th scope="row"><kbd>R</kbd></th><td>Run the example again</td></tr>
+        <tr><th scope="row"><kbd>T</kbd></th><td>Dark or light theme</td></tr>
+        <tr><th scope="row"><kbd>⌘</kbd> <kbd>↵</kbd></th><td>Run the edited options</td></tr>
+        <tr><th scope="row"><kbd>?</kbd></th><td>Show this list</td></tr>
+      </tbody>
+    </table>
+    <p class="note">Keys pressed inside a player go to that player only.</p>
+  </dialog>
+
+  <p class="visually-hidden" id="announcer" aria-live="polite"></p>
+  <noscript><p class="noscript">The examples need JavaScript.</p></noscript>
+</body>
+</html>

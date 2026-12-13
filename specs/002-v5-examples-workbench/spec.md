@@ -1,0 +1,143 @@
+# Feature Specification: v5 examples workbench
+
+**Feature Branch**: `002-v5-examples-workbench` (mockup on `claude/v5-examples-lab-mockup-407c68`)
+
+**Created**: 2026-12-13
+
+**Status**: Draft (mockup under review)
+
+**Input**: "Replace the v5 example pages (`examples/`, also used by the end-to-end tests) with better, modern
+ones. Reuse the design and functions of the v4/v5 Compare Lab: the flat dark workbench look, a left
+rail of examples with a filter, and an inspector per example."
+
+**Related**: `specs/001-v5-videojs10-rewrite/test-plan.md` §4 (example pages and presets), §5 (how the
+end-to-end tests use them); the Compare Lab (public repository `cloudinary-video-player-compare`,
+feature 002).
+
+## Context
+
+The v5 example site is one page and typed presets: `examples/index.html` lists the presets by
+feature, and `examples/player.html?preset=<id>&delivery=cdn|npm|element` runs one preset and prints
+the code it runs. The end-to-end tests open `player.html` and use `window.examples`, the
+`Delivery` navigation and one region per player. The pages are plain and show nothing of what the
+player does.
+
+The Compare Lab shows that a workbench (example list, stage, inspector) makes a player behavior
+easy to see and to share. This feature brings that workbench to the v5 examples, for v5 only.
+
+### Decided (2026-12-13, with the developer)
+
+- **Target**: `examples/`. The v4 pages in `docs/` are not changed (Phase 6 removes them).
+- **Shape**: one workbench page for all presets, not a restyle of each page.
+- **Inspector tabs**: Code, Events, Config (live JSON), Console.
+- **Theme**: dark by default, after the Compare Lab; a switch to a light theme, if it stays small.
+- **No v4**: the v5 site shows v5 only.
+- **End-to-end tests**: may change with this feature ("we'll also rethink the E2E").
+
+## User Scenarios & Testing *(mandatory)*
+
+### User Story 1 - Find and run an example (Priority: P1)
+
+A developer, a QA engineer or a customer opens the examples, finds a preset in a rail grouped by
+feature (or types in a filter), and sees the player run it at once.
+
+**Independent Test**: open the site, type "chap" in the filter, press Enter; the Chapters preset
+runs and the address names it.
+
+**Acceptance Scenarios**:
+
+1. **Given** the site is open, **When** the user picks a preset, **Then** the player runs it and the
+   address changes to that preset, so Back, Forward and a shared link show the same preset.
+2. **Given** the filter has text, **When** no preset matches, **Then** the rail says so.
+3. **Given** a preset with more than one player, **When** it runs, **Then** each player has its own
+   labelled region on the stage.
+4. **Given** the player files do not load, **When** the page starts, **Then** the stage shows an
+   error with the next step, and the rail still works.
+
+### User Story 2 - See the code for each delivery mode (Priority: P1)
+
+The Code tab shows the snippet that the page runs, for the selected delivery mode (classic script,
+npm import, custom element), with a copy button. Changing the mode runs the preset again in that
+mode.
+
+**Acceptance Scenarios**:
+
+1. **Given** a preset runs, **When** the user picks another delivery mode, **Then** the player runs
+   again in that mode and the Code tab shows its snippet.
+2. **Given** the Code tab, **When** the user presses Copy, **Then** the snippet goes to the
+   clipboard and a status says so (or says that the copy failed).
+
+### User Story 3 - See what the player does (Priority: P1)
+
+The Events tab shows the player and media events on a time line and in a table (count, first time).
+The Console tab lists the errors and warnings of the player, with a count on the tab and in the
+status bar.
+
+**Acceptance Scenarios**:
+
+1. **Given** a preset runs, **When** the user plays and seeks, **Then** the events show on the time
+   line within a second.
+2. **Given** a preset with an error (for example "Error message"), **When** it runs, **Then** the
+   Console lists the error and the status bar shows one error.
+
+### User Story 4 - Change the options and share them (Priority: P2)
+
+The Config tab shows the preset's options as flat JSON (`cloudName`, `publicId` and the player
+options at the top level). The user edits them and runs the player again. The edit goes in the
+address, so a link shares the changed example.
+
+**Acceptance Scenarios**:
+
+1. **Given** the Config tab, **When** the JSON is not valid, **Then** the tab names the error and
+   the player is not run again.
+2. **Given** a valid edit, **When** the user runs it (button or Ctrl/⌘ + Enter), **Then** the player
+   runs again with it, the Code tab shows the changed code, the heading shows "Edited", and the
+   address holds the edit.
+3. **Given** an edited example, **When** the user presses Reset, **Then** the preset's own options
+   come back and the edit leaves the address.
+
+### Edge Cases
+
+- `layout: 'scroll'` presets (autoplay on scroll, floating player) need a scrolling stage.
+- The ads preset needs the Google IMA SDK; when it is blocked, the Console shows the warning.
+- A link with an unknown preset or a broken edit shows a message and a way back to the list.
+- Narrow screens (390 px): the rail becomes a drawer; the inspector goes under the player.
+
+## Requirements *(mandatory)*
+
+- **FR-001**: One page lists every preset from `examples/presets/`, grouped by `feature`, with a
+  filter (`/` focuses it) and arrow-key movement.
+- **FR-002**: The address holds the preset, the delivery mode and, when edited, the options
+  (base64url JSON, as in the Compare Lab). Old `player.html?preset=…&delivery=…` links keep working.
+- **FR-003**: The player runs in the page (no frame): the code panel shows exactly what runs.
+- **FR-004**: Inspector tabs Code, Events, Config, Console, with the ARIA tab pattern.
+- **FR-005**: Status bar: errors and warnings count (opens the Console), run state, player version
+  and build.
+- **FR-006**: Dark theme by default; a theme switch to light that is kept in `localStorage`; both
+  themes meet WCAG 2.2 AA contrast.
+- **FR-007**: Keyboard: every control reachable, visible focus, shortcuts listed in a dialog (`?`).
+- **FR-008**: The test contract stays: `window.examples = { players, ready }`, one region per player
+  named by the preset title, the `Delivery` navigation.
+- **FR-009**: User input (the edited JSON) is data only: it is parsed, never evaluated, and shown as
+  text.
+
+## Success Criteria
+
+- **SC-001**: Any preset is two actions away from any other (filter or rail, then Enter or click).
+- **SC-002**: The existing end-to-end specs pass against the new page, or change in the same pull
+  request with the reason recorded.
+- **SC-003**: axe (WCAG 2.2 AA tags) finds no violation in either theme.
+- **SC-004**: The page works at 390 px wide and at 1920 px wide.
+
+## Open questions
+
+- **Q-1 Flat options per player.** A preset player has `options`, `source` and `calls`; some
+  presets pass source options through `calls: [['source', id, {…}]]`. Flat JSON needs the presets to
+  move those source options to the top level (`publicId` and the source options next to the player
+  options). Is that the v5 direction for every source option (text tracks, chapters,
+  `videoSources`, `info`, recommendations)? Until it is, the Config tab edits `options` + `publicId`
+  and shows `calls` as read-only.
+- **Q-2 End-to-end rethink.** Which parts of `test/e2e/` change with this page (for example, open a
+  preset by address and keep `window.examples`) is decided in the plan review, not here.
+- **Q-3 Description per preset.** The comments in `presets/*.ts` explain each preset. Move them to a
+  `description` field so the page can show them?
