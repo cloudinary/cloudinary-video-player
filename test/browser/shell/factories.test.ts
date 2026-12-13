@@ -78,6 +78,14 @@ describe('videoPlayer()', () => {
     await expect.poll(() => warn.mock.calls.flat().join('\n')).toContain('Unknown option "colours"');
   });
 
+  it('[qa:VIDEO-21423/width-height-debug-layers risk:low] reports the option layers together: a `width` attribute with a `height` option gives no warning', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    // The bad option shows when the report is printed
+    videoPlayer(addVideo({ width: '500' }), { cloudName: 'demo', debug: true, height: 500, colours: {} } as PlayerOptions);
+    await expect.poll(() => warn.mock.calls.flat().join('\n')).toContain('Unknown option "colours"');
+    expect(warn.mock.calls.flat().join('\n')).not.toContain('"height" has no effect');
+  });
+
   it('prints no option report without debug', async () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     await nextEvent(videoPlayer(addVideo(), { cloudName: 'demo', colours: {} } as PlayerOptions), 'ready');
