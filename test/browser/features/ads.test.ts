@@ -79,9 +79,9 @@ const load = (cues: number[]): void => {
 const fire = (type: string): void => fake.manager[type]?.({});
 const adError = { getError: () => ({ getErrorCode: () => 1009, getMessage: () => 'No ads' }) };
 
-/** A player with ads on `sea_turtle` (MP4), and the ad request sent. */
-async function withAds(ads: AdOptions = {}): Promise<MountedLayer> {
-  const mounted = mountLayer({ ads: { adTagUrl: TAG, ...ads } });
+/** A player with the controls and ads on `sea_turtle` (MP4), and the ad request sent. */
+async function withAds(ads: AdOptions = {}, controls = true): Promise<MountedLayer> {
+  const mounted = mountLayer({ controls, ads: { adTagUrl: TAG, ...ads } });
   mounted.layer.source(DEMO.seaTurtle, { sourceTypes: ['mp4'] });
   await expect.poll(() => fake.calls).toContain(`requestAds ${TAG}`);
   return mounted;
@@ -363,6 +363,13 @@ it('keeps the keyboard in the ad bar during a break, and gives the focus back af
 
   fire('contentResumeRequested');
   expect([document.activeElement, held(mounted), host(mounted)?.hidden]).toEqual([container, [false, 0], true]);
+});
+
+it('[qa:VIDEO-21423/no-controls-after-ad risk:low] keeps a player without controls out of the tab order after a break', async () => {
+  const mounted = await withAds({}, false);
+  await inBreak(mounted);
+  fire('contentResumeRequested');
+  expect(held(mounted)).toEqual([false, -1]);
 });
 
 it('leaves the focus on the page when it was not in the player', async () => {

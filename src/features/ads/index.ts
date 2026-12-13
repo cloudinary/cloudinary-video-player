@@ -128,9 +128,12 @@ export function startAds({ media, player, emit, on, options, signal, gate }: AdC
 
   // During a break, the keyboard reaches only the ad bar in the player; the focus can still leave the player. The
   // container leaves the tab order too: its keys act on the content. The focus moves only when it was in the player.
+  // After the break the container gets its tab order back (none without controls: create.ts).
+  let tabIndex = container.tabIndex;
   const holdFocus = (on: boolean): void => {
     for (const element of container.children) if (element !== host) (element as HTMLElement).inert = on;
-    container.tabIndex = on ? -1 : 0;
+    if (on) tabIndex = container.tabIndex;
+    container.tabIndex = on ? -1 : tabIndex;
     if (on) {
       const active = document.activeElement as HTMLElement | null;
       returnFocus = active && player.contains(active) ? active : null;

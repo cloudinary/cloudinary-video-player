@@ -720,9 +720,22 @@ Developer decisions (all fixed):
   inside its slot ... v4 0" is wrong: its schedule used `Wednesday`, so v4 did not see the slot. Developer decision:
   `preload` and `lazy`/`schedule` are independent. Before it opens, a lazy or scheduled player shows the poster and
   loads no media; once open (a click, `loadOnScroll`, its slot, or `loadPlayer()`), it uses `preload`. This replaces
-  the §16 "lazy and scheduled players" rule. Change from v4: after `loadPlayer()` v4 used `none`; v5 uses `preload`
-  (default `metadata`), so set `preload: 'none'` for 0 bytes. Test: `schedule-in-slot-preload` (engines).
+  the §16 "lazy and scheduled players" rule. Change from v4: when no `preload` was set, v4 used `none` after
+  `loadPlayer()` and after `loadOnScroll` (it kept an explicit `preload`); v5 uses `preload` (default `metadata`), so
+  set `preload: 'none'` for 0 bytes. Test: `schedule-in-slot-preload` (engines).
 - Test gaps closed: `width-height-debug-layers` (factories, the report reads the layers together) and
   `thumbnails-keyboard` (focus and an arrow key show the thumbnail and the preview).
 - **For T116**: "A lazy or scheduled player shows only its poster until it opens, then uses preload (default
-  metadata). v4 used preload none after loadPlayer(): set preload: 'none' to load no video before play."
+  metadata). Without a preload option, v4 used none after loadPlayer() and loadOnScroll: set preload: 'none' to load
+  no video before play."
+- **#25 (Low, fixed on skin)**: without controls the player kept one Tab stop (Video.js gives `<media-container>`
+  `tabindex="0"`); v4 has none. `setControls` now sets its `tabIndex` to -1 without controls and 0 with them. Test:
+  `no-controls-no-gestures` (Tab goes past the player).
+- **#26 (Low, fixed on skin)**: with controls, a mouse double click on the left or right third seeked 10 s (the
+  Video.js double tap); v4 goes fullscreen anywhere. Developer decision: a new option `seekOnDoubleTap`:
+  `'touch'` (default: the side double tap seeks on touch only, and a mouse double click goes fullscreen anywhere, as
+  v4), `'all'` (Video.js: the mouse seeks too), `false` (a double tap goes fullscreen anywhere). `'touch'` sets
+  `pointer="touch"` on the side gestures; then for the mouse the `center` region covers the whole video. Test:
+  `controls-double-click-fullscreen` (double-tap.test.ts).
+- Found with #25: after an ad break, the ads feature put the container back at `tabindex="0"`, also without controls.
+  It now restores the value from before the break. Test: `no-controls-after-ad` (ads).
