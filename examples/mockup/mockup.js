@@ -42,14 +42,59 @@ const LABELS = {
   'playlist-widget': ['Vertical widget, from a tag', 'Horizontal widget', 'Widget in another element'],
 };
 
+// Settings as a JavaScript object literal: short values on one line, long ones indented.
+const IDENT = /^[A-Za-z_$][\w$]*$/;
+const keyOf = (key) => (IDENT.test(key) ? key : JSON.stringify(key));
+const inline = (value) => {
+  if (Array.isArray(value)) return `[${value.map(inline).join(', ')}]`;
+  if (value && typeof value === 'object') return `{ ${Object.entries(value).map(([k, v]) => `${keyOf(k)}: ${inline(v)}`).join(', ')} }`;
+  return JSON.stringify(value);
+};
+const pretty = (value, indent = '') => {
+  const short = inline(value);
+  if (short.length <= 56 || !value || typeof value !== 'object') return short;
+  const inner = `${indent}  `;
+  const items = Array.isArray(value)
+    ? value.map((v) => inner + pretty(v, inner))
+    : Object.entries(value).map(([k, v]) => `${inner}${keyOf(k)}: ${pretty(v, inner)}`);
+  const [open, close] = Array.isArray(value) ? ['[', ']'] : ['{', '}'];
+  return `${open}\n${items.join(',\n')}\n${indent}${close}`;
+};
+
 // The settings that make one player differ from the others: options with a different value,
 // the public ID and the calls. Shared settings (for example cloudName) are left out.
 function setupOf(player, players) {
   const same = (key) => players.every((other) => JSON.stringify(other.options[key]) === JSON.stringify(player.options[key]));
-  const lines = Object.entries(player.options).filter(([key]) => !same(key)).map(([key, value]) => `${key}: ${JSON.stringify(value)}`);
+  const lines = Object.entries(player.options).filter(([key]) => !same(key)).map(([key, value]) => `${keyOf(key)}: ${pretty(value)}`);
   if (player.source && !players.every((other) => other.source === player.source)) lines.unshift(`publicId: ${JSON.stringify(player.source)}`);
-  for (const [method, ...args] of player.calls ?? []) lines.push(`${method}(${args.map((arg) => JSON.stringify(arg)).join(', ')})`);
+  for (const [method, ...args] of player.calls ?? []) lines.push(`${method}(${args.map((arg) => pretty(arg)).join(', ')})`);
   return lines.join('\n');
+}
+
+// ---------- Syntax colors: a small tokenizer, text nodes and spans only (no markup parsing) ----------
+
+const TOKENS = new RegExp([
+  String.raw`(?<comment>\/\/.*|<!--[\s\S]*?-->)`,
+  String.raw`(?<string>"(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*'|` + '`[^`]*`)',
+  String.raw`(?<keyword>\b(?:const|let|import|from|await|new|function|return)\b|(?<=<\/?)[a-z][\w-]*)`,
+  String.raw`(?<key>\b[A-Za-z_$][\w$-]*(?=\s*[:=](?!:)))`,
+  String.raw`(?<number>\b\d+(?:\.\d+)?\b|\b(?:true|false|null)\b)`,
+].join('|'), 'g');
+
+const highlighted = (node, text) => (highlight(node, text), node);
+
+function highlight(node, text) {
+  node.replaceChildren();
+  let last = 0;
+  for (const match of text.matchAll(TOKENS)) {
+    let type = Object.keys(match.groups).find((name) => match.groups[name] !== undefined);
+    const end = match.index + match[0].length;
+    // A quoted string followed by a colon is an object key (JSON style).
+    if (type === 'string' && /^\s*:/.test(text.slice(end))) type = 'key';
+    node.append(text.slice(last, match.index), el('span', { className: `tok-${type}`, textContent: match[0] }));
+    last = end;
+  }
+  node.append(text.slice(last));
 }
 
 const DESCRIPTIONS = {
@@ -343,7 +388,7 @@ async function run() {
       section.append(el('div', { className: 'setup' },
         el('h2', { className: 'setup-title', textContent: preset.players[index].label ?? LABELS[preset.id]?.[index] ?? `Player ${index + 1}` }),
         el('p', { className: 'setup-id mono', textContent: id }),
-        setup ? el('pre', { className: 'setup-code mono', textContent: setup }) : el('p', { className: 'setup-id', textContent: 'Same settings as the other players.' }),
+        setup ? highlighted(el('pre', { className: 'setup-code mono', tabIndex: 0 }), setup) : el('p', { className: 'setup-id', textContent: 'Same settings as the other players.' }),
       ));
     }
     stage.append(section);
@@ -417,7 +462,7 @@ function renderHead() {
 
 function renderCode() {
   const index = state.pick;
-  $('code').textContent = snippet(`player-${index + 1}`, state.players[index] ?? state.preset.players[index], state.delivery);
+  highlight($('code'), snippet(`player-${index + 1}`, state.players[index] ?? state.preset.players[index], state.delivery));
 }
 
 // ---------- Events tab ----------

@@ -1,7 +1,7 @@
 /* v5 examples workbench (mockup). The Compare Lab look, for one player family. Every color, size
    and duration comes from the tokens below. Contrast on --surface (dark / light): --fg 15.3 / 15.8,
    --fg-muted 7.0 / 6.4, --accent 6.1 / 6.1, --danger 7.6 / 6.6, --warning 8.1 / 5.9,
-   --success 10.3 / 5.1, --control-border 3.1 / 3.2; white on --btn 6.4. */
+   --success 10.3 / 5.1, --keyword 6.3 / 4.6 (on --surface-2), --control-border 3.1 / 3.2; white on --btn 6.4. */
 :root {
   color-scheme: dark;
   --bg: #000;
@@ -19,6 +19,7 @@
   --danger: #f48771;
   --warning: #cca700;
   --success: #89d185;
+  --keyword: #c586c0;
   --media: #000;
   --backdrop: rgb(0 0 0 / 0.6);
   --shadow-high: 0 12px 32px rgb(0 0 0 / 0.6);
@@ -63,6 +64,7 @@
   --danger: #b42318;
   --warning: #8a5a00;
   --success: #1a7f37;
+  --keyword: #8250df;
   --backdrop: rgb(0 0 0 / 0.35);
   --shadow-high: 0 12px 32px rgb(0 0 0 / 0.18);
 }
@@ -511,6 +513,13 @@ button:disabled, select:disabled, input:disabled {
 @container (max-width: 640px) {
   .stage:not([data-count="1"]) .player { grid-template-columns: minmax(0, 1fr); }
 }
+/* Syntax colors (Code tab, player setup): existing tokens plus one for keywords and tags. */
+.tok-key { color: var(--accent); }
+.tok-string { color: var(--success); }
+.tok-number { color: var(--warning); }
+.tok-keyword { color: var(--keyword); }
+.tok-comment { color: var(--fg-muted); font-style: italic; }
+
 .setup { display: flex; flex-direction: column; gap: var(--sp-1); min-width: 0; }
 .setup-title { margin: 0; font-size: var(--fs-md); font-weight: 600; }
 .setup-id { margin: 0; color: var(--fg-muted); font-size: var(--fs-xs); }
@@ -518,9 +527,8 @@ button:disabled, select:disabled, input:disabled {
   margin: 0;
   padding: var(--sp-2);
   overflow: auto;
-  max-height: 12lh;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
+  max-height: 16lh;
+  white-space: pre;
   border-radius: var(--radius-sm);
   background: var(--surface-2);
   color: var(--fg);
@@ -626,7 +634,7 @@ button:disabled, select:disabled, input:disabled {
   overflow: auto;
   tab-size: 2;
 }
-.code:focus-visible { outline-offset: -2px; }
+.code:focus-visible, .setup-code:focus-visible { outline-offset: -2px; }
 #panel-code { padding: var(--sp-2); }
 
 .lanes {
