@@ -53,6 +53,14 @@ describe('seekOnDoubleTap', () => {
     expect(enter).not.toHaveBeenCalled();
   });
 
+  it('a value that is not valid acts as the default', LIVE_TEST, async () => {
+    const mounted = await paused({ seekOnDoubleTap: true } as unknown as PlayerOptions);
+    const enter = fullscreen();
+    doubleTap(mounted, 0.85, 'mouse');
+    await expect.poll(() => enter.mock.calls.length, LIVE).toBe(1);
+    expect(mounted.media.currentTime).toBe(2);
+  });
+
   it('false: a double tap at the side goes fullscreen', LIVE_TEST, async () => {
     const mounted = await paused({ seekOnDoubleTap: false });
     const enter = fullscreen();
