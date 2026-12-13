@@ -739,3 +739,12 @@ Developer decisions (all fixed):
   `controls-double-click-fullscreen` (double-tap.test.ts).
 - Found with #25: after an ad break, the ads feature put the container back at `tabindex="0"`, also without controls.
   It now restores the value from before the break. Test: `no-controls-after-ad` (ads).
+- **#26 follow-up**: a `seekOnDoubleTap` value that is not valid (for example `true`) acts as the default `'touch'`
+  (it gives a debug warning too).
+- **Ad bar**: during an ad break the ad bar (pause, mute) is in the tab order, also without controls. Developer
+  decision: keep it; the viewer controls the ad from the keyboard.
+- **#27 (Low, docs) — for T116**: "With controls, a double tap on the left or right third seeks 10 s on touch
+  screens (seekOnDoubleTap: 'touch' by default; 'all' for the mouse too, false for never); a mouse double click goes
+  fullscreen anywhere, as v4. With the focus in the player, the player keys act: Space and k (play, pause), m (mute),
+  the left and right arrows and j, l (seek), the up and down arrows (volume), 0 to 9, Home and End (seek to a
+  percent), > and < (speed), f (fullscreen), c (captions) and i (picture-in-picture)."
