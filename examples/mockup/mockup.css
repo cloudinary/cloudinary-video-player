@@ -19,11 +19,11 @@
   --danger: #f48771;
   --warning: #cca700;
   --success: #89d185;
-  /* Code: Monokai in both themes (pink and comment made lighter for AA). Contrast on --code-bg:
-     fg 13.9, pink 5.2, yellow 10.4, purple 5.2, green 9.6, comment 4.9. */
-  --code-bg: #272822;
+  /* Code: Monokai on a darker background, in both themes (comment made lighter for AA).
+     Contrast on --code-bg: fg 16.4, pink 4.6, yellow 12.3, purple 6.1, green 11.3, comment 5.8. */
+  --code-bg: #191a17;
   --code-fg: #f8f8f2;
-  --code-pink: #ff6188;
+  --code-pink: #f92672;
   --code-yellow: #e6db74;
   --code-purple: #ae81ff;
   --code-green: #a6e22e;
@@ -537,6 +537,7 @@ button:disabled, select:disabled, input:disabled {
   max-height: 16lh;
   white-space: pre;
   border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
   background: var(--code-bg);
   color: var(--code-fg);
 }
@@ -634,6 +635,7 @@ button:disabled, select:disabled, input:disabled {
   min-height: 100%;
   padding: var(--sp-2) var(--sp-3);
   border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
   background: var(--code-bg);
   color: var(--code-fg);
   font-size: var(--fs-sm);
