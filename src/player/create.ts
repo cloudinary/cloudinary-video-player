@@ -56,10 +56,10 @@ export function createLayer({ root, media, options, emit }: LayerInit): Layer {
   if (!options.pictureInPictureToggle) player.querySelector('media-pip-button')?.remove();
   if (!options.bigPlayButton) player.querySelector('.video-controls-center-play')?.remove();
   // The side double taps seek; without them, a double tap anywhere goes fullscreen (Video.js: the `center` region then
-  // covers the whole video). `touch` keeps the v4 mouse double click.
+  // covers the whole video). `touch`, also for a value that is not valid, keeps the v4 mouse double click.
   for (const gesture of player.querySelectorAll('media-gesture[type="doubletap"][action="seekStep"]')) {
     if (options.seekOnDoubleTap === false) gesture.remove();
-    else if (options.seekOnDoubleTap === 'touch') gesture.setAttribute('pointer', 'touch');
+    else if (options.seekOnDoubleTap !== 'all') gesture.setAttribute('pointer', 'touch');
   }
   // `init` (v4): the big play button shows until each source starts (skin.css)
   root.classList.toggle('cld-big-play-init', options.bigPlayButton === 'init');
