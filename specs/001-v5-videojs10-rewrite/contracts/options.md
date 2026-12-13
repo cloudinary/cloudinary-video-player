@@ -71,6 +71,7 @@ Level: **P** = player only, **S** = source (also accepted at player level as the
 | `fontFace` | P | Keep | Default Inter, shipped with the player (FR-041). Another name loads from Google Fonts, `inherit` takes the page font (both v4). |
 | `showLogo`, `logoImageUrl`, `logoOnclickUrl` | P | Keep | URL validated (http/https only). |
 | `showJumpControls` | P | Keep | |
+| `seekOnDoubleTap` | P | New | `'touch' \| 'all' \| false`, default `'touch'`. A double tap on the left or right third seeks 10 s; `'touch'` keeps the v4 mouse double click (fullscreen anywhere). Added 13 Dec 2026 (developer; log.md §17). |
 | `pictureInPictureToggle` | P | Keep | |
 | `chaptersButton` | P | Keep | |
 | `seekThumbnails` | P | Keep | Default `true`. |

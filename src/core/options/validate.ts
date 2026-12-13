@@ -140,6 +140,7 @@ const OPTION_SPECS: Readonly<Record<keyof PlayerOptions, Spec>> = {
   logoImageUrl: isHttpUrl,
   logoOnclickUrl: isHttpUrl,
   showJumpControls: isBoolean,
+  seekOnDoubleTap: or(oneOf('touch', 'all'), (value) => value === false),
   pictureInPictureToggle: isBoolean,
   chaptersButton: isBoolean,
   seekThumbnails: isBoolean,
