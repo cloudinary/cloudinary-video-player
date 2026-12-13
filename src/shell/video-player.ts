@@ -4,7 +4,7 @@ import { MUTED_VOLUME } from '../core/options/defaults.js';
 import type { NormalizedOptions } from '../core/options/normalize.js';
 import type { SourceOptions } from '../core/options/types.js';
 import { whenLoadable } from './gate.js';
-import { setAspectRatio } from './layout.js';
+import { setBox } from './layout.js';
 import { removeLazyCover } from './lazy.js';
 import { load } from './load-player.js';
 import { paintPoster } from './poster.js';
@@ -74,7 +74,7 @@ export class VideoPlayer {
       this.#options = applied;
       this.#publicId ||= applied.publicId ?? '';
       // The layout first: a lazy or scheduled player keeps its final size while it waits (v4)
-      setAspectRatio(this.#root, applied.aspectRatio);
+      setBox(this.#root, applied);
       // A click on the lazy play button asks to play too: queued, it runs at `ready`
       if (await whenLoadable(this.#root, applied, signal, this.#loadRequested)) this.play();
       const module = await load('player');
@@ -207,8 +207,8 @@ export class VideoPlayer {
   }
 
   /**
-   * Loads a lazy or scheduled player now, without playing (v4). Settles at `ready`, at once when the
-   * player is already ready.
+   * Loads a lazy or scheduled player now (v4). A lazy player then plays, as on a click of its poster; a
+   * scheduled one does not. Settles at `ready`, at once when the player is already ready.
    */
   loadPlayer(): Promise<void> {
     this.#requestLoad();
