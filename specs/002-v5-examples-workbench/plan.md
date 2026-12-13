@@ -1,10 +1,10 @@
 # Implementation Plan: v5 examples workbench
 
-**Spec**: `spec.md` | **Date**: 2026-12-13 | **Status**: Draft (mockup under review)
+**Spec**: `spec.md` | **Date**: 2026-12-13 | **Status**: Phase 2 done (page on the Vite site)
 
 ## Summary
 
-Replace `examples/index.html` and the body of `examples/player.html` with one workbench page,
+Replace the body of `examples/player.html` with one workbench page (and redirect `examples/index.html` to it),
 built from the Compare Lab design but for one player family (v5): title bar, preset rail, stage,
 inspector (Code, Events, Config, Console), status bar. The presets stay typed data; the page keeps
 its test contract.
@@ -13,7 +13,7 @@ its test contract.
 
 | Lab part | In the v5 examples | Why |
 |---|---|---|
-| Tokens and flat dark look (`lab.css`) | Yes, as the one token set in `examples/src/examples.css`, plus a light set | One system; light is a token override only |
+| Tokens and flat dark look (`lab.css`) | Yes, as the one token set in `examples/src/workbench.css`, plus a light set | One system; light is a token override only |
 | Rail with groups, filter, arrow keys | Yes | Presets already have `feature` |
 | Inspector tabs, status bar, shortcuts dialog | Yes: Code (new), Events, Config, Console | Decided with the developer |
 | Config in the address (base64url JSON) | Yes | Shareable edits |
@@ -25,26 +25,31 @@ its test contract.
 
 ```text
 examples/
-├── index.html            # the workbench (rail + stage + inspector); `?preset=&delivery=&config=`
-├── player.html           # kept: redirects to index.html with the same query (old links, tests)
+├── index.html            # redirects to player.html
+├── player.html           # the workbench (rail + stage + inspector); `?preset=&delivery=&config=`
 ├── presets/              # flat options per player (Q-1), `description` (Q-3), player `label` (Q-4)
 └── src/
-    ├── examples.css      # tokens (dark default, [data-theme="light"]) and the workbench layout
-    ├── workbench.ts      # rail, routing (address ⇄ state), tabs, shortcuts, theme
-    ├── run.ts            # load the player per delivery mode, create players, window.examples
-    ├── inspector.ts      # events capture (player.on + media events), console capture, tables
-    ├── config.ts         # flat JSON ⇄ preset player; encode/decode; validation messages
-    └── snippet.ts        # unchanged, plus the edited options
+    ├── workbench.css     # tokens (dark default, [data-theme="light"]) and the workbench layout
+    ├── player-page.ts    # address, rail, runs (load per delivery mode, create players, window.examples), tabs, keys, theme
+    ├── inspector.ts      # Events and Console tabs, status bar count
+    ├── snippet.ts        # code per delivery mode; JavaScript literals (`pretty`)
+    ├── highlight.ts      # Monokai tokenizer (text nodes and spans)
+    └── dom.ts            # `el`, `byId`, icons from constant path data
 ```
 
-`player.html` as a redirect keeps the test fixture and old links working with no test change; a
-later step can point the fixture at `index.html` directly.
+The workbench stays at `player.html`, so the test fixture, old links and the lazy-player request
+check see the same page; no test changes.
 
 ## Key decisions
 
 - **In-page player, run again on change.** A run disposes the old players (`dispose()`), clears
-  the stage and the inspector, then creates the new ones. The npm mode needs a page load (module
-  cache), so a delivery change reloads the page; a config edit in cdn and element modes does not.
+  the stage and the inspector, then creates the new ones. "Run again" and a Config edit run in the
+  page; the rail and the delivery links are plain links (a page load), so each delivery mode
+  loads the player once, as a customer page does.
+- **Rail keyboard**: one tab stop (the current example), arrow keys in the list, so Tab reaches the
+  player soon (the a11y tests press Tab at most 60 times).
+- **Errors**: a player that fails to start logs with `console.error`: the Console tab shows it, and
+  the e2e fixture still fails on it.
 - **Events**: a fixed list of public v5 events (from `contracts/events`) plus the `<video>` media
   events, recorded with a time from the run start. The time line shows player events as diamonds
   and media events as ticks, as in the lab.
@@ -60,7 +65,7 @@ later step can point the fixture at `index.html` directly.
 
 1. **Mockup** (this step): static `examples/mockup/` page with the real v5 build (`dist/` from
    commit `cb5b2fc`), all presets, the four tabs, both themes. Not wired into Vite or the tests.
-2. **Page**: move the mockup into `examples/src/*.ts` on the Vite site; `player.html` redirect;
+2. **Page** (done): move the mockup into `examples/src/*.ts` on the Vite site; `index.html` redirect;
    presets in the flat form (Q-1) with a `description` (Q-3) and a `label` per player (Q-4).
    Remove the v4 pages from `docs/` and `docs/es-modules/`, keeping the two Netlify files (Q-5).
 3. **Tests**: run the e2e suite against the new page; change what breaks; add one spec for the

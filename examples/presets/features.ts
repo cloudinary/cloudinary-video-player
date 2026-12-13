@@ -9,10 +9,10 @@ export const features: Preset[] = [
       {
         options: {
           cloudName: 'demo',
+          publicId: 'sea_turtle',
           logoImageUrl: 'https://res.cloudinary.com/demo/image/upload/c_scale,w_100/cloudinary_logo.png',
           logoOnclickUrl: 'https://cloudinary.com',
         },
-        source: 'sea_turtle',
       },
     ],
   },
@@ -20,29 +20,24 @@ export const features: Preset[] = [
     id: 'download',
     title: 'Download button',
     feature: 'Controls',
-    players: [{ options: { cloudName: 'demo', download: true }, source: 'sea_turtle' }],
+    players: [{ options: { cloudName: 'demo', publicId: 'sea_turtle', download: true } }],
   },
   {
     id: 'source-switcher',
     title: 'Source switcher',
     feature: 'Controls',
-    // The list goes with the source: the menu lists the labels, else the public IDs
+    description: 'The list goes with the source: the menu lists the labels, else the public IDs.',
     players: [
       {
-        options: { cloudName: 'demo' },
-        calls: [
-          [
-            'source',
-            'sea_turtle',
-            {
-              videoSources: [
-                { publicId: 'sea_turtle', label: 'Sea turtle' },
-                { publicId: 'dog', label: 'Dog' },
-                { publicId: 'snow_horses', label: 'Horses' },
-              ],
-            },
+        options: {
+          cloudName: 'demo',
+          publicId: 'sea_turtle',
+          videoSources: [
+            { publicId: 'sea_turtle', label: 'Sea turtle' },
+            { publicId: 'dog', label: 'Dog' },
+            { publicId: 'snow_horses', label: 'Horses' },
           ],
-        ],
+        },
       },
     ],
   },
@@ -51,36 +46,36 @@ export const features: Preset[] = [
     title: 'Autoplay on scroll',
     feature: 'Loading',
     layout: 'scroll',
-    // Plays while half of the player is in view, and pauses when it is not
-    players: [{ options: { cloudName: 'demo', autoplayMode: 'on-scroll' }, source: 'sea_turtle' }],
+    description: 'Plays while half of the player is in view, and pauses when it is not. Scroll down.',
+    players: [{ options: { cloudName: 'demo', publicId: 'sea_turtle', autoplayMode: 'on-scroll' } }],
   },
   {
     id: 'floating-player',
     title: 'Floating player',
     feature: 'Loading',
     layout: 'scroll',
-    // Once played, it floats in the bottom right corner of the window while less than half of it is in view
-    players: [{ options: { cloudName: 'demo', floatingWhenNotVisible: 'right' }, source: 'sea_turtle' }],
+    description: 'Once played, it floats in the bottom right corner while less than half of it is in view. Scroll down.',
+    players: [{ options: { cloudName: 'demo', publicId: 'sea_turtle', floatingWhenNotVisible: 'right' } }],
   },
   {
     id: 'google-analytics',
     title: 'Google Analytics',
     feature: 'Analytics',
-    // The page loads `gtag`; the player never does. This page has none, so the player warns once.
-    players: [{ options: { cloudName: 'demo', analytics: true }, source: 'sea_turtle' }],
+    description: 'The page loads gtag; the player never does. This page has none, so the player warns once.',
+    players: [{ options: { cloudName: 'demo', publicId: 'sea_turtle', analytics: true } }],
   },
   {
     id: 'cloudinary-analytics',
     title: 'Cloudinary analytics',
     feature: 'Analytics',
-    // On by default: each source is one view
-    players: [{ options: { cloudName: 'demo', cloudinaryAnalytics: true }, source: 'sea_turtle' }],
+    description: 'On by default: each source is one view.',
+    players: [{ options: { cloudName: 'demo', publicId: 'sea_turtle', cloudinaryAnalytics: true } }],
   },
   {
     id: 'error-message',
     title: 'Error message',
     feature: 'Basics',
-    // An asset that does not exist: the player shows the Cloudinary error
-    players: [{ options: { cloudName: 'demo' }, source: 'cld-vp-example-no-such-asset' }],
+    description: 'An asset that does not exist: the player shows the Cloudinary error.',
+    players: [{ options: { cloudName: 'demo', publicId: 'cld-vp-example-no-such-asset' } }],
   },
 ];

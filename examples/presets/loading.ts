@@ -19,13 +19,14 @@ export const loading: Preset[] = [
     id: 'lazy-player',
     title: 'Lazy player',
     feature: 'Loading',
-    // Only the poster and a play button until the viewer clicks: the player files load then
-    players: [{ options: { cloudName: 'demo', lazy: true }, source: 'sea_turtle' }],
+    description: 'Only the poster and a play button until the viewer clicks: the player files load then.',
+    players: [{ options: { cloudName: 'demo', publicId: 'sea_turtle', lazy: true } }],
   },
   {
     id: 'schedule',
     title: 'Scheduled player',
     feature: 'Loading',
-    players: [{ options: { cloudName: 'demo', schedule: { weekly: [soon()] } }, source: 'sea_turtle' }],
+    description: 'A weekly window that starts in less than a minute: the poster first, then the player, without a reload.',
+    players: [{ options: { cloudName: 'demo', publicId: 'sea_turtle', schedule: { weekly: [soon()] } } }],
   },
 ];

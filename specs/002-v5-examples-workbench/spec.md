@@ -108,7 +108,8 @@ address, so a link shares the changed example.
 - **FR-001**: One page lists every preset from `examples/presets/`, grouped by `feature`, with a
   filter (`/` focuses it) and arrow-key movement.
 - **FR-002**: The address holds the preset, the delivery mode and, when edited, the options
-  (base64url JSON, as in the Compare Lab). Old `player.html?preset=…&delivery=…` links keep working.
+  (base64url JSON, as in the Compare Lab). Old `player.html?preset=…&delivery=…` links keep working;
+  `index.html` opens the workbench.
 - **FR-003**: The player runs in the page (no frame): the code panel shows exactly what runs.
 - **FR-004**: Inspector tabs Code, Events, Config, Console, with the ARIA tab pattern.
 - **FR-005**: Status bar: errors and warnings count (opens the Console), run state, player version
@@ -138,8 +139,9 @@ address, so a link shares the changed example.
   to the player options. A separate `source(id, options)` call stays possible. The presets move to
   the flat form; only presets that show the `source()` call itself (for example "Player API") keep
   it in `calls`. The Config tab edits the flat object; any `calls` that are left show as read-only.
-- **Q-2 End-to-end → KISS.** `player.html` redirects to the workbench with the same query; the
-  tests keep working unchanged. Further test changes only where a test breaks.
+- **Q-2 End-to-end → KISS.** The workbench is `player.html`, and `index.html` redirects to it. The
+  fixture, the old links and the request checks (lazy player) see the same page as before, so the
+  tests stay unchanged. Further test changes only where a test breaks.
 - **Q-3 Descriptions → yes.** The preset comments explain what to look for, so they move to a
   `description` field on `Preset` and show under the title.
 - **Q-4 Several players → show each setup.** Each player of a preset shows a different setup, so

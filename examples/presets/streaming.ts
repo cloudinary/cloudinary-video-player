@@ -5,12 +5,15 @@ export const streaming: Preset[] = [
     id: 'adaptive-streaming',
     title: 'Adaptive streaming',
     feature: 'Streaming',
-    // HLS through hls.js and MPEG-DASH through dash.js; the settings menu lists the renditions
+    description: 'HLS through hls.js and MPEG-DASH through dash.js; the settings menu lists the renditions.',
     players: [
-      { options: { cloudName: 'demo', sourceTypes: ['hls'] }, source: 'sea_turtle' },
-      { options: { cloudName: 'demo', sourceTypes: ['dash'] }, source: 'sea_turtle' },
+      { label: 'HLS', options: { cloudName: 'demo', publicId: 'sea_turtle', sourceTypes: ['hls'] } },
+      { label: 'DASH', options: { cloudName: 'demo', publicId: 'sea_turtle', sourceTypes: ['dash'] } },
       // The ABR strategy: start fast at a low quality
-      { options: { cloudName: 'demo', sourceTypes: ['hls'], adaptiveStreaming: { strategy: 'fastStart' } }, source: 'sea_turtle' },
+      {
+        label: 'HLS with the fast-start strategy',
+        options: { cloudName: 'demo', publicId: 'sea_turtle', sourceTypes: ['hls'], adaptiveStreaming: { strategy: 'fastStart' } },
+      },
     ],
   },
 ];

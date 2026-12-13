@@ -1,4 +1,4 @@
-/* v5 examples workbench (mockup). The Compare Lab look, for one player family. Every color, size
+/* The v5 examples workbench: rail, stage and inspector. Every color, size
    and duration comes from the tokens below. Contrast on --surface (dark / light): --fg 15.3 / 15.8,
    --fg-muted 7.0 / 6.4, --accent 6.1 / 6.1, --danger 7.6 / 6.6, --warning 8.1 / 5.9,
    --success 10.3 / 5.1, --control-border 3.1 / 3.2; white on --btn 6.4. */
@@ -141,7 +141,8 @@ kbd {
   stroke-linecap: round;
   stroke-linejoin: round;
 }
-.icon .spin {
+.icon-play path { fill: currentColor; stroke: none; }
+.icon-loading path {
   transform-origin: 8px 8px;
   animation: spin 900ms linear infinite;
 }
@@ -431,6 +432,7 @@ button:disabled, select:disabled, input:disabled {
 .preset:hover { background: var(--surface-2); text-decoration: none; }
 .preset:focus-visible { outline-offset: -2px; }
 .preset[aria-current] { background: var(--selection); }
+.preset[aria-current] .count { color: var(--fg); }
 .preset .title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 @media (pointer: coarse) {
   .preset, .group-toggle { min-height: var(--row); }
@@ -495,11 +497,12 @@ button:disabled, select:disabled, input:disabled {
 /* One player: as large as the stage allows (width and height), centered. */
 .stage[data-count="1"] { grid-template-columns: minmax(0, 1fr); align-content: center; }
 .stage[data-count="1"] .player { justify-self: center; width: 100%; }
-.stage { container-type: inline-size; }
+/* Not on scroll presets: a container is the containing block of position: fixed, and the floating player is fixed. */
+.stage:not([data-layout="scroll"]) { container-type: inline-size; }
+.stage[data-layout="scroll"] { align-content: start; }
 @media (min-width: 900px) {
-  .stage { container-type: size; }
-  .stage[data-count="1"] .player { width: min(100%, (100cqh - var(--sp-4)) * 16 / 9); }
-  .stage[data-count="1"][data-layout="scroll"] { align-content: start; }
+  .stage:not([data-layout="scroll"]) { container-type: size; }
+  .stage[data-count="1"]:not([data-layout="scroll"]) .player { width: min(100%, (100cqh - var(--sp-4)) * 16 / 9); }
 }
 .player {
   display: flex;
