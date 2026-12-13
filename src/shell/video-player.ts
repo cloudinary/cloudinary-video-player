@@ -62,6 +62,8 @@ export class VideoPlayer {
     this.#media = media;
     this.#options = options;
     this.#publicId = options.publicId ?? '';
+    // The box at once: the poster keeps its size while the saved configuration loads
+    setBox(root, options);
     if (this.#publicId) this.#paintPoster(this.#publicId, undefined);
     void this.#start(saved);
   }
