@@ -70,12 +70,15 @@ export function createLayer({ root, media, options, emit }: LayerInit): Layer {
 
   let controls = false;
   let fluid = options.fluid ?? false;
-  // Without controls the player is a playing box, as v4: no taps, double taps or keys act on it either
+  // Without controls the player is a playing box, as v4: no taps, double taps or keys act on it, and it is no Tab stop
+  // (Video.js gives the container `tabindex="0"` only when it has none)
   const inputs = [...player.querySelectorAll<HTMLElement & { disabled: boolean }>('media-gesture, media-hotkey')];
+  const mediaContainer = player.querySelector('media-container') as HTMLElement;
   const setControls = (visible: boolean): void => {
     controls = visible;
     controlsBar.style.display = visible ? '' : 'none';
     for (const input of inputs) input.disabled = !visible;
+    mediaContainer.tabIndex = visible ? 0 : -1;
   };
   setControls(options.controls ?? false);
 

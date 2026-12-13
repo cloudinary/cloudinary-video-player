@@ -23,11 +23,19 @@ describe('no controls', () => {
     await userEvent.keyboard('k');
     expect(media.paused).toBe(false);
     expect(document.fullscreenElement).toBeNull();
+    // No Tab stop either: Tab from a button before the player goes past it
+    const before = Object.assign(document.createElement('button'), { textContent: 'Before the player' });
+    root.before(before);
+    before.focus();
+    await userEvent.tab();
+    expect(root.contains(document.activeElement)).toBe(false);
+    before.remove();
   });
 
   it('pauses on a click again once the controls show', LIVE_TEST, async () => {
     const mounted = await playing(false);
     mounted.layer.setControls(true);
+    expect((mounted.root.querySelector('media-container') as HTMLElement).tabIndex).toBe(0);
     await userEvent.click(mounted.media);
     await expect.poll(() => mounted.media.paused, LIVE).toBe(true);
   });
