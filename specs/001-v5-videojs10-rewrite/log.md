@@ -616,7 +616,7 @@ that the run proposed (`[qa:VIDEO-21423/...]` in its title).
   so dash.js uses the MSE check, as v4 (VHS).
   To tell the delivery team: the MPD should give the full VP9 codec string (for example `vp09.00.10.08`).
 - **`loadPlayer()`** (Phase 3, developer decision: Keep): it opens the lazy cover and the schedule wait at once,
-  without play, and settles at `ready` (at once when ready). In `contracts/public-api.md`.
+  without play (changed in §15: a lazy player plays), and settles at `ready` (at once when ready). In `contracts/public-api.md`.
 - **Debug report** (Phase 3): `debugReport` had no caller. With `debug: true`, the shell loads it as a lazy module
   (`esm/report.js`, a third loader) and warns each message for the attributes and the options. The shell stays at
   6.6 KB gzip.
@@ -642,7 +642,8 @@ started and merged up the stack, each with its `[qa:VIDEO-21423/...]` test:
   options. Inside the one layout of §14: `width` (px) is the root's `max-width`; with `height`, the box ratio is
   `width` / `height` unless `aspectRatio` is set, so at full width the box is `width` × `height` as on v4, and it
   scales down in a narrower container. `height` alone has no effect (a debug message). The video ratio does not replace
-  it on `loadedmetadata`, as for `aspectRatio`. A value that is not a positive number (`width="20%"`) is ignored.
+  it on `loadedmetadata`, as for `aspectRatio`. The shell sets the box at once, before the saved configuration arrives.
+  A value that is not a positive number (`width="20%"`) is ignored.
 - **`loadPlayer()` plays a lazy player** (Phase 3), as a click on its poster and as v4 (`autoplayFromUserGesture`). A
   scheduled player that is not lazy loads without play, as v4. No option: if loading without play is needed later, it
   is a method argument (`loadPlayer({ play: false })`). `contracts/public-api.md` changed.
