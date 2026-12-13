@@ -151,3 +151,6 @@ address, so a link shares the changed example.
   `docs/es-modules/netlify.toml` and `docs/es-modules/package.json` (the Netlify site's base
   directory, which builds the v5 preview). This moves rewrite task T121 into this feature; its
   coverage check (every kept v4 feature has a preset, SC-003) uses the page list on `master`.
+- **Q-6 Code colors → Monokai.** A small tokenizer (spans and text nodes, no dependency) colors the
+  Code tab and the player setup. Monokai colors with a lighter comment grey for AA; dark theme on
+  the panel background, light theme in a dark block. The mockup's `schemes.html` compares others.
