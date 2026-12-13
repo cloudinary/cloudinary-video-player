@@ -4,7 +4,7 @@ import { whenScheduled } from './schedule.js';
 
 /**
  * Settles when the layer may load: at once by default, once a schedule window opens (FR-025), then on
- * a click or a scroll in lazy mode (FR-024). `requested` (`loadPlayer()`) opens both at once, without play.
+ * a click or a scroll in lazy mode (FR-024). `requested` (`loadPlayer()`) opens both at once; it plays a lazy player only (v4).
  * `true` means the viewer clicked to play. It never settles after `signal` aborts (dispose).
  */
 export async function whenLoadable(root: HTMLElement, options: NormalizedOptions, signal: AbortSignal, requested: Promise<void> = new Promise(() => {})): Promise<boolean> {

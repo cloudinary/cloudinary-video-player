@@ -84,12 +84,25 @@ describe('videoPlayer()', () => {
     expect(warn).not.toHaveBeenCalled();
   });
 
-  it('caps the player width at the <video> width attribute; the height attribute does not size it', () => {
+  it('[qa:VIDEO-21423/docs-multiple-players risk:medium] width and height size the box as on v4, and it scales down', async () => {
     page().style.width = '800px';
-    const root = videoPlayer(addVideo({ width: '500', height: '100' }), { cloudName: 'demo' }).el();
-    expect(root.getBoundingClientRect()).toMatchObject({ width: 500, height: 281.25 });
-    // A percent width (v4 docs: "20%") is not a pixel cap
-    expect(videoPlayer(addVideo({ width: '20%' }), { cloudName: 'demo' }).el().getBoundingClientRect().width).toBe(800);
+    const size = async (element: HTMLVideoElement, options: PlayerOptions = {}) => {
+      const root = videoPlayer(element, { cloudName: 'demo', ...options }).el();
+      await new Promise((resolve) => setTimeout(resolve));
+      const { width, height } = root.getBoundingClientRect();
+      return { width, height };
+    };
+    // The JS options (docs multiple-players: width 500) and the <video> attributes
+    expect(await size(addVideo(), { width: 500 })).toEqual({ width: 500, height: 281.25 });
+    expect(await size(addVideo({ width: '640', height: '360' }))).toEqual({ width: 640, height: 360 });
+    expect(await size(addVideo(), { width: 500, height: 100 })).toEqual({ width: 500, height: 100 });
+    // A narrower container keeps the ratio; aspectRatio wins over height
+    page().style.width = '320px';
+    expect(await size(addVideo(), { width: 640, height: 480 })).toEqual({ width: 320, height: 240 });
+    expect(await size(addVideo(), { width: 640, height: 480, aspectRatio: '1:1' })).toEqual({ width: 320, height: 320 });
+    // A percent width (v4 docs: "20%") and a height alone do not size it
+    expect(await size(addVideo({ width: '20%' }))).toEqual({ width: 320, height: 180 });
+    expect(await size(addVideo(), { height: 100 })).toEqual({ width: 320, height: 180 });
   });
 });
 

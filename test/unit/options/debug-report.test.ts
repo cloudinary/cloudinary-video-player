@@ -23,6 +23,11 @@ describe('debugReport (FR-008)', () => {
     expect(debugReport(raw)).toEqual([]);
   });
 
+  it('says that height has no effect without width', () => {
+    expect(debugReport({ height: 360 })).toEqual(['Option "height" has no effect without "width".']);
+    expect(debugReport({ width: 640, height: 360 })).toEqual([]);
+  });
+
   it('names unknown options', () => {
     expect(debugReport({ controlz: true })).toEqual(['Unknown option "controlz": it is ignored.']);
   });

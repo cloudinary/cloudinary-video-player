@@ -37,7 +37,7 @@ const STRING_OPTIONS: Readonly<Record<StringOptionKey, true>> = {
 };
 
 const PREFIX = 'data-cld-';
-const NATIVE = new Set(['autoplay', 'muted', 'loop', 'controls', 'playsinline', 'preload', 'poster']);
+const NATIVE = new Set(['autoplay', 'muted', 'loop', 'controls', 'playsinline', 'preload', 'poster', 'width', 'height']);
 const FLUID_CLASSES = ['cld-fluid', 'vjs-fluid'];
 const SKIN_CLASS = /^cld-video-player-skin-(dark|light)$/;
 const DECIMAL = /^-?\d+(\.\d+)?$/;

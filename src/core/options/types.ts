@@ -390,6 +390,16 @@ export interface PlayerOptions extends SourceOptions {
    */
   fluid?: boolean;
   /**
+   * The maximum width of the player, in px (Video.js 8 `width`; the `width` attribute of the `<video>` too). The player
+   * fills its container up to it.
+   */
+  width?: number;
+  /**
+   * With `width`, the height of the player at that width, in px: the box keeps the ratio `width` / `height` when the
+   * container is narrower, until `aspectRatio` sets another ratio. It has no effect without `width`.
+   */
+  height?: number;
+  /**
    * Show the large play button: `true`, `false`, or `init` (only before the first play).
    * @default true
    */

@@ -6,7 +6,7 @@ import type { SourceOptions } from '../core/options/types.js';
 import { buildSource } from '../core/source/build-source.js';
 import type { Rendition, Source } from '../core/source/types.js';
 import { environment } from '../shell/environment.js';
-import { setAspectRatio } from '../shell/layout.js';
+import { boxRatio, setAspectRatio } from '../shell/layout.js';
 import { measureDisplay } from '../shell/poster-url.js';
 import type { Layer, LayerInit } from '../shell/types.js';
 import { skinTemplate } from '../skins/v4/template.js';
@@ -193,8 +193,8 @@ export function createLayer({ root, media, options, emit }: LayerInit): Layer {
     root.classList.toggle('cld-audio', next.kind === 'audio');
     errorDisplay.hide();
     media.addEventListener('playing', () => errorDisplay.hide(), { signal });
-    // The height: `aspectRatio`, or 16:9 until the delivered video tells its own ratio (Video.js 8)
-    const aspectRatio = own.aspectRatio ?? options.aspectRatio;
+    // The height: `aspectRatio` or `width`:`height`, else 16:9 until the delivered video tells its own ratio (Video.js 8)
+    const aspectRatio = own.aspectRatio ?? boxRatio(options);
     setAspectRatio(root, aspectRatio);
     if (!aspectRatio) {
       media.addEventListener('loadedmetadata', () => {
