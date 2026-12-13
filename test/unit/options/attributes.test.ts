@@ -11,7 +11,7 @@ describe('parseAttributes (FR-036)', () => {
 
   it('reads the native media attributes', () => {
     const { options } = parseAttributes(
-      attrs({ autoplay: '', muted: '', loop: 'false', controls: 'true', playsinline: '', preload: 'none', poster: 'p.jpg' }),
+      attrs({ autoplay: '', muted: '', loop: 'false', controls: 'true', playsinline: '', preload: 'none', poster: 'p.jpg', width: '640', height: '360' }),
     );
     expect(options).toEqual({
       autoplay: true,
@@ -21,11 +21,13 @@ describe('parseAttributes (FR-036)', () => {
       playsinline: true,
       preload: 'none',
       poster: 'p.jpg',
+      width: 640,
+      height: 360,
     });
   });
 
   it('ignores every other attribute', () => {
-    const { options } = parseAttributes(attrs({ id: 'player', class: 'x', style: 'color: red', width: '640', 'data-foo': '1' }));
+    const { options } = parseAttributes(attrs({ id: 'player', class: 'x', style: 'color: red', 'data-foo': '1' }));
     expect(options).toEqual({});
   });
 
