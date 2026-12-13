@@ -31,6 +31,7 @@ export const DEFAULTS: Readonly<PlayerOptions> = {
   showLogo: true,
   logoOnclickUrl: 'https://cloudinary.com/',
   showJumpControls: false,
+  seekOnDoubleTap: 'touch',
   pictureInPictureToggle: false,
   chaptersButton: false,
   seekThumbnails: true,

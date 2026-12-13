@@ -442,6 +442,12 @@ export interface PlayerOptions extends SourceOptions {
    */
   showJumpControls?: boolean;
   /**
+   * A double tap on the left or right third of the video seeks 10 seconds: `'touch'` on touch screens only (a mouse
+   * double click goes fullscreen anywhere, as v4), `'all'` for the mouse too, `false` never.
+   * @default "touch"
+   */
+  seekOnDoubleTap?: 'touch' | 'all' | false;
+  /**
    * Show the picture-in-picture button.
    * @default false
    */

@@ -32,6 +32,7 @@ const VALUE_OPTIONS = [
   'playsinline',
   'preload',
   'resourceType',
+  'seekOnDoubleTap',
   'seekThumbnails',
   'showJumpControls',
   'showLogo',
