@@ -129,6 +129,8 @@ const OPTION_SPECS: Readonly<Record<keyof PlayerOptions, Spec>> = {
   playsinline: isBoolean,
   preload: oneOf('auto', 'metadata', 'none'),
   fluid: isBoolean,
+  width: isNumber,
+  height: isNumber,
   bigPlayButton: or(isBoolean, oneOf('init')),
   playbackRates: isArrayOfNumbers,
   skin: oneOf('dark', 'light'),
@@ -202,6 +204,7 @@ export function debugReport(raw: Record<string, unknown>): string[] {
       messages.push(`Option "${path}" has an invalid value: ${JSON.stringify(valueAt(raw, path))}.`);
     }
   }
+  if ('height' in raw && !('width' in raw)) messages.push('Option "height" has no effect without "width".');
   return messages;
 }
 

@@ -328,6 +328,14 @@
           "description": "Fill the width of the container and keep the aspect ratio.",
           "default": false
         },
+        "width": {
+          "type": "number",
+          "description": "The maximum width of the player, in px (Video.js 8 `width`; the `width` attribute of the `<video>` too). The player fills its container up to it."
+        },
+        "height": {
+          "type": "number",
+          "description": "With `width`, the height of the player at that width, in px: the box keeps the ratio `width` / `height` when the container is narrower, until `aspectRatio` sets another ratio. It has no effect without `width`."
+        },
         "bigPlayButton": {
           "anyOf": [
             {

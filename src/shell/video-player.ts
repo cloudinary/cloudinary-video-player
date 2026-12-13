@@ -8,7 +8,7 @@ import { deferredOverlay, type Overlay, type OverlaySpec } from '../core/overlay
 import type { PlaylistOptions } from '../core/playlist/state.js';
 import type { ByTagOptions, Playlist, PlaylistItem } from '../core/playlist/types.js';
 import { whenLoadable } from './gate.js';
-import { SKINS, setAspectRatio, setSkin as applySkin, type Skin } from './layout.js';
+import { SKINS, setBox, setSkin as applySkin, type Skin } from './layout.js';
 import { removeLazyCover } from './lazy.js';
 import { load } from './load-player.js';
 import { PlaylistController } from './playlist.js';
@@ -82,7 +82,7 @@ export class VideoPlayer {
       this.#options = applied;
       this.#publicId ||= applied.publicId ?? '';
       // The layout first: a lazy or scheduled player keeps its final size while it waits (v4)
-      setAspectRatio(this.#root, applied.aspectRatio);
+      setBox(this.#root, applied);
       applySkin(this.#root, this.getSkin(), applied.colors);
       // A click on the lazy play button asks to play too: queued, it runs at `ready`
       if (await whenLoadable(this.#root, applied, signal, this.#loadRequested)) this.play();
@@ -300,8 +300,8 @@ export class VideoPlayer {
   }
 
   /**
-   * Loads a lazy or scheduled player now, without playing (v4). Settles at `ready`, at once when the
-   * player is already ready.
+   * Loads a lazy or scheduled player now (v4). A lazy player then plays, as on a click of its poster; a
+   * scheduled one does not. Settles at `ready`, at once when the player is already ready.
    */
   loadPlayer(): Promise<void> {
     this.#requestLoad();

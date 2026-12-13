@@ -62,7 +62,8 @@ Level: **P** = player only, **S** = source (also accepted at player level as the
 | `autoplayMode` | P | Keep | `'always' \| 'on-scroll' \| 'never'`. |
 | `muted` | P | Keep | As v4, the volume is preset to 0.4 so that unmuting is not at full volume. |
 | `loop`, `controls`, `playsinline`, `preload` | P | Keep | `playsinline` default `true` on iOS, as v4. |
-| `fluid` | P | Keep | |
+| `fluid` | P | Keep | No layout effect: every player fills its container (log.md §14). |
+| `width`, `height` | P | Keep | Video.js 8 options, also from the `<video>` attributes. `width` (px) is the maximum width; with `height`, the box ratio is `width` / `height` unless `aspectRatio` is set. `height` alone has no effect (a debug message). Kept on 13 Dec 2026 (developer, backward compatibility; log.md §15). |
 | `bigPlayButton` | P | Keep | `boolean \| 'init'`. |
 | `playbackRates` | P | Keep | See the review below (D-09). |
 | `skin` | P | Keep | `'dark' \| 'light'`. Other v10 skins are not in 5.0; moved to 5.x (R-05, FR-040). |
