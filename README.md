@@ -62,4 +62,20 @@ cloudinary.videoPlayer('player', {
 In order to run this project locally:
 1. Clone this repository
 1. `npm install`
-1. `npm start`
+1. `npm run dev`, then open the examples page that Vite prints
+
+## Examples
+The examples page (`examples/player.html`) runs one example at a time with the player from this repository.
+
+- **Rail**: every example in `examples/presets/`, grouped by feature. Press `/` to filter.
+- **Delivery**: the same example as a CDN script, an npm import or a custom element.
+- **Inspector**: the code that runs (Code), the player and `<video>` events (Events), the player options as
+  JSON (Config) and the console errors and warnings (Console).
+- **Link**: the address holds the example, the delivery mode and the edited options, so a link opens the same
+  example. For example `player.html?preset=chapters&delivery=npm`.
+
+To add an example, add a preset to a file in `examples/presets/`: flat player options, a `description`, and a
+`label` for each player when there are several.
+
+`npm run build && npm run build:examples` builds the site as Netlify serves it (`examples/dist/`); each pull
+request gets a deploy preview.

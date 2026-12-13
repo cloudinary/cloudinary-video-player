@@ -1,6 +1,6 @@
 # Implementation Plan: v5 examples workbench
 
-**Spec**: `spec.md` | **Date**: 2026-12-13 | **Status**: Phase 3 done (workbench tests)
+**Spec**: `spec.md` | **Date**: 2026-12-13 | **Status**: Done (Phases 1–4)
 
 ## Summary
 
@@ -71,7 +71,8 @@ check see the same page; no test changes.
 3. **Tests** (done): the e2e suite runs unchanged on the new page (Phase 2). `test/e2e/workbench.spec.ts`
    adds the rail filter, a Config edit (invalid JSON, run again, the link, Reset) and the theme switch
    with axe on each tab panel in the light theme; the other specs run axe on the dark theme.
-4. **Docs**: README section "Examples" and the Netlify preview check.
+4. **Docs** (done): README sections "Development" (`npm run dev`) and "Examples". Netlify check: the
+   `docs/es-modules` build steps give `index.html` (redirect) and `player.html`; the preview smoke spec passes on it.
 
 ## Risks
 
