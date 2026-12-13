@@ -83,7 +83,7 @@ export function startPlayer(element: HTMLVideoElement | PlayerHost, options: Pla
   if (initial.debug) {
     attributes.errors.forEach(warn);
     // The option report loads in debug mode only; a failed load leaves the player as it is
-    void load('report').then(({ debugReport }) => local.forEach((layer) => debugReport(layer).forEach(warn)), () => {});
+    void load('report').then(({ debugReport }) => debugReport(...local).forEach(warn), () => {});
   }
   if (!savedConfig && initial.profile) warn('"profile" is ignored by videoPlayer(): use player() or <cld-video-player>.');
   let applied: Promise<unknown> = Promise.resolve();
