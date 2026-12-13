@@ -606,7 +606,7 @@ that the run proposed (`[qa:VIDEO-21423/...]` in its title).
 - **One layout for every player** (Phase 3, developer decision): every root is full width with
   `aspect-ratio: var(--cld-aspect-ratio, 16 / 9)` until the video gives its ratio, as Video.js 10. A pixel `width`
   attribute of the `<video>` (digits only; v4 docs also use `20%`) is the root's `max-width` in px. `fluid` stays accepted but has no layout effect
-  (`isFluid()` returns the value set); `height` does not size the player. This replaces §10 (fluid default), §11 (fluid
+  (`isFluid()` returns the value set); `height` does not size the player (changed in §15: `width` and `height` are options). This replaces §10 (fluid default), §11 (fluid
   layout) and the "Not fluid" note of the playlist widget in §13. It fixes a 0×0 player in a centered flex container,
   the 59 px audio bar, and the 150 px player before metadata or on an error.
 - **DASH VP9** (Phase 3): the Cloudinary MPD gives `codecs="vp9"`. The Media Capabilities API rejects that short
@@ -625,11 +625,42 @@ that the run proposed (`[qa:VIDEO-21423/...]` in its title).
 - **For T116**:
   - "videoPlayer() returns the player, not a Promise: use the ready callback, player.on('ready'), or await
     cloudinary.player()."
-  - "Every player fills its container with a 16:9 box until the video gives its ratio. The width attribute on <video>
-    sets the maximum width. fluid has no effect, and height does not size the player."
+  - The layout line is replaced in §15.
   - "The tag's id, class and style stay on the inner <video>; the player root has no classes. Move player CSS from
     #id / .class / .cld-video-player-<id> to a wrapper element."
   - "Playlist and source items are plain objects: read item.publicId, not item.publicId()."
 - **Seen, not in this change**: the analytics code throws an uncaught `SecurityError` when the browser blocks storage
   (v4 also stopped while it loaded, in the same test).
+
+## 15. v4-to-v5 regressions, second run (2026-12-13)
+
+A second regression run on 0f1adff2 left four Low items. Developer decisions, each fixed on the branch where the code
+started and merged up the stack, each with its `[qa:VIDEO-21423/...]` test:
+
+- **`width` and `height`** (Phase 2 and 3; developer: keep them for backward compatibility). They are player options
+  again (`types.ts`, `contracts/options.md`), and the `width` and `height` attributes of the `<video>` give the same
+  options. Inside the one layout of §14: `width` (px) is the root's `max-width`; with `height`, the box ratio is
+  `width` / `height` unless `aspectRatio` is set, so at full width the box is `width` × `height` as on v4, and it
+  scales down in a narrower container. `height` alone has no effect (a debug message). The video ratio does not replace
+  it on `loadedmetadata`, as for `aspectRatio`. A value that is not a positive number (`width="20%"`) is ignored.
+- **`loadPlayer()` plays a lazy player** (Phase 3), as a click on its poster and as v4 (`autoplayFromUserGesture`). A
+  scheduled player that is not lazy loads without play, as v4. No option: if loading without play is needed later, it
+  is a method argument (`loadPlayer({ play: false })`). `contracts/public-api.md` changed.
+- **Logo color** (Phase 5): the skin is in a cascade layer, so a page `a { color }` rule (Bootstrap) colored the logo.
+  The logo link has an inline `color: inherit`. Trade-off: in forced-colors mode, the logo keeps the inherited system
+  color on hover, where the other buttons take `highlighttext`.
+- **Documented, not changed**: the v4 events and the v4 error display (below).
+- **For T116** (replaces the §14 layout line):
+  - "Every player fills its container. Its ratio is aspectRatio, else width / height, else 16:9 until the video gives
+    its own. width (the option or the <video> attribute) sets the maximum width; height alone has no effect. fluid has
+    no effect."
+  - "A fluid player with a width attribute filled its container in v4. In v5 the attribute caps it; remove the
+    attribute to fill the container."
+  - "loadPlayer() loads a lazy player and plays it, as a click on its poster."
+  - "For your own error text, listen to error and show it; player.videojs.error() is gone."
+  - "Events: seek fires after seeked; the ready callback runs before the ready event; eventData has no originalType;
+    there is no first volumechange; start fires once per source; cldsourcechanged is gone; playerload is new."
+  - "player.videojs is the Video.js 10 player element (undefined before ready), an escape hatch with no stability
+    promise, not the Video.js 8 player. player.videoElement is gone: use player.el().querySelector('video').
+    player.options is a frozen, read-only copy of the normalized options."
 

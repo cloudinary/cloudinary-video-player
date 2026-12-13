@@ -27,6 +27,17 @@ describe('logo', () => {
     expect(getComputedStyle(link.querySelector('svg') as Element).fill).toBe('rgb(255, 255, 255)');
   });
 
+  it('[qa:VIDEO-21423/docs-ui-config risk:low] keeps the skin text color under a page `a { color }` rule', async () => {
+    const style = document.head.appendChild(Object.assign(document.createElement('style'), { textContent: 'a, a:hover { color: red; }' }));
+    try {
+      const mounted = load();
+      await expect.poll(() => logo(mounted), LIVE).not.toBeNull();
+      expect(getComputedStyle((logo(mounted) as HTMLAnchorElement).querySelector('svg') as Element).fill).toBe('rgb(255, 255, 255)');
+    } finally {
+      style.remove();
+    }
+  });
+
   it('takes the given image and page', async () => {
     const mounted = load({ logoImageUrl: 'https://example.com/logo.png', logoOnclickUrl: 'https://example.com/' });
     await expect.poll(() => logo(mounted), LIVE).not.toBeNull();

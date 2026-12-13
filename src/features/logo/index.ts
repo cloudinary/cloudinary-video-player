@@ -17,6 +17,8 @@ const CLOUDINARY_ICON = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 17
 export function setup({ player, options }: FeatureContext): Teardown {
   const href = isHttpUrl(options.logoOnclickUrl) ? options.logoOnclickUrl : (DEFAULTS.logoOnclickUrl as string);
   const link = Object.assign(document.createElement('a'), { href, target: '_blank', rel: 'noopener', className: 'media-button cld-logo' });
+  // The skin is in a cascade layer, so a page `a { color }` rule (Bootstrap) would win over it; an inline style does not lose
+  link.style.color = 'inherit';
   // v4 said "Logo link"; the host tells where the link goes. Video.js has no text for the rest: English until a
   // locale has one.
   const name = Object.assign(document.createElement('span'), { className: HIDDEN_LABEL, textContent: `${new URL(href).hostname}, ` });
