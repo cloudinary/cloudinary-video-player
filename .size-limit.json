@@ -2,7 +2,7 @@
   {
     "name": "Loader (player.min.js)",
     "path": "dist/player.min.js",
-    "limit": "10 KB",
+    "limit": "9 KB",
     "gzip": true
   },
   {

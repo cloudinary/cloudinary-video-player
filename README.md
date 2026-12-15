@@ -1,58 +1,65 @@
 # cloudinary-video-player
 
-Cloudinary Video Player is a JavaScript-based HTML video player bundled with many valuable customization and integration capabilities, and is monetization and analytics-ready. The player is fully responsive for use in any device or screen size, and is integrated with Cloudinary's video delivery and manipulation solution.
+Cloudinary Video Player is a responsive HTML video player for Cloudinary videos, with adaptive streaming, captions,
+playlists, ads and analytics. Version 5 is built on [Video.js 10](https://videojs.org/).
 
-This README includes basic information for installation and getting started. View the [documentation](https://cloudinary.com/documentation/cloudinary_video_player) for comprehensive guidance on integration and all the available features.
+> **v5 is a pre-release.** v4 stays on the npm `latest` tag. To upgrade from v4, read the
+> [migration guide](docs/v5/MIGRATION.md).
 
 ## Installation
 
-### NPM
-1. Install using:
-
-   ```shell
-   npm install cloudinary-video-player
-   ```
-2. Import the package:
-
-   ```js
-   import cloudinary from 'cloudinary-video-player';
-   import 'cloudinary-video-player/player.min.css';
-   ```
-
 ### CDN
 
-Cloudinary Video Player can also be included directly from the [jsDelivr CDN](https://www.jsdelivr.com/), optional plugins will be lazy-loaded on demand:
+Pin the exact version: jsDelivr URLs with no version stay on v4 until 5.0.0. Features load on demand from the same
+folder.
 
 ```html
-<link href="https://cdn.jsdelivr.net/npm/cloudinary-video-player/dist/player.min.css" rel="stylesheet">
-
-<script src="https://cdn.jsdelivr.net/npm/cloudinary-video-player/dist/player.min.js" type="text/javascript"></script>
+<link href="https://cdn.jsdelivr.net/npm/cloudinary-video-player@5.0.0-alpha.0/dist/player.min.css" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/cloudinary-video-player@5.0.0-alpha.0/dist/player.min.js"></script>
 ```
 
+The script sets `window.cloudinary` and registers the `<cld-video-player>` element.
+
+### npm
+
+```shell
+npm install cloudinary-video-player@alpha
+```
+
+```js
+import { videoPlayer, defineElement } from 'cloudinary-video-player';
+import 'cloudinary-video-player/cld-video-player.min.css';
+```
+
+The package is ESM only. Call `defineElement()` once to use `<cld-video-player>`.
 
 ## Getting started
 
-Create a video tag containing `cld-video-player` class and a supported skin class:
+Use the element:
+
 ```html
-<video
-  id="player"
-  controls
-  autoplay
-  data-cld-public-id="dog"
-  class="cld-video-player cld-fluid">
-</video>
+<cld-video-player cloud-name="demo" public-id="cld-sample-video" controls muted></cld-video-player>
 ```
 
-Instantiate a new cloudinary Video Player:
-```javascript
-cloudinary.videoPlayer('player', {
-   cloudName: 'demo',
-   publicId: 'cld-sample-video'
-});
+Or a `<video>` tag and a factory, as in v4:
+
+```html
+<video id="player" class="cld-video-player" controls muted></video>
+<script>
+  cloudinary.videoPlayer('player', {
+    cloudName: 'demo',
+    publicId: 'cld-sample-video'
+  });
+</script>
 ```
+
+With npm, call the imported `videoPlayer('player', { ... })`. The element takes any option as a kebab-case attribute
+(`public-id`, `cloud-name`). Object options take JSON, for example `colors='{"accent":"#ff0"}'`. The player fills
+its container; set `width` (px) for a smaller player.
 
 ## Documentation
-- [Documentation](https://cloudinary.com/documentation/cloudinary_video_player)
+- [Migration guide (v4 to v5)](docs/v5/MIGRATION.md)
+- [Documentation (v4)](https://cloudinary.com/documentation/cloudinary_video_player)
 - [API Reference](https://cloudinary.com/documentation/video_player_api_reference)
 - [Demos](https://cloudinary.com/demos?filter=videos)
 - [Code Examples](https://cloudinary.github.io/cloudinary-video-player/)
