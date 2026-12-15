@@ -85,8 +85,9 @@ export function setup({ player, source, signal }: FeatureContext): Teardown {
     });
   });
 
-  // Before fullscreen, as v4
-  (player.querySelector('media-fullscreen-button') as Element).before(fragment);
+  // Before fullscreen, as v4; with no fullscreen button (`controlBar.fullscreenToggle: false`), before the logo
+  const end = player.querySelector('.video-controls-row > .video-controls-group:last-child') as Element;
+  end.insertBefore(fragment, end.querySelector(':scope > :is(media-fullscreen-button, .cld-logo)'));
   return () => {
     for (const part of parts) part.remove();
   };

@@ -6,7 +6,7 @@ Each defect, bug, race, leak or risky behaviour in `specs/001-v5-videojs10-rewri
 |---|---|---|---|
 | 1 | Cloud settings accepted 3 ways; `cloudinaryConfig` needs snake_case (D) | `test/unit/options/normalize.test.ts` › "lets cloudinaryConfig win over top-level cloud keys (v4)"; `test/unit/source/build-source.test.ts` › "accepts the v4 snake_case names in source options" | snake_case names are aliases (`renames.ts`). |
 | 2 | `ima` and `qualitySelector` are never read (D) | `test/unit/options/debug-report.test.ts` › "uses the generic message for options that had no effect in v4" | Debug mode names them as ignored. |
-| 3 | Player-level `queryParams` is never read (D) | **GAP** | v5 merges it into each source (contracts/options.md). A test would check that a player-level `queryParams` reaches the media URL, and that a source value wins. |
+| 3 | Player-level `queryParams` is never read (D) | `test/unit/source/build-source.test.ts` (player-level queryParams) | v5 merges it into each source; a source value wins. |
 | 4 | `videojs` vs `videoJS` spelled two ways (D) | `test/unit/options/debug-report.test.ts` › "names removed options and their replacement" and "uses the generic message for options that had no effect in v4" | Both are removed options. |
 | 5 | `muted` forces volume 0.4 (D) | `test/browser/shell/video-player.test.ts` › "answer from the known state, never with the player object" | Kept on purpose (v4 default, T030); the test confirms 0.4. |
 | 6 | `maxTries` / `videoTimeout` read from Video.js internals (D) | `test/unit/errors.test.ts` › "startNotReadyWatchdog" › "uses the maxTries and videoTimeout options" | |
@@ -32,8 +32,8 @@ Each defect, bug, race, leak or risky behaviour in `specs/001-v5-videojs10-rewri
 | 26 | Adaptive streaming re-adds listeners on each `loadstart` (G) | `test/browser/features/adaptive.test.ts` › "builds hls.js once, with the settings, when the chunk comes at %s" and "adds the settings menu with the HLS renditions, once per source, ..." | |
 | 27 | Adaptive streaming set up only by the first source (G) | `test/browser/features/adaptive.test.ts` › "sets up for an HLS source after an MP4 one, and removes the menu for the next MP4 source" | |
 | 28 | Adaptive streaming uses a private tech API and needs `window.videojs` (G) | Not applicable | No Video.js 8 techs or global; Video.js 10 media elements. |
-| 29 | AI highlights graph colour is hardcoded (G) | **GAP** | v5 uses `currentColor`. A test would check that the graph fill follows the skin text colour (dark and light). |
-| 30 | GA "Ended" fires once per player life (G) | **GAP** | The GA test checks one "Ended" per source, not a second source. A test would check "Ended" again after a new source ends. |
+| 29 | AI highlights graph colour is hardcoded (G) | `test/browser/features/highlights-graph.test.ts` (fills the graph with the skin text colour) | v5 uses `currentColor`. |
+| 30 | GA "Ended" fires once per player life (G) | `test/browser/features/analytics-ga.test.ts` (sends "Ended" once per source) | |
 | 31 | GA analytics coupled to shoppable (G) | Not applicable | Shoppable is dropped (`renames.ts`). |
 | 32 | Autoplay on scroll: unthrottled scroll listener (G) | Not applicable | v5 uses an IntersectionObserver; behaviour in `test/browser/features/autoplay-on-scroll.test.ts`. |
 | 33 | Cloudinary analytics reads the media through a side channel (G) | `test/browser/features/cloudinary-analytics.test.ts` › "sends the views of the real layer; after an HLS source change while playing, the view has the next source" | |
@@ -42,7 +42,7 @@ Each defect, bug, race, leak or risky behaviour in `specs/001-v5-videojs10-rewri
 | 36 | Interaction areas: first source only, hardcoded URLs, IE11 code, no keyboard (G) | Not applicable | Feature dropped (`renames.ts`). |
 | 37 | Playlist calls `disposePlaylist` / `sourcesByTag`, which do not exist (G) | `test/browser/shell/playlist.test.ts` › "ends on dispose"; "sourcesByTag()" › "gives the items of the layer, also when asked before ready" | |
 | 38 | Download: 423 polling (G) | `test/browser/features/download.test.ts` › "waits while Cloudinary prepares the file, then downloads it once" and "goes away on a source without `download`, and stops checking a file of the old source" | |
-| 39 | Download: the busy spinner can hang (G) | **GAP** | A test would check that a failed check (network error) or the last 423 try ends the busy state. |
+| 39 | Download: the busy spinner can hang (G) | `test/browser/features/download.test.ts` (ends the busy state after a failed check, and after the last 423) | |
 | 40 | Shoppable: new widget per source leaks listeners; `window.open` without `noopener` (G) | Not applicable | Feature dropped (`renames.ts`). |
 | 41 | Caption styles: a `<style>` per call; user CSS through `innerHTML` (G) | `test/browser/features/captions.test.ts` › "applies the `textTracks.options` styles through CSSOM"; `test/browser/features/lifecycle.test.ts` › "captions: sets up, leaves nothing after a source without it, ..." | |
 | 42 | Text tracks remove every remote track, also chapters (G) | `test/browser/features/captions.test.ts` › "removes its tracks and the overlay on a new source, and keeps the other tracks (FR-018)"; `test/browser/features/text-tracks.test.ts` › "keeps the chapters, the thumbnails and the graph when captions turn off and on (FR-018)" | |
@@ -78,4 +78,4 @@ Each defect, bug, race, leak or risky behaviour in `specs/001-v5-videojs10-rewri
 | 72 | 360 demo needs a plugin that is not in the repo (J) | Not applicable | 360 video is not in 5.0 (spec feature list). |
 | 73 | CI runs no lint and no type check; `npm run lint` broken (L) | Not applicable | Not a test: `.github/workflows/v5-pr.yml` runs `typecheck` and `lint`. |
 
-Count: 56 covered / 13 not applicable / 4 gaps.
+Count: 60 covered / 13 not applicable / 0 gaps.

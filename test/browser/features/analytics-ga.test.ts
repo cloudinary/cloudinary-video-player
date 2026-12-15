@@ -119,6 +119,16 @@ describe('Google Analytics', () => {
     expect(actions()).toEqual(['Player Load', 'Video Load', 'Start', 'Play', 'Pause']);
   });
 
+  it('[qa:VIDEO-21579/ga-ended-per-source risk:low] sends "Ended" once per source, again for the next source (v4: once per player)', () => {
+    const { media, next } = fakeLayer();
+    setup(next());
+    media.dispatchEvent(new Event('ended'));
+    media.dispatchEvent(new Event('ended'));
+    setup(next());
+    media.dispatchEvent(new Event('ended'));
+    expect(actions().filter((action) => action === 'Ended')).toHaveLength(2);
+  });
+
   it('without `gtag`: one message per player, and no listeners', () => {
     delete page.gtag;
     const warned = vi.spyOn(console, 'warn').mockImplementation(() => {});

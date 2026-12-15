@@ -49,7 +49,7 @@ import 'cloudinary-video-player/cld-video-player.min.css';
 
 | v4 | v5 |
 |---|---|
-| `import cloudinary from 'cloudinary-video-player'` | Named imports: `import { videoPlayer, player } from 'cloudinary-video-player'`, or `import * as cloudinary from 'cloudinary-video-player'`. There is no default export. |
+| `import cloudinary from 'cloudinary-video-player'` | Works unchanged: the default export has `videoPlayer`, `videoPlayers`, `player` and `players`. Named imports (`import { videoPlayer } from 'cloudinary-video-player'`) tree-shake better. |
 | The npm import set `window.cloudinary` | The npm import sets no global. Only the CDN script sets `window.cloudinary`. |
 | `import 'cloudinary-video-player/player.min.css'` | `import 'cloudinary-video-player/cld-video-player.min.css'` |
 | Subpaths `/full`, `/all`, `/videoPlayer`, `/player`, `/light/*`, `/*` | Removed. Import from `cloudinary-video-player`; features load on demand. |

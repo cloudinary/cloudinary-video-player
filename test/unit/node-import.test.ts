@@ -21,7 +21,7 @@ async function importInNode(specifier: string): Promise<{ exports: string[]; dom
 }
 
 // contracts/distribution.md: the four factories, the element class, defineElement(); VideoPlayer for `instanceof`.
-const PUBLIC_EXPORTS = ['CldVideoPlayer', 'VideoPlayer', 'defineElement', 'player', 'players', 'videoPlayer', 'videoPlayers'];
+const PUBLIC_EXPORTS = ['CldVideoPlayer', 'VideoPlayer', 'default', 'defineElement', 'player', 'players', 'videoPlayer', 'videoPlayers'];
 
 describe('built package in Node (FR-031)', () => {
   it('is built', () => {

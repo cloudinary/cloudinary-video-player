@@ -80,6 +80,34 @@ describe('download button', () => {
     expect([nameOf(buttonOf(mounted)), iconName(mounted)]).toEqual(['Download video', 'download']);
   });
 
+  it('[qa:VIDEO-21579/download-busy-ends risk:medium] ends the busy state after a failed check, and after the last 423', async () => {
+    const mounted = load({ download: true });
+    await expect.poll(() => buttonOf(mounted), LIVE).not.toBeNull();
+    const saved = catchDownloads();
+    const network = window.fetch.bind(window);
+    vi.spyOn(window, 'fetch').mockImplementation((input, init) =>
+      (init?.method === 'HEAD' ? Promise.reject(new TypeError('Failed to fetch')) : network(input, init)));
+    buttonOf(mounted)?.click();
+    await vi.waitFor(() => expect(saved).toHaveLength(1));
+    expect(iconName(mounted)).toBe('download');
+
+    vi.restoreAllMocks();
+    const checks = answerChecks(Array.from({ length: 60 }, () => 423));
+    const more = catchDownloads();
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    buttonOf(mounted)?.click();
+    await vi.advanceTimersByTimeAsync(59 * 10_000);
+    await vi.waitFor(() => expect(more).toHaveLength(1));
+    expect([checks.length, iconName(mounted)]).toEqual([60, 'download']);
+  });
+
+  it('goes before the logo when the fullscreen button is hidden (`controlBar.fullscreenToggle: false`)', async () => {
+    const mounted = load({ download: true, controlBar: { fullscreenToggle: false } });
+    await expect.poll(() => logoOf(mounted), LIVE).not.toBeNull();
+    const button = buttonOf(mounted) as HTMLButtonElement;
+    expect(button.nextElementSibling?.nextElementSibling?.classList.contains('cld-logo')).toBe(true);
+  });
+
   it('goes away on a source without `download`, and stops checking a file of the old source', async () => {
     const mounted = load({ download: true });
     await expect.poll(() => buttonOf(mounted), LIVE).not.toBeNull();

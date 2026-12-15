@@ -33,7 +33,7 @@
 ```
 
 - ESM only; no `require` condition (D-23). CommonJS users get Node's `ERR_REQUIRE_ESM`-style error; the migration guide covers it.
-- `.` exports the four factory functions, the `CldVideoPlayer` element class, `defineElement()`, and the public types. Importing `.` does **not** register the custom element; npm users call `defineElement()` once, and the CDN loader calls it for them. *(Rationale: no side effects on import, safe in server-side rendering, tree-shakeable; research R-10.)*
+- `.` exports the four factory functions, the `CldVideoPlayer` element class, `defineElement()`, and the public types. The default export is `{ videoPlayer, videoPlayers, player, players }`, so v4 code `import cloudinary from 'cloudinary-video-player'` runs unchanged (developer, 2026-12-15). Importing `.` does **not** register the custom element; npm users call `defineElement()` once, and the CDN loader calls it for them. *(Rationale: no side effects on import, safe in server-side rendering, tree-shakeable; research R-10.)*
 - Optional features are internal dynamic imports, loaded from options (D-24). No per-feature export paths unless a tree-shaking spike proves one is needed.
 - Peer dependencies: none. Video.js 10 packages and adapters are regular dependencies, bundled into our chunks (one copy, version-pinned).
 

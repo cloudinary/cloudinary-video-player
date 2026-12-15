@@ -96,3 +96,12 @@ describe('buildSource: title bar text (v4 `info()`)', () => {
     expect(buildSource({ publicId: 'a', title: 'S' }, withTitle).info.title).toBe('S');
   });
 });
+
+describe('buildSource: player-level queryParams (audit D, v4 never read it)', () => {
+  it('[qa:VIDEO-21579/player-query-params risk:medium] reach the media URL, and a source value wins', () => {
+    const withQuery = normalizeOptions([{ cloudName: 'demo', allowUsageReport: false, queryParams: { token: 'p', a: '1' } }]);
+
+    expect(buildSource({ publicId: 'a' }, withQuery).renditions[0]?.url).toBe('https://res.cloudinary.com/demo/video/upload/f_auto:video/a?token=p&a=1');
+    expect(buildSource({ publicId: 'a', queryParams: { token: 's' } }, withQuery).renditions[0]?.url).toContain('token=s');
+  });
+});
