@@ -71,7 +71,7 @@ The options schema is at `cloudinary-video-player/schema.json` (also `dist/schem
    `await cloudinary.player(...)`.
 7. Read error details from `eventData` of the `error` event, not from `player.videojs.error()`.
 8. Listen to `sourcechanged`, not `cldsourcechanged`.
-9. Remove the `videojs`, `html5` and `controlBar` options. Use `player.videojs` for advanced Video.js work.
+9. Remove the `videojs` and `html5` options. Of `controlBar`, only `fullscreenToggle` is kept. Use `player.videojs` for advanced Video.js work.
 10. Check the size: every player fills its container. Set `width` (px) for a smaller player.
 
 ## Option changes
@@ -102,7 +102,6 @@ configurations go through the same table.
 | `interactionAreas`, `interactionDisplay`, `shoppable` | The feature is not in v5. |
 | `contextMenu` | It was internal in v4. Use `hideContextMenu`. |
 | `videojs`, `html5` | Video.js 10 takes no options object. Use `player.videojs` for advanced Video.js settings. |
-| `controlBar` | Video.js 10 has no control bar options. Hide a control with CSS or an ejected skin. |
 | `textTrackSettings` | The caption settings dialog is not in 5.0 (planned for 5.x). Style captions with `textTracks.options`. |
 | `disableSeekWhileScrubbingOnMobile` | Video.js 10 seeks while you drag on touch screens. The behavior is gone too. |
 | `videoJS`, `qualitySelector`, `ima` | They had no effect in v4. Reported as unknown options. |

@@ -453,6 +453,11 @@ export interface PlayerOptions extends SourceOptions {
    */
   pictureInPictureToggle?: boolean;
   /**
+   * Control bar settings kept from v4: `fullscreenToggle: false` hides the fullscreen button (the built-in
+   * `cld-adaptive-stream` profile sets it).
+   */
+  controlBar?: { fullscreenToggle?: boolean };
+  /**
    * Show the chapters menu button.
    * @default false
    */

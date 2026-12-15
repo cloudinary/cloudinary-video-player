@@ -37,7 +37,6 @@ export const OPTION_CHANGES: Readonly<Record<string, OptionChange>> = {
   contextMenu: { note: 'it was internal in v4. Use `hideContextMenu`.' },
   videojs: { note: VIDEOJS_8 },
   html5: { note: VIDEOJS_8 },
-  controlBar: { note: 'Video.js 10 has no control bar options. Hide a control with CSS or an ejected skin.' },
   textTrackSettings: {
     note: 'the caption settings dialog is not in 5.0 (planned for 5.x). Style captions with `textTracks.options`.',
   },

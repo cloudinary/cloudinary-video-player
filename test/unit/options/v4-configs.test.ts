@@ -32,7 +32,6 @@ const NAMES_THE_FIX = /^Option "[^"]+" (is renamed to "[^"]+": |is removed: |has
 // The samples that need a change, each a deliberate break with the fix in its debug message. A new entry here is a
 // new break: add it only with the reason, and to the migration guide.
 const EXPECTED_CHANGES: Record<string, string> = {
-  'built-in/cld-adaptive-stream.json': 'controlBar: a Video.js 8 option',
   'docs/analytics.json#0': 'analytics: an events object (v5 takes true; GA turns on with the v4 events)',
   'docs/components.json#0': 'videojs: a Video.js 8 options object',
   'docs/debug.json#0': 'the debug page passes a value that is not valid on purpose',

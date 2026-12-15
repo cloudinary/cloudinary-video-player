@@ -38,7 +38,6 @@
     "lint:package": "publint --pack npm && attw --pack . --profile esm-only --exclude-entrypoints ./cld-video-player.min.css",
     "schema": "node scripts/build-schema.mjs",
     "schema:check": "node scripts/build-schema.mjs --check",
-    "lines": "node scripts/count-lines.mjs",
     "size": "size-limit",
     "test:unit": "vitest run --project unit",
     "test:browser": "vitest run --project browser",

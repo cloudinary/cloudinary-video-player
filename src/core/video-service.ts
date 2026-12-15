@@ -73,7 +73,7 @@ export function builtInProfile(name: string): ServiceConfig | undefined {
 export function profileUrl(cloud: CloudConfig, profile: string, query: QueryParams): string | null {
   if (builtInProfile(profile)) return null;
   if (isRawUrl(profile)) return profile;
-  return withQuery(`${servicePrefix(cloud)}/video_player_profiles/${profile.replaceAll(' ', '+')}.json`, query);
+  return withQuery(`${servicePrefix(cloud)}/video_player_profiles/${encodeURIComponent(profile).replaceAll('%20', '+')}.json`, query);
 }
 
 /** A saved configuration, from a profile or an asset. */

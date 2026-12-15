@@ -65,6 +65,7 @@ export function createLayer({ root, media, options, emit: send }: LayerInit): La
   // Controls that v4 showed only on request, and the big play button that v4 could turn off
   if (!options.showJumpControls) for (const button of player.querySelectorAll('media-seek-button')) button.remove();
   if (!options.pictureInPictureToggle) player.querySelector('media-pip-button')?.remove();
+  if (options.controlBar?.fullscreenToggle === false) player.querySelector('media-fullscreen-button')?.remove();
   if (!options.bigPlayButton) player.querySelector('.video-controls-center-play')?.remove();
   // The side double taps seek; without them, a double tap anywhere goes fullscreen (Video.js: the `center` region then
   // covers the whole video). `touch`, also for a value that is not valid, keeps the v4 mouse double click.

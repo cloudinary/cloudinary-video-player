@@ -68,7 +68,7 @@ Each defect, bug, race, leak or risky behaviour in `specs/001-v5-videojs10-rewri
 | 62 | A raw-URL profile merges any JSON into the options (H) | `test/unit/options/normalize.test.ts` › "applies the precedence options > attributes > saved > defaults"; `test/browser/features/logo.test.ts` › "never uses a URL that is not http or https" | Kept (FR-010): local options win, logo URLs must be http(s). |
 | 63 | Per-asset configuration merged silently by default (H) | `test/unit/video-service.test.ts` › "makes no request without a profile and a public ID, or with `videoConfig: false`"; `test/browser/shell/element.test.ts` › "makes no request with video-config=\"false\"" | Kept on by default (FR-010); opt-out tested. |
 | 64 | Base64 public ID in the config URL is not URL-safe (H) | `test/unit/video-service.test.ts` › "url-parity: config.json" (case `config-video-private-unicode`) | Kept on purpose: the service reads the standard alphabet. |
-| 65 | Profile name not URL-encoded (H) | **GAP** | Only spaces become `+`. A test would check a profile name with `?`, `#` or `/`, and the code would need to encode it. |
+| 65 | Profile name not URL-encoded (H) | `test/unit/video-service.test.ts` (profileUrl test) | Fixed in v5: the name is URL-encoded; a space is still `+`, as v4. |
 | 66 | Poster `tx` parameter not encoded (H) | `test/unit/video-service.test.ts` › "encodes `tx` also without `_s` ..." | |
 | 67 | `withCredentials` / private media regressions (K) | `test/unit/errors.test.ts` › "sends HEAD with credentials when withCredentials is set"; `test/browser/features/chapters.test.ts` › "fetches a chapters file with the source credentials" | |
 | 68 | Profile and config merge order regressions (K) | `test/unit/options/normalize.test.ts` › "applies the precedence options > attributes > saved > defaults"; `test/browser/shell/factories.test.ts` › "resolves after the saved configuration applies, under the attributes and the options (FR-010)" | |
@@ -78,4 +78,4 @@ Each defect, bug, race, leak or risky behaviour in `specs/001-v5-videojs10-rewri
 | 72 | 360 demo needs a plugin that is not in the repo (J) | Not applicable | 360 video is not in 5.0 (spec feature list). |
 | 73 | CI runs no lint and no type check; `npm run lint` broken (L) | Not applicable | Not a test: `.github/workflows/v5-pr.yml` runs `typecheck` and `lint`. |
 
-Count: 55 covered / 13 not applicable / 5 gaps.
+Count: 56 covered / 13 not applicable / 4 gaps.

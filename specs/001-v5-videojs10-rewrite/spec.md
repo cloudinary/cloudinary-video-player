@@ -352,7 +352,7 @@ Core media delivery (transformations, source types, breakpoints, crop, HDR, raw 
 - **SC-005**: A v4 integrator can migrate a typical configuration in under 30 minutes using the migration guide.
 - **SC-006**: Time to first frame on the minimal embed is equal to or better than v4 on the same page, browser and network.
 - **SC-007**: The lazy shell is at most 10 KB compressed (the v4 limit). The default player download (code and styles, without streaming engine and ads) stays within the budget set in the plan, which starts at 60 KB compressed and is never more than half of the v4 full player (about 140 KB); each optional feature starts from a 15 KB budget.
-- **SC-008**: The player's own source code is at most half the size of v4's (v4: about 11,600 lines, excluding tests and styles).
+- **SC-008**: The player's own source code is at most half the size of v4's (v4: about 11,600 lines, excluding tests and styles). (Dropped, developer, 2026-12-15: no line budget, as long as the code makes sense.)
 - **SC-009**: Zero automated accessibility violations at WCAG 2.2 AA in every skin; every control works with keyboard only.
 - **SC-010**: After 100 create/remove cycles on one page, no player listeners, timers or page elements remain.
 - **SC-011**: Every defect listed in `audit.md` is either covered by a v5 test that proves it is gone or is marked not applicable.

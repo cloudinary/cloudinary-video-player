@@ -48,3 +48,13 @@ describe('picture-in-picture button (pictureInPictureToggle)', () => {
     await expect.poll(() => names(mounted, 'media-pip-button'), LIVE).toEqual(['Enter picture-in-picture']);
   });
 });
+
+describe('fullscreen button (controlBar.fullscreenToggle)', () => {
+  it('is there by default', () => {
+    expect(load().root.querySelectorAll('media-fullscreen-button')).toHaveLength(1);
+  });
+
+  it('[qa:VIDEO-21579/fullscreen-toggle-hidden risk:medium] is gone with fullscreenToggle: false (the cld-adaptive-stream profile)', () => {
+    expect(load({ controlBar: { fullscreenToggle: false } }).root.querySelectorAll('media-fullscreen-button')).toHaveLength(0);
+  });
+});

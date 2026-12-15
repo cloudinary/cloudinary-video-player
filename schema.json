@@ -411,6 +411,16 @@
           "description": "Show the picture-in-picture button.",
           "default": false
         },
+        "controlBar": {
+          "type": "object",
+          "properties": {
+            "fullscreenToggle": {
+              "type": "boolean"
+            }
+          },
+          "additionalProperties": false,
+          "description": "Control bar settings kept from v4: `fullscreenToggle: false` hides the fullscreen button (the built-in `cld-adaptive-stream` profile sets it)."
+        },
         "chaptersButton": {
           "type": "boolean",
           "description": "Show the chapters menu button.",

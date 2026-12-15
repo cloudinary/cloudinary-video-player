@@ -98,6 +98,7 @@ describe('video-service URLs (shapes from test/fixtures/url-parity/player.json)'
     expect(profileUrl(cloud, 'https://example.com/p.json', vp)).toBe('https://example.com/p.json');
     expect(profileUrl(cloud, 'My Profile', vp)).toBe(`${SERVICE}/video_player_profiles/My+Profile.json?_s=vp`);
     expect(profileUrl(cloud, 'My Profile', {})).toBe(`${SERVICE}/video_player_profiles/My+Profile.json`);
+    expect(profileUrl(cloud, 'a/b?c#d e', {})).toBe(`${SERVICE}/video_player_profiles/a%2Fb%3Fc%23d+e.json`);
   });
 });
 
