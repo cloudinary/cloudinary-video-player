@@ -509,7 +509,8 @@ jobs:
 
   notify:
     needs: [publish-stable, manual-publish]
-    if: always() && (needs.publish-stable.result == 'success' || needs.manual-publish.result == 'success' || needs.publish-stable.result == 'failure' || needs.manual-publish.result == 'failure')
+    # A dry run deploys nothing, so it sends no Slack message
+    if: always() && !inputs.dry_run && (needs.publish-stable.result == 'success' || needs.manual-publish.result == 'success' || needs.publish-stable.result == 'failure' || needs.manual-publish.result == 'failure')
     runs-on: ubuntu-latest
 
     steps:

@@ -24,8 +24,8 @@ The debug report checks options only. It does not report removed methods, events
 Pin the exact version. jsDelivr URLs with no version (or with a range such as `@4`) stay on v4 until 5.0.0.
 
 ```html
-<link href="https://cdn.jsdelivr.net/npm/cloudinary-video-player@5.0.0-alpha.0/dist/player.min.css" rel="stylesheet">
-<script src="https://cdn.jsdelivr.net/npm/cloudinary-video-player@5.0.0-alpha.0/dist/player.min.js"></script>
+<link href="https://cdn.jsdelivr.net/npm/cloudinary-video-player@5.0.0-alpha.1/dist/player.min.css" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/cloudinary-video-player@5.0.0-alpha.1/dist/player.min.js"></script>
 ```
 
 `cld-video-player.min.js` and `player-full.min.js` are copies of `player.min.js`: every file is the small loader, and

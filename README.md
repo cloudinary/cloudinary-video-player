@@ -14,8 +14,8 @@ Pin the exact version: jsDelivr URLs with no version stay on v4 until 5.0.0. Fea
 folder.
 
 ```html
-<link href="https://cdn.jsdelivr.net/npm/cloudinary-video-player@5.0.0-alpha.0/dist/player.min.css" rel="stylesheet">
-<script src="https://cdn.jsdelivr.net/npm/cloudinary-video-player@5.0.0-alpha.0/dist/player.min.js"></script>
+<link href="https://cdn.jsdelivr.net/npm/cloudinary-video-player@5.0.0-alpha.1/dist/player.min.css" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/cloudinary-video-player@5.0.0-alpha.1/dist/player.min.js"></script>
 ```
 
 The script sets `window.cloudinary` and registers the `<cld-video-player>` element.
