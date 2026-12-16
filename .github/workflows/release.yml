@@ -46,19 +46,46 @@ jobs:
 
       - run: npm ci
 
-      - run: npm run build-all
+      - run: npm run build
+
+      # A pre-release (5.0.0-alpha.0) goes to its own tag (alpha), so `latest`, and jsDelivr URLs with no version or a
+      # range, stay on the stable version
+      - name: Get npm dist-tag
+        id: dist_tag
+        run: |
+          VERSION=$(node -p "require('./package.json').version")
+          if [[ "$VERSION" == *-* ]]; then
+            PRERELEASE="${VERSION#*-}"
+            TAG="${PRERELEASE%%.*}"
+          else
+            TAG=latest
+          fi
+          echo "tag=$TAG" >> $GITHUB_OUTPUT
+          echo "::notice::Version $VERSION, npm tag $TAG"
 
       - name: Publish to NPM
         if: inputs.dry_run != true
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
-        run: npm publish --provenance --access public
+          DIST_TAG: ${{ steps.dist_tag.outputs.tag }}
+        run: npm publish --tag "$DIST_TAG" --provenance --access public
 
       - name: Purge jsDelivr Cache
         if: inputs.dry_run != true
         uses: ./.github/actions/purge-jsdelivr
         with:
-          package: cloudinary-video-player
+          package: cloudinary-video-player${{ steps.dist_tag.outputs.tag != 'latest' && format('@{0}', steps.dist_tag.outputs.tag) || '' }}
+
+      - name: Dry Run Summary
+        if: inputs.dry_run == true
+        env:
+          RELEASE_TAG: ${{ inputs.release_tag }}
+          DIST_TAG: ${{ steps.dist_tag.outputs.tag }}
+        run: |
+          echo "## 🧪 Dry Run Summary" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "Would have published $RELEASE_TAG to npm with tag $DIST_TAG" >> $GITHUB_STEP_SUMMARY
+          npm publish --tag "$DIST_TAG" --dry-run
 
   check-release:
     if: inputs.release_tag == ''
@@ -189,7 +216,7 @@ jobs:
 
       - run: npm ci
 
-      - run: npm run build-all
+      - run: npm run build
 
       - name: Publish to NPM
         if: inputs.dry_run != true
@@ -451,7 +478,7 @@ jobs:
         run: |
           git push origin "$GET_NEXT_VERSION_VERSION"-edge
 
-      - run: npm run build-all
+      - run: npm run build
 
       - name: Publish to NPM
         if: inputs.dry_run != true
@@ -482,7 +509,8 @@ jobs:
 
   notify:
     needs: [publish-stable, manual-publish]
-    if: always() && (needs.publish-stable.result == 'success' || needs.manual-publish.result == 'success' || needs.publish-stable.result == 'failure' || needs.manual-publish.result == 'failure')
+    # A dry run deploys nothing, so it sends no Slack message
+    if: always() && !inputs.dry_run && (needs.publish-stable.result == 'success' || needs.manual-publish.result == 'success' || needs.publish-stable.result == 'failure' || needs.manual-publish.result == 'failure')
     runs-on: ubuntu-latest
 
     steps:

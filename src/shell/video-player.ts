@@ -1,0 +1,413 @@
+import { ERROR_CODE } from '../core/errors.js';
+import type { PlayerEventMap, PlayerEventName } from '../core/events.js';
+import { warn } from '../core/log.js';
+import { MUTED_VOLUME } from '../core/options/defaults.js';
+import type { NormalizedOptions } from '../core/options/normalize.js';
+import type { SourceOptions } from '../core/options/types.js';
+import { deferredOverlay, type Overlay, type OverlaySpec } from '../core/overlay.js';
+import type { PlaylistOptions } from '../core/playlist/state.js';
+import type { ByTagOptions, Playlist, PlaylistItem } from '../core/playlist/types.js';
+import { whenLoadable } from './gate.js';
+import { SKINS, setBox, setSkin as applySkin, type Skin } from './layout.js';
+import { removeLazyCover } from './lazy.js';
+import { load } from './load-player.js';
+import { PlaylistController } from './playlist.js';
+import { paintPoster } from './poster.js';
+import type { Emit, Layer, LayerState } from './types.js';
+
+/** The tag of the custom element (contracts/element.md). */
+export const ELEMENT_TAG = 'cld-video-player';
+
+/** What a handler gets (v4 `VideoPlayerEvent`). */
+export interface PlayerEvent<K extends PlayerEventName = PlayerEventName> {
+  readonly type: K;
+  readonly Player: VideoPlayer;
+  readonly eventData: PlayerEventMap[K];
+}
+
+export type PlayerEventHandler<K extends PlayerEventName = PlayerEventName> = (event: PlayerEvent<K>) => void;
+
+/** A source as v4 took it: a public ID or URL, or the source options with `publicId` in them. */
+export type SourceInput = string | (SourceOptions & { readonly publicId: string });
+
+/**
+ * The public player (contracts/public-api.md). It lives in the shell: calls made before the layer
+ * loads are queued and replayed at `ready`, listeners are attached at once, and getters answer from
+ * what is already known.
+ */
+export class VideoPlayer {
+  #options: NormalizedOptions;
+  readonly #root: HTMLElement;
+  readonly #media: HTMLVideoElement;
+  /** Event name → handler → `true` for a `one()` handler. */
+  readonly #handlers = new Map<string, Map<PlayerEventHandler, boolean>>();
+  #queue: Array<(layer: Layer) => void> = [];
+  #layer: Layer | undefined;
+  #disposed = false;
+  #publicId: string;
+  #playlist: PlaylistController<VideoPlayer> | null = null;
+  /** The skin of `setSkin()`, over the options. */
+  #skin: Skin | undefined;
+  readonly #abort = new AbortController();
+  #requestLoad = (): void => {};
+  /** Settles on `loadPlayer()`: it opens the lazy and schedule gates. */
+  readonly #loadRequested = new Promise<void>((resolve) => {
+    this.#requestLoad = resolve;
+  });
+
+  /**
+   * Created by the factories and `<cld-video-player>`, not by integrators. `saved` gives the options
+   * with the saved configuration (`player()`); the layer loads after it, once the gate opens (lazy
+   * mode, schedules). Its `signal` aborts on dispose.
+   */
+  constructor(
+    root: HTMLElement,
+    media: HTMLVideoElement,
+    options: NormalizedOptions,
+    saved: (signal: AbortSignal) => Promise<NormalizedOptions> = () => Promise.resolve(options),
+  ) {
+    this.#root = root;
+    this.#media = media;
+    this.#options = options;
+    this.#publicId = options.publicId ?? '';
+    // The box at once: the poster keeps its size while the saved configuration loads
+    setBox(root, options);
+    if (this.#publicId) this.#paintPoster(this.#publicId, undefined);
+    void this.#start(saved);
+  }
+
+  async #start(saved: (signal: AbortSignal) => Promise<NormalizedOptions>): Promise<void> {
+    const signal = this.#abort.signal;
+    try {
+      const applied = await saved(signal);
+      if (this.#disposed) return;
+      this.#options = applied;
+      this.#publicId ||= applied.publicId ?? '';
+      // The layout first: a lazy or scheduled player keeps its final size while it waits (v4)
+      setBox(this.#root, applied);
+      applySkin(this.#root, this.getSkin(), applied.colors);
+      // A click on the lazy play button asks to play too: queued, it runs at `ready`
+      if (await whenLoadable(this.#root, applied, signal, this.#loadRequested)) this.play();
+      const module = await load('player');
+      if (this.#disposed) return;
+      const layer = module.createLayer({ root: this.#root, media: this.#media, options: applied, emit: this.#emit });
+      this.#layer = layer;
+      removeLazyCover(this.#root);
+      this.#emit('playerload');
+      for (const call of this.#queue) call(layer);
+      this.#queue = [];
+      this.#emit('ready');
+    } catch (error) {
+      if (this.#disposed) return;
+      removeLazyCover(this.#root);
+      console.error(error);
+      this.#emit('error', { code: ERROR_CODE.CUSTOM, message: 'The player files did not load' });
+    }
+  }
+
+  // Before the layer only: the layer shows the poster of every later source
+  #paintPoster(publicId: string, own: SourceOptions | undefined): void {
+    paintPoster(this.#root, this.#media, publicId, own, this.#options, () => !this.#layer && !this.#disposed && this.#publicId === publicId);
+  }
+
+  readonly #emit: Emit = (type, ...args) => {
+    const [eventData] = args;
+    const handlers = this.#handlers.get(type);
+    for (const [handler, once] of new Map(handlers)) {
+      if (once) handlers?.delete(handler);
+      try {
+        handler({ type, Player: this, eventData } as PlayerEvent);
+      } catch (error) {
+        reportError(error);
+      }
+    }
+    // <cld-video-player> re-dispatches every public event as a DOM event (contracts/element.md)
+    if (this.#root.localName === ELEMENT_TAG) this.#root.dispatchEvent(new CustomEvent(type, { detail: eventData }));
+  };
+
+  // Runs `call` now when the layer is ready, else at `ready`, in call order.
+  #run(call: (layer: Layer) => void): this {
+    if (this.#layer) call(this.#layer);
+    else if (!this.#disposed) this.#queue.push(call);
+    return this;
+  }
+
+  #get<K extends keyof LayerState>(key: K, known: LayerState[K]): LayerState[K] {
+    return this.#layer ? this.#layer.state[key] : known;
+  }
+
+  /** The options in effect: frozen, read-only. */
+  get options(): NormalizedOptions {
+    return this.#options;
+  }
+
+  /** The Video.js 10 player element (FR-035): an escape hatch, `undefined` before `ready`. */
+  get videojs(): HTMLElement | undefined {
+    return this.#layer?.videojs;
+  }
+
+  on<K extends PlayerEventName>(type: K, handler: PlayerEventHandler<K>): this {
+    return this.#listen(type, handler, false);
+  }
+
+  one<K extends PlayerEventName>(type: K, handler: PlayerEventHandler<K>): this {
+    return this.#listen(type, handler, true);
+  }
+
+  #listen<K extends PlayerEventName>(type: K, handler: PlayerEventHandler<K>, once: boolean): this {
+    if (!this.#handlers.has(type)) this.#handlers.set(type, new Map());
+    this.#handlers.get(type)?.set(handler as PlayerEventHandler, once);
+    return this;
+  }
+
+  /** Removes `handler`, or every handler of `type` when `handler` is not given. */
+  off<K extends PlayerEventName>(type: K, handler?: PlayerEventHandler<K>): this {
+    if (handler) this.#handlers.get(type)?.delete(handler as PlayerEventHandler);
+    else this.#handlers.delete(type);
+    return this;
+  }
+
+  trigger<K extends PlayerEventName>(type: K, eventData?: PlayerEventMap[K]): this {
+    (this.#emit as (type: K, eventData?: PlayerEventMap[K]) => void)(type, eventData);
+    return this;
+  }
+
+  /** Loads a source. The last call wins; an earlier load stops. It ends the playlist. */
+  source(source: SourceInput, options?: SourceOptions): this {
+    const [publicId, own] = typeof source === 'string' ? [source, options] : [source.publicId, { ...source, ...options }];
+    this.#endPlaylist();
+    this.#willLoad(publicId, own);
+    return this.#run((layer) => layer.source(publicId, own));
+  }
+
+  // The public ID at once, and the poster before the layer: the layer shows the poster of every later source
+  #willLoad(publicId: string, own: SourceOptions | undefined): void {
+    this.#publicId = publicId;
+    if (!this.#layer) this.#paintPoster(publicId, own);
+  }
+
+  /** The playlist (FR-021), or `null`: it ends on the next playlist, a `source()` call and dispose. */
+  playlist(): Playlist<VideoPlayer> | null;
+  /** Plays `sources` as a playlist: the first one loads. */
+  playlist(sources: readonly SourceInput[], options?: PlaylistOptions): this;
+  playlist(sources?: readonly SourceInput[], options?: PlaylistOptions): Playlist<VideoPlayer> | null | this {
+    if (!sources) return this.#playlist;
+    this.#startPlaylist(options).ready(sources.map((source) => (typeof source === 'string' ? { publicId: source } : source)));
+    return this;
+  }
+
+  /**
+   * Plays the videos with `tag` as a playlist (the cloud must allow the "Resource list" type). The playlist exists
+   * at once: `playNext()` and the other moves wait for the list. Rejects, and ends the playlist, when no list comes.
+   */
+  playlistByTag(tag: string, options: PlaylistOptions & ByTagOptions = {}): Promise<this> {
+    const playlist = this.#startPlaylist(options);
+    return this.sourcesByTag(tag, options).then(
+      (items) => {
+        playlist.ready(items);
+        return this;
+      },
+      (error: unknown) => {
+        if (this.#playlist === playlist) this.#endPlaylist();
+        throw error;
+      },
+    );
+  }
+
+  /** The playlist items of the videos with `tag`, as `playlist()` takes them (v4). */
+  sourcesByTag(tag: string, options?: ByTagOptions): Promise<PlaylistItem[]> {
+    return new Promise((resolve, reject) => this.#run((layer) => void layer.sourcesByTag(tag, options).then(resolve, reject)));
+  }
+
+  /** Plays the next playlist item; while a list by tag loads, it waits for the list. */
+  playNext(): this {
+    this.#playlist?.playNext();
+    return this;
+  }
+
+  playPrevious(): this {
+    this.#playlist?.playPrevious();
+    return this;
+  }
+
+  #startPlaylist(options: PlaylistOptions = {}): PlaylistController<VideoPlayer> {
+    this.#endPlaylist();
+    // Queued player calls: in call order with the others, and none once the playlist ended
+    const playlist: PlaylistController<VideoPlayer> = new PlaylistController(
+      {
+        player: this,
+        load: (item, play, change) => {
+          this.#willLoad(item.publicId, item);
+          this.#run((layer) => {
+            if (playlist.signal.aborted) return;
+            layer.source(item.publicId, item);
+            if (play) layer.play();
+            this.#emit('playlistitemchanged', change);
+          });
+        },
+        created: () =>
+          this.#run(() => {
+            if (!playlist.signal.aborted) this.#emit('playlistcreated');
+          }),
+      },
+      options,
+    );
+    this.#playlist = playlist;
+    this.#run((layer) => {
+      if (!playlist.signal.aborted) layer.attachPlaylist(playlist);
+    });
+    return playlist;
+  }
+
+  #endPlaylist(): void {
+    this.#playlist?.end();
+    this.#playlist = null;
+  }
+
+  play(): this {
+    return this.#run((layer) => layer.play());
+  }
+
+  pause(): this {
+    return this.#run((layer) => layer.pause());
+  }
+
+  /** Pauses and goes back to the start. */
+  stop(): this {
+    return this.#run((layer) => layer.stop());
+  }
+
+  mute(): this {
+    return this.#run((layer) => layer.setMuted(true));
+  }
+
+  unmute(): this {
+    return this.#run((layer) => layer.setMuted(false));
+  }
+
+  setVolume(volume: number): this {
+    return this.#run((layer) => layer.setVolume(volume));
+  }
+
+  seek(time: number): this {
+    return this.#run((layer) => layer.seek(time));
+  }
+
+  setLoop(loop: boolean): this {
+    return this.#run((layer) => layer.setLoop(loop));
+  }
+
+  setControls(controls: boolean): this {
+    return this.#run((layer) => layer.setControls(controls));
+  }
+
+  /**
+   * Loads a lazy or scheduled player now (v4). A lazy player then plays, as on a click of its poster; a
+   * scheduled one does not. Settles at `ready`, at once when the player is already ready.
+   */
+  loadPlayer(): Promise<void> {
+    this.#requestLoad();
+    return this.#layer ? Promise.resolve() : new Promise((resolve) => this.one('ready', () => resolve()));
+  }
+
+  setFluid(fluid: boolean): this {
+    return this.#run((layer) => layer.setFluid(fluid));
+  }
+
+  /** Switches the skin at once, also before `ready` (v4 `skin(name)`). The `colors` option stays. */
+  setSkin(skin: Skin): this {
+    if (!SKINS.includes(skin)) {
+      warn(`Skin "${String(skin)}" is ignored: use "dark" or "light".`);
+      return this;
+    }
+    this.#skin = skin;
+    applySkin(this.#root, skin);
+    return this;
+  }
+
+  /** Fullscreen. */
+  maximize(): this {
+    return this.#run((layer) => layer.maximize());
+  }
+
+  exitMaximize(): this {
+    return this.#run((layer) => layer.exitMaximize());
+  }
+
+  /**
+   * Content over the video (FR-039), for the current source: the next source and `dispose()` remove it. The handle
+   * works at once; before `ready` and while the overlay code loads, its calls wait.
+   */
+  addOverlay(spec: OverlaySpec): Overlay {
+    return deferredOverlay(new Promise((resolve) => this.#run((layer) => resolve(layer.addOverlay(spec)))));
+  }
+
+  /** The root element: `<cld-video-player>`, or the wrapper around the `<video>`. */
+  el(): HTMLElement {
+    return this.#root;
+  }
+
+  currentPublicId(): string {
+    return this.#get('currentPublicId', this.#publicId);
+  }
+
+  currentSourceUrl(): string {
+    return this.#get('currentSourceUrl', '');
+  }
+
+  currentPoster(): string {
+    // The poster the shell painted (empty until the poster module answers)
+    return this.#get('currentPoster', this.#media.poster);
+  }
+
+  duration(): number {
+    return this.#get('duration', Number.NaN);
+  }
+
+  getCurrentTime(): number {
+    return this.#get('currentTime', 0);
+  }
+
+  getVolume(): number {
+    return this.#get('volume', this.#options.muted ? MUTED_VOLUME : 1);
+  }
+
+  isMuted(): boolean {
+    return this.#get('muted', this.#options.muted ?? false);
+  }
+
+  isMaximized(): boolean {
+    return this.#get('maximized', false);
+  }
+
+  isLooping(): boolean {
+    return this.#get('loop', this.#options.loop ?? false);
+  }
+
+  hasControls(): boolean {
+    return this.#get('controls', this.#options.controls ?? false);
+  }
+
+  isFluid(): boolean {
+    return this.#get('fluid', this.#options.fluid ?? false);
+  }
+
+  getSkin(): Skin {
+    return this.#skin ?? this.#options.skin ?? 'dark';
+  }
+
+  /** Stops setup or playback, drops queued calls and listeners. Calling it again does nothing. */
+  dispose(): void {
+    if (this.#disposed) return;
+    this.#disposed = true;
+    this.#abort.abort();
+    this.#endPlaylist();
+    this.#queue = [];
+    this.#layer?.dispose();
+    this.#layer = undefined;
+    // The wrapper around a <video> goes with it, as in v4; a <cld-video-player> belongs to the page.
+    if (this.#root.localName !== ELEMENT_TAG) this.#root.remove();
+    this.#emit('dispose');
+    this.#handlers.clear();
+  }
+}
