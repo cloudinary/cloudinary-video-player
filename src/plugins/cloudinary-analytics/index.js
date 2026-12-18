@@ -71,7 +71,7 @@ class CloudinaryAnalytics {
       onVolumeChange: (callback) => createCldVPEventListener('volumechange', callback),
       onWaiting: (callback) => createCldVPEventListener('waiting', callback),
 
-      getCurrentSrc: () => this.player.videoElement.currentSrc,
+      getCurrentSrc: () => this.player.currentSrc(),
       getCurrentTime: () => this.player.currentTime(),
       getReadyState: () => this.player.videoElement.readyState,
       getDuration: () => this.player.duration(),
