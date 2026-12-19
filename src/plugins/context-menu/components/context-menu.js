@@ -2,6 +2,7 @@ import videojs from 'video.js';
 import isFunction from 'lodash/isFunction';
 import ContextMenuItem from './context-menu-item';
 import { setPosition } from '~/utils/positioning';
+import { isSafeUrl } from '~/utils/url';
 
 const Menu = videojs.getComponent('Menu');
 
@@ -15,7 +16,7 @@ class ContextMenu extends Menu {
 
       if (isFunction(c.listener)) {
         fn = c.listener;
-      } else if (typeof c.href === 'string') {
+      } else if (isSafeUrl(c.href)) {
         fn = () => window.open(c.href);
       } else {
         fn = () => true;
