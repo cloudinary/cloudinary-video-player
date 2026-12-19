@@ -1,4 +1,5 @@
 import videojs from 'video.js';
+import { isSafeUrl } from '~/utils/url';
 import './logo-button.scss';
 
 // support VJS5 & VJS6 at the same time
@@ -14,7 +15,7 @@ class LogoButton extends ClickableComponent {
 
     return videojs.dom.createEl('a', {}, {
       class: 'vjs-control vjs-cloudinary-button vjs-button',
-      href: opts.logoOnclickUrl,
+      ...(isSafeUrl(opts.logoOnclickUrl) && { href: opts.logoOnclickUrl }),
       target: '_blank',
       style: `display: ${display}; ${bgImage}`,
       'aria-label': 'Logo link'
