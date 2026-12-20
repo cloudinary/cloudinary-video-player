@@ -11,7 +11,7 @@ import { whenLoadable } from './gate.js';
 import { SKINS, setBox, setSkin as applySkin, type Skin } from './layout.js';
 import { removeLazyCover } from './lazy.js';
 import { load } from './load-player.js';
-import { PlaylistController } from './playlist.js';
+import type { PlaylistController } from './playlist.js';
 import { paintPoster } from './poster.js';
 import type { Emit, Layer, LayerState } from './types.js';
 
@@ -42,10 +42,18 @@ export class VideoPlayer {
   /** Event name → handler → `true` for a `one()` handler. */
   readonly #handlers = new Map<string, Map<PlayerEventHandler, boolean>>();
   #queue: Array<(layer: Layer) => void> = [];
+  /** Lazy code that later calls wait for, so the queue keeps call order (the playlist code). */
+  #pending = 0;
+  /** While set, `#run` collects calls here: they go into the queue slot of the call that waited for code. */
+  #capture: Array<(layer: Layer) => void> | null = null;
   #layer: Layer | undefined;
   #disposed = false;
   #publicId: string;
   #playlist: PlaylistController<VideoPlayer> | null = null;
+  /** Settles once the playlist code loaded and the last started playlist exists (or was ended). */
+  #playlistLoading: Promise<unknown> | null = null;
+  /** Changes when a playlist ends, so a playlist whose code arrives later does not start. */
+  #playlistGeneration = 0;
   /** The skin of `setSkin()`, over the options. */
   #skin: Skin | undefined;
   readonly #abort = new AbortController();
@@ -94,8 +102,7 @@ export class VideoPlayer {
       this.#layer = layer;
       removeLazyCover(this.#root);
       this.#emit('playerload');
-      for (const call of this.#queue) call(layer);
-      this.#queue = [];
+      this.#flush();
       this.#emit('ready');
     } catch (error) {
       if (this.#disposed) return;
@@ -127,9 +134,19 @@ export class VideoPlayer {
 
   // Runs `call` now when the layer is ready, else at `ready`, in call order.
   #run(call: (layer: Layer) => void): this {
-    if (this.#layer) call(this.#layer);
+    if (this.#capture) this.#capture.push(call);
+    else if (this.#layer && !this.#pending) call(this.#layer);
     else if (!this.#disposed) this.#queue.push(call);
     return this;
+  }
+
+  // Runs the queue once the layer is ready and no lazy code is pending
+  #flush(): void {
+    const layer = this.#layer;
+    if (!layer || this.#pending) return;
+    const queue = this.#queue;
+    this.#queue = [];
+    for (const call of queue) call(layer);
   }
 
   #get<K extends keyof LayerState>(key: K, known: LayerState[K]): LayerState[K] {
@@ -192,25 +209,27 @@ export class VideoPlayer {
   playlist(sources: readonly SourceInput[], options?: PlaylistOptions): this;
   playlist(sources?: readonly SourceInput[], options?: PlaylistOptions): Playlist<VideoPlayer> | null | this {
     if (!sources) return this.#playlist;
-    this.#startPlaylist(options).ready(sources.map((source) => (typeof source === 'string' ? { publicId: source } : source)));
+    const items = sources.map((source) => (typeof source === 'string' ? { publicId: source } : source));
+    void this.#startPlaylist(options, (playlist) => playlist.ready(items));
     return this;
   }
 
   /**
    * Plays the videos with `tag` as a playlist (the cloud must allow the "Resource list" type). The playlist exists
-   * at once: `playNext()` and the other moves wait for the list. Rejects, and ends the playlist, when no list comes.
+   * once its code loads: `playNext()` and the other moves wait for the list. Rejects, and ends the playlist, when no list comes.
    */
   playlistByTag(tag: string, options: PlaylistOptions & ByTagOptions = {}): Promise<this> {
-    const playlist = this.#startPlaylist(options);
-    return this.sourcesByTag(tag, options).then(
-      (items) => {
-        playlist.ready(items);
+    const started = this.#startPlaylist(options);
+    return Promise.all([started, this.sourcesByTag(tag, options)]).then(
+      ([playlist, items]) => {
+        playlist?.ready(items);
         return this;
       },
-      (error: unknown) => {
-        if (this.#playlist === playlist) this.#endPlaylist();
-        throw error;
-      },
+      (error: unknown) =>
+        started.then((playlist) => {
+          if (playlist && this.#playlist === playlist) this.#endPlaylist();
+          throw error;
+        }),
     );
   }
 
@@ -221,19 +240,69 @@ export class VideoPlayer {
 
   /** Plays the next playlist item; while a list by tag loads, it waits for the list. */
   playNext(): this {
-    this.#playlist?.playNext();
-    return this;
+    return this.#withPlaylist((playlist) => playlist.playNext());
   }
 
   playPrevious(): this {
-    this.#playlist?.playPrevious();
+    return this.#withPlaylist((playlist) => playlist.playPrevious());
+  }
+
+  // A move of the playlist, also one made while the playlist code loads
+  #withPlaylist(move: (playlist: PlaylistController<VideoPlayer>) => void): this {
+    if (this.#playlistLoading) void this.#playlistLoading.then(() => this.#playlist && move(this.#playlist));
+    else if (this.#playlist) move(this.#playlist);
     return this;
   }
 
-  #startPlaylist(options: PlaylistOptions = {}): PlaylistController<VideoPlayer> {
+  /**
+   * Starts a playlist once its code loads (`esm/playlist.js`, only for pages with a playlist). Calls made
+   * meanwhile wait: the playlist calls keep the queue slot of this call. Settles with `null` when the playlist
+   * ended first, the player was disposed, or the code did not load.
+   */
+  #startPlaylist(
+    options: PlaylistOptions = {},
+    init?: (playlist: PlaylistController<VideoPlayer>) => void,
+  ): Promise<PlaylistController<VideoPlayer> | null> {
     this.#endPlaylist();
+    const generation = this.#playlistGeneration;
+    const slot = (): void => {};
+    let calls: Array<(layer: Layer) => void> = [];
+    this.#queue.push(slot);
+    this.#pending++;
+    const loading = load('playlist')
+      .then(
+        ({ PlaylistController }) => {
+          if (this.#disposed || generation !== this.#playlistGeneration) return null;
+          this.#capture = calls;
+          try {
+            const playlist = this.#createPlaylist(PlaylistController, options);
+            init?.(playlist);
+            return playlist;
+          } finally {
+            this.#capture = null;
+          }
+        },
+        (error: unknown) => {
+          calls = [];
+          console.error(error);
+          this.#emit('error', { code: ERROR_CODE.CUSTOM, message: 'The player files did not load' });
+          return null;
+        },
+      )
+      .finally(() => {
+        const at = this.#queue.indexOf(slot);
+        if (at >= 0) this.#queue.splice(at, 1, ...calls);
+        this.#pending--;
+        if (this.#playlistLoading === loading) this.#playlistLoading = null;
+        this.#flush();
+      });
+    this.#playlistLoading = loading;
+    return loading;
+  }
+
+  #createPlaylist(Controller: typeof PlaylistController, options: PlaylistOptions): PlaylistController<VideoPlayer> {
     // Queued player calls: in call order with the others, and none once the playlist ended
-    const playlist: PlaylistController<VideoPlayer> = new PlaylistController(
+    const playlist: PlaylistController<VideoPlayer> = new Controller(
       {
         player: this,
         load: (item, play, change) => {
@@ -260,6 +329,7 @@ export class VideoPlayer {
   }
 
   #endPlaylist(): void {
+    this.#playlistGeneration++;
     this.#playlist?.end();
     this.#playlist = null;
   }

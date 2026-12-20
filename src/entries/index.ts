@@ -8,6 +8,7 @@ setLoaders({
   report: () => import('../core/options/validate.js'),
   config: () => import('../core/video-service.js'),
   schedule: () => import('../shell/schedule.js'),
+  playlist: () => import('../shell/playlist.js'),
 });
 
 export type { PlayerErrorData, PlayerEventMap, PlayerEventName } from '../core/events.js';

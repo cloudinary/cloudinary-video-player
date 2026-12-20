@@ -1,6 +1,6 @@
 /**
- * The playlist object (`contracts/public-api.md` §4). It lives in the shell, so `player.playlist()` answers at once,
- * also before `ready`; the layer adds the controls and the auto-advance (`Layer.attachPlaylist`).
+ * The playlist object (`contracts/public-api.md` §4), a lazy module (`esm/playlist.js`): the shell loads it on the first
+ * playlist call, also before `ready`; the layer adds the controls and the auto-advance (`Layer.attachPlaylist`).
  */
 import { type PlaylistOptions, PlaylistState } from '../core/playlist/state.js';
 import type { Playlist, PlaylistItem, PlaylistItemChange, PlaylistLink } from '../core/playlist/types.js';

@@ -11,6 +11,7 @@ setLoaders({
   report: () => Promise.reject(new Error('not used')),
   config: () => Promise.reject(new Error('not used')),
   schedule: () => Promise.reject(new Error('not used')),
+  playlist: () => Promise.reject(new Error('not used')),
 });
 
 afterEach(() => {

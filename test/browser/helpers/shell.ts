@@ -102,6 +102,7 @@ export const realModules = {
   report: () => import('../../../src/core/options/validate.ts'),
   config: () => import('../../../src/core/video-service.ts'),
   schedule: () => import('../../../src/shell/schedule.ts'),
+  playlist: () => import('../../../src/shell/playlist.ts'),
 };
 
 /**

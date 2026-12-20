@@ -8,6 +8,7 @@ import type { SourceOptions } from '../core/options/types.js';
 import type { Overlay, OverlaySpec } from '../core/overlay.js';
 import type { ByTagOptions, PlaylistItem, PlaylistLink } from '../core/playlist/types.js';
 import type { fetchConfig } from '../core/video-service.js';
+import type { PlaylistController } from './playlist.js';
 import type { whenScheduled } from './schedule.js';
 
 /** Dispatches one public event to the player's listeners (contracts/events.md). */
@@ -84,6 +85,12 @@ export interface Loaders {
   readonly config: () => Promise<ConfigModule>;
   /** The weekly schedule (`esm/schedule.js`): loaded only with the `schedule` option. */
   readonly schedule: () => Promise<ScheduleModule>;
+  /** The playlist (`esm/playlist.js`): loaded on the first `playlist()` or `playlistByTag()` call. */
+  readonly playlist: () => Promise<PlaylistModule>;
+}
+
+export interface PlaylistModule {
+  PlaylistController: typeof PlaylistController;
 }
 
 export interface ConfigModule {
