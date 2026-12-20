@@ -2,6 +2,7 @@ import videojs from 'video.js';
 const dom = videojs.dom || videojs;
 import { parseTime } from '~/utils/time';
 import { find } from '~/utils/find';
+import { isSafeUrl } from '~/utils/url';
 import {
   SHOPPABLE_PANEL_HIDDEN_CLASS,
   SHOPPABLE_PANEL_VISIBLE_CLASS,
@@ -53,7 +54,7 @@ class ShoppableProductsOverlay extends Component {
       const productHotSpot = dom.createEl('a',
         {
           className: 'cld-spbl-product-hotspot accent-color-text',
-          href: hotspot.clickUrl,
+          ...(isSafeUrl(hotspot.clickUrl) && { href: hotspot.clickUrl }),
           target: '_blank'
         },
         { style: 'left:' + hotspot.x + '; top:' + hotspot.y + ';' },

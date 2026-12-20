@@ -1,6 +1,7 @@
 import videojs from 'video.js';
 import throttle from 'lodash/throttle';
 import { parseTime } from '~/utils/time';
+import { isSafeUrl } from '~/utils/url';
 import ShoppablePanelItem from './shoppable-panel-item';
 import ImageSource from '../../../plugins/cloudinary/models/image-source';
 import {
@@ -112,7 +113,9 @@ class ShoppablePanel extends Component {
 
           // Go to URL, or seek video (set currentTime)
           if (target.dataset.clickAction === SHOPPABLE_CLICK_ACTIONS.GO_TO) {
-            window.open(target.dataset.gotoUrl, '_blank');
+            if (isSafeUrl(target.dataset.gotoUrl)) {
+              window.open(target.dataset.gotoUrl, '_blank');
+            }
           } else if (target.dataset.clickAction === SHOPPABLE_CLICK_ACTIONS.SEEk) {
             const gotoSecs = parseTime(target.dataset.seek);
             if (gotoSecs !== null) {
