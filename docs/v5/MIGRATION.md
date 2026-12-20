@@ -51,7 +51,7 @@ import 'cloudinary-video-player/cld-video-player.min.css';
 |---|---|
 | `import cloudinary from 'cloudinary-video-player'` | Works unchanged: the default export has `videoPlayer`, `videoPlayers`, `player` and `players`. Named imports (`import { videoPlayer } from 'cloudinary-video-player'`) tree-shake better. |
 | The npm import set `window.cloudinary` | The npm import sets no global. Only the CDN script sets `window.cloudinary`. |
-| `import 'cloudinary-video-player/player.min.css'` | `import 'cloudinary-video-player/cld-video-player.min.css'` |
+| `import 'cloudinary-video-player/player.min.css'` | Works unchanged (same file as `cld-video-player.min.css`). |
 | Subpaths `/full`, `/all`, `/videoPlayer`, `/player`, `/light/*`, `/*` | Removed. Import from `cloudinary-video-player`; features load on demand. |
 | `require('cloudinary-video-player')` (CommonJS) | ESM only. Use `import`, or a dynamic `import()` from CommonJS. |
 | Types in `types/cld-video-player.d.ts` | Types ship with the package (`PlayerOptions`, `PlayerEventMap`, ...). |
@@ -61,7 +61,7 @@ The options schema is at `cloudinary-video-player/schema.json` (also `dist/schem
 ## Quick checklist
 
 1. Pin the CDN URLs to the v5 version, or install `cloudinary-video-player@alpha`.
-2. npm: change to named imports and `cld-video-player.min.css`.
+2. npm: optional, change to named imports (they tree-shake better). The default import and the CSS import work unchanged.
 3. Set `debug: true` and fix each console warning.
 4. Replace split getters and setters: `volume(v)` becomes `getVolume()` / `setVolume(v)`, `currentTime(t)` becomes
    `getCurrentTime()` / `seek(t)` (full list below).

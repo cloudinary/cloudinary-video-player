@@ -16,7 +16,7 @@ describe('npm entry', () => {
 
   it('exports the files the package.json exports map names', async () => {
     const { exports } = JSON.parse(await readFile('package.json', 'utf8'));
-    const files = [exports['.'].types, exports['.'].default, exports['./cld-video-player.min.css'], exports['./schema.json']];
+    const files = [exports['.'].types, exports['.'].default, exports['./cld-video-player.min.css'], exports['./player.min.css'], exports['./schema.json']];
     await Promise.all(files.map((file: string) => expect(readFile(file)).resolves.toBeDefined()));
   });
 });

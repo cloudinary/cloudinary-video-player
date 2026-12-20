@@ -26,6 +26,7 @@
   "exports": {
     ".": { "types": "./dist/index.d.ts", "default": "./dist/index.js" },
     "./cld-video-player.min.css": "./dist/cld-video-player.min.css",
+    "./player.min.css": "./dist/player.min.css",   // decided 2026-12-20: the v4 CSS import works unchanged
     "./schema.json": "./dist/schema.json"   // decided 2026-11-12 (amends D-24)
   },
   "sideEffects": ["*.css"]
