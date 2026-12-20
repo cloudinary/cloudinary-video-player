@@ -2,7 +2,7 @@ import { warn } from '../core/log.js';
 import { parseAttributes, parseAttributeValue, toOptionName, type ParsedAttributes } from '../core/options/attributes.js';
 import { normalizeOptions, type NormalizedOptions, type RawOptions } from '../core/options/normalize.js';
 import type { PlayerOptions } from '../core/options/types.js';
-import { fetchConfig } from '../core/video-service.js';
+import type { ServiceConfig } from '../core/video-service.js';
 import { environment } from './environment.js';
 import { load } from './load-player.js';
 import { ELEMENT_TAG, VideoPlayer } from './video-player.js';
@@ -93,10 +93,15 @@ export function startPlayer(element: HTMLVideoElement | PlayerHost, options: Pla
     // No cookies: the video service answers `Access-Control-Allow-Origin: *`, which blocks a
     // credentialed request, and v4 sent none (log.md §11).
     const { cloud, profile, publicId, type, videoConfig, allowUsageReport = false } = initial;
-    const request = fetchConfig(
-      { cloud, profile, publicId, type, videoConfig, allowUsageReport },
-      { signal, onError: initial.debug ? warn : undefined },
-    ).then((config) => normalizeOptions([config.playerOptions, config.sourceOptions, ...local], env));
+    // The fetch code loads only here (`player()`, <cld-video-player>), not with `videoPlayer()`.
+    // A player disposed while it loads sends no request.
+    const request = load('config')
+      .then(({ fetchConfig }) =>
+        signal.aborted
+          ? ({} as ServiceConfig)
+          : fetchConfig({ cloud, profile, publicId, type, videoConfig, allowUsageReport }, { signal, onError: initial.debug ? warn : undefined }),
+      )
+      .then((config) => normalizeOptions([config.playerOptions, config.sourceOptions, ...local], env));
     applied = request;
     return request;
   };

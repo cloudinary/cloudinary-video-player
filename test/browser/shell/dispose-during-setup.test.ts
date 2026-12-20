@@ -5,12 +5,12 @@ import { setLoaders } from '../../../src/shell/load-player.ts';
 import { startPlayer, videoPlayer } from '../../../src/shell/factories.ts';
 import type { LayerModule } from '../../../src/shell/types.ts';
 import type { VideoPlayer } from '../../../src/shell/video-player.ts';
-import { addVideo, cleanPage, fakeLayerModule, fakePosterModule, layers, nextEvent, nextTask, stubVideoService } from '../helpers/shell.ts';
+import { addVideo, cleanPage, fakeLayerModule, fakePosterModule, layers, nextEvent, nextTask, realModules, stubVideoService } from '../helpers/shell.ts';
 
 let resolveLayerModule: (module: LayerModule) => void = () => {};
 const layerModule = new Promise<LayerModule>((resolve) => (resolveLayerModule = resolve));
 const loadLayer = vi.fn(() => layerModule);
-setLoaders({ player: loadLayer, poster: () => Promise.resolve(fakePosterModule), report: () => Promise.reject(new Error('not used')) });
+setLoaders({ ...realModules, player: loadLayer, poster: () => Promise.resolve(fakePosterModule) });
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -35,12 +35,26 @@ it('right after creation: no layer, and only `dispose`', async () => {
   expect(types).toEqual(['dispose']);
 });
 
-it('while the saved configuration loads: aborts the request and creates no layer', async () => {
+it('while the saved configuration loads: sends no request and creates no layer', async () => {
   const requests = stubVideoService();
   const video = addVideo();
   const { player, applied } = startPlayer(video, { cloudName: 'demo', publicId: 'sea_turtle' }, true);
   const types = recordEvents(player);
   player.play();
+  player.dispose();
+  await applied;
+  await nextTask();
+
+  expect(requests).toEqual([]);
+  expect(loadLayer).not.toHaveBeenCalled();
+  expect(types).toEqual(['dispose']);
+});
+
+it('while the saved configuration request runs: aborts it and creates no layer', async () => {
+  const requests = stubVideoService();
+  const { player, applied } = startPlayer(addVideo(), { cloudName: 'demo', publicId: 'sea_turtle' }, true);
+  const types = recordEvents(player);
+  await expect.poll(() => requests.length).toBe(1);
   player.dispose();
   await applied;
   await nextTask();

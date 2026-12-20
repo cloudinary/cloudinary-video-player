@@ -97,12 +97,19 @@ export const fakeLayerModule: LayerModule = {
   },
 };
 
+/** The small lazy modules the tests use as they are: the option report, the config fetch and the schedule. */
+export const realModules = {
+  report: () => import('../../../src/core/options/validate.ts'),
+  config: () => import('../../../src/core/video-service.ts'),
+  schedule: () => import('../../../src/shell/schedule.ts'),
+};
+
 /**
  * Installs the fake lazy modules. Call it once per file: `load()` keeps a loaded module for the
  * whole page, so a later `setLoaders()` does not replace it.
  */
 export function useFakeModules(): void {
-  setLoaders({ player: () => Promise.resolve(fakeLayerModule), poster: () => Promise.resolve(fakePosterModule), report: () => import('../../../src/core/options/validate.ts') });
+  setLoaders({ ...realModules, player: () => Promise.resolve(fakeLayerModule), poster: () => Promise.resolve(fakePosterModule) });
 }
 
 /** Clears what the fake modules recorded. */
@@ -129,6 +136,8 @@ export function stubVideoService(config?: object): ServiceRequest[] {
     (input, init) =>
       new Promise((resolve, reject) => {
         const signal = init?.signal ?? undefined;
+        // As the real fetch: an aborted signal rejects, also one aborted before the call
+        if (signal?.aborted) reject(signal.reason);
         signal?.addEventListener('abort', () => reject(signal.reason), { once: true });
         const respond = (body: object): void => resolve(Response.json(body));
         requests.push({ url: String(input), signal, respond });

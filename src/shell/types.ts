@@ -1,5 +1,5 @@
 /**
- * The seam between the shell (≤ 10 KB, loaded first) and the layer (Video.js 10, loaded later), research.md R-09.
+ * The seam between the shell (≤ 9 KB gzip, loaded first) and the layer (Video.js 10, loaded later), research.md R-09.
  * The shell never imports the layer: it gets a `LoadLayer` function and talks to the `Layer` it returns.
  */
 import type { PlayerEventArgs, PlayerEventName } from '../core/events.js';
@@ -7,6 +7,8 @@ import type { NormalizedOptions } from '../core/options/normalize.js';
 import type { SourceOptions } from '../core/options/types.js';
 import type { Overlay, OverlaySpec } from '../core/overlay.js';
 import type { ByTagOptions, PlaylistItem, PlaylistLink } from '../core/playlist/types.js';
+import type { fetchConfig } from '../core/video-service.js';
+import type { whenScheduled } from './schedule.js';
 
 /** Dispatches one public event to the player's listeners (contracts/events.md). */
 export type Emit = <K extends PlayerEventName>(type: K, ...args: PlayerEventArgs<K>) => void;
@@ -78,6 +80,18 @@ export interface Loaders {
   readonly poster: () => Promise<PosterModule>;
   /** The option report of debug mode (log.md §10): loaded only with `debug: true`. */
   readonly report: () => Promise<ReportModule>;
+  /** The saved-configuration fetch (`esm/config.js`): loaded only by `player()` and `<cld-video-player>`. */
+  readonly config: () => Promise<ConfigModule>;
+  /** The weekly schedule (`esm/schedule.js`): loaded only with the `schedule` option. */
+  readonly schedule: () => Promise<ScheduleModule>;
+}
+
+export interface ConfigModule {
+  fetchConfig: typeof fetchConfig;
+}
+
+export interface ScheduleModule {
+  whenScheduled: typeof whenScheduled;
 }
 
 export interface ReportModule {

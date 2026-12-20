@@ -182,6 +182,7 @@ describe('before ready: getters (public-api.md §2 table)', () => {
 
     expect(layers).toHaveLength(0);
     expect(player.currentPoster()).toBe(posterUrl('sea_turtle'));
+    player.dispose(); // its saved-configuration request must not reach a later test
   });
 
   it('paint the poster of the last source on the <video> before the layer loads (SC-012)', async () => {
@@ -192,6 +193,7 @@ describe('before ready: getters (public-api.md §2 table)', () => {
 
     await expect.poll(() => video.poster).toBe(posterUrl('dog'));
     expect(layers).toHaveLength(0);
+    player.dispose();
   });
 });
 
