@@ -3,7 +3,7 @@ import type { Preset } from './types.ts';
 export const basics: Preset[] = [
   {
     id: 'minimal-v4',
-    title: 'Minimal v4 snippet',
+    title: 'Minimal setup',
     feature: 'Basics',
     description: 'The smallest v4 setup runs unchanged: a cloud name, then source() with a public ID.',
     players: [{ options: { cloudName: 'demo' }, calls: [['source', 'sea_turtle']] }],

@@ -20,6 +20,6 @@ test('the CDN files load from the preview into a page on another origin', async 
 
 test('the preview examples page renders a preset', async ({ page }) => {
   await page.goto('/player.html?preset=minimal-v4');
-  await expect(page.getByRole('heading', { level: 1, name: 'Minimal v4 snippet' })).toBeVisible();
-  await expect(page.getByRole('region', { name: 'Minimal v4 snippet' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Minimal setup' })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Minimal setup' })).toBeVisible();
 });

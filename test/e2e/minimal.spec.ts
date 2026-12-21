@@ -34,7 +34,7 @@ test('minimal-v4: live HLS media plays in this browser @smoke', async ({ example
 for (const delivery of ['cdn', 'npm', 'element'] as const) {
   test(`minimal-v4 renders and plays with delivery=${delivery} @smoke`, async ({ examplePage, page }) => {
     await examplePage.open('minimal-v4', delivery);
-    await expect(page.getByRole('region', { name: 'Minimal v4 snippet' })).toBeVisible();
+    await expect(page.getByRole('region', { name: 'Minimal setup' })).toBeVisible();
     await expect(page.getByRole('navigation', { name: 'Delivery' }).locator('[aria-current="page"]')).toHaveAttribute('href', `?preset=minimal-v4&delivery=${delivery}`);
     // Called before the player files load: the shell queues them (contracts/public-api.md)
     await page.evaluate(() => {
