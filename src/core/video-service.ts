@@ -4,11 +4,11 @@
  */
 import { defaultProfiles } from 'cloudinary-video-player-profiles';
 import type { CloudConfig } from './options/types.js';
-import { deliveryPrefix } from './url/cloud.js';
 import { isRawUrl } from './url/media-url.js';
-import { utf8ToBase64 } from './utf8-base64.js';
+import { assetPath, servicePrefix, withQuery } from './video-service-url.js';
 
 export { fetchTranscript } from './tracks/transcript.js';
+export { posterUrl } from './video-service-url.js';
 
 /** The asset a video-service resource belongs to. */
 export interface AssetTarget {
@@ -25,22 +25,6 @@ export type QueryParams = Readonly<Record<string, string>>;
 /** `{ _s: 'vp' }` (the usage marker) when `allowUsageReport` is on, else no parameter. */
 export function usageQuery(allowUsageReport: boolean): QueryParams {
   return allowUsageReport ? { _s: 'vp' } : {};
-}
-
-const servicePrefix = (cloud: CloudConfig): string => `${deliveryPrefix(cloud)}/_applet_/video_service`;
-
-// `{prefix}/{resource}/{type}/{lang/}{base64 public ID}` (v4 `utf8ToBase64`: standard alphabet, not URL-safe).
-const assetPath = (resource: string, { cloud, type, publicId }: AssetTarget, language?: string): string =>
-  `${servicePrefix(cloud)}/${resource}/${type}/${language ? `${language}/` : ''}${utf8ToBase64(publicId)}`;
-
-const withQuery = (url: string, query: QueryParams): string => {
-  const search = new URLSearchParams(query).toString();
-  return search ? `${url}?${search}` : url;
-};
-
-/** The saved poster, or the default still. `tx` (a transformation string) travels in `query` when set. */
-export function posterUrl(target: AssetTarget, query: QueryParams): string {
-  return withQuery(`${assetPath('elements', target)}/poster`, query);
 }
 
 /** The auto-generated chapters (VTT). */
