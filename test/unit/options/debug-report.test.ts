@@ -30,7 +30,7 @@ describe('debugReport (FR-008)', () => {
 
   it('[qa:VIDEO-21423/width-height-debug risk:low] says nothing for a width attribute with a height option', () => {
     expect(debugReport({ width: 500 }, { height: 500 })).toEqual([]);
-    expect(debugReport({ width: '20%' }, { height: 500 })).toEqual(['Option "width" has an invalid value: "20%".']);
+    expect(debugReport({ width: '20%' }, { height: 500 })).toEqual(['Option "width" has an invalid value: "20%". Use a number.']);
   });
 
   it('names unknown options', () => {
@@ -52,13 +52,29 @@ describe('debugReport (FR-008)', () => {
   });
 
   it('checks an alias against its target option', () => {
-    expect(debugReport({ resource_type: 5 })).toEqual(['Option "resource_type" has an invalid value: 5.']);
+    expect(debugReport({ resource_type: 5 })).toEqual(['Option "resource_type" has an invalid value: 5. Use a string.']);
   });
 
   it('names the path of invalid nested values', () => {
     expect(debugReport({ colors: { accent: 1 }, autoplayMode: 'sometimes' })).toEqual([
-      'Option "colors.accent" has an invalid value: 1.',
-      'Option "autoplayMode" has an invalid value: "sometimes".',
+      'Option "colors.accent" has an invalid value: 1. Use a string.',
+      'Option "autoplayMode" has an invalid value: "sometimes". Use "always", "on-scroll" or "never".',
+    ]);
+  });
+
+  it('names what an invalid value can be: one or several kinds, or an object for a table', () => {
+    expect(debugReport({ bigPlayButton: 'yes', seekOnDoubleTap: true, playlistWidget: 1, analytics: { events: ['play'] } })).toEqual([
+      'Option "bigPlayButton" has an invalid value: "yes". Use a boolean or "init".',
+      'Option "seekOnDoubleTap" has an invalid value: true. Use "touch", "all" or false.',
+      'Option "playlistWidget" has an invalid value: 1. Use an object.',
+      'Option "analytics" has an invalid value: {"events":["play"]}. Use a boolean.',
+    ]);
+  });
+
+  it('names nested keys that v5 ignores (v4 control bar parts)', () => {
+    expect(debugReport({ controlBar: { fullscreenToggle: false, volumePanel: { inline: false } }, colors: { accent: '#f00', link: '#00f' } })).toEqual([
+      'Unknown option "controlBar.volumePanel": it is ignored.',
+      'Unknown option "colors.link": it is ignored.',
     ]);
   });
 

@@ -6,34 +6,35 @@ import type { InternalOptions, PlayerOptions } from './types.js';
  * Load this module only in debug mode; normalization does not need it.
  */
 
-/** A value check (the v4 validator primitives). */
-export type Check = (value: unknown) => boolean;
+/** A value check (the v4 validator primitives), and what it accepts, for the invalid-value message. */
+export type Check = ((value: unknown) => boolean) & { readonly accepts: string };
 /** A check, or checks per key of an object value. */
 export type Spec = Check | { readonly [key: string]: Spec };
 
-export const isNumber: Check = (value) => typeof value === 'number' && !Number.isNaN(value);
-export const isString: Check = (value) => typeof value === 'string';
-export const isBoolean: Check = (value) => typeof value === 'boolean';
-export const isFunction: Check = (value) => typeof value === 'function';
-export const isPlainObject: Check = (value) =>
-  typeof value === 'object' && value !== null && Object.getPrototypeOf(value) === Object.prototype;
-export const isArrayOfStrings: Check = (value) => Array.isArray(value) && value.every(isString);
-export const isArrayOfNumbers: Check = (value) => Array.isArray(value) && value.every(isNumber);
-export const isArrayOfObjects =
-  (spec: Spec): Check =>
-  (value) =>
-    Array.isArray(value) && value.every((item) => isPlainObject(item) && invalidPaths(item, spec).length === 0);
-export const or =
-  (...checks: Check[]): Check =>
-  (value) =>
-    checks.some((check) => check(value));
-export const oneOf =
-  (...values: unknown[]): Check =>
-  (value) =>
-    values.includes(value);
-export const isHttpUrl = (value: unknown): value is string => isString(value) && /^https?:\/\//i.test(value as string);
-const isTransformation: Check = (value) =>
-  isString(value) || isPlainObject(value) || (Array.isArray(value) && value.every((step) => isString(step) || isPlainObject(step)));
+const check = <T extends (value: unknown) => boolean>(accepts: string, test: T): T & { readonly accepts: string } =>
+  Object.assign(test, { accepts });
+/** "a, b or c" */
+const list = (items: string[]): string => items.length > 1 ? `${items.slice(0, -1).join(', ')} or ${items.at(-1)}` : items.join('');
+
+export const isNumber: Check = check('a number', (value) => typeof value === 'number' && !Number.isNaN(value));
+export const isString: Check = check('a string', (value) => typeof value === 'string');
+export const isBoolean: Check = check('a boolean', (value) => typeof value === 'boolean');
+export const isFunction: Check = check('a function', (value) => typeof value === 'function');
+export const isPlainObject: Check = check('an object', (value) =>
+  typeof value === 'object' && value !== null && Object.getPrototypeOf(value) === Object.prototype);
+export const isArrayOfStrings: Check = check('an array of strings', (value) => Array.isArray(value) && value.every(isString));
+export const isArrayOfNumbers: Check = check('an array of numbers', (value) => Array.isArray(value) && value.every(isNumber));
+export const isArrayOfObjects = (spec: Spec): Check =>
+  check('an array of objects', (value) =>
+    Array.isArray(value) && value.every((item) => isPlainObject(item) && invalidPaths(item, spec).length === 0));
+export const or = (...checks: Check[]): Check =>
+  check(list(checks.map(({ accepts }) => accepts)), (value) => checks.some((test) => test(value)));
+export const oneOf = (...values: unknown[]): Check =>
+  check(list(values.map((value) => JSON.stringify(value))), (value) => values.includes(value));
+export const isHttpUrl: ((value: unknown) => value is string) & { readonly accepts: string } = check('an http or https URL', (value: unknown): value is string =>
+  isString(value) && /^https?:\/\//i.test(value as string));
+const isTransformation = check('a transformation (a string, an object or an array of them)', (value) =>
+  isString(value) || isPlainObject(value) || (Array.isArray(value) && value.every((step) => isString(step) || isPlainObject(step))));
 
 /** Paths of the invalid values in `value` (the v4 `isValidConfig`, which returned `paths.length === 0`). */
 export function invalidPaths(value: unknown, spec: Spec, path = ''): string[] {
@@ -43,6 +44,16 @@ export function invalidPaths(value: unknown, spec: Spec, path = ''): string[] {
   return Object.keys(spec).flatMap((key) =>
     object[key] === undefined ? [] : invalidPaths(object[key], spec[key] as Spec, path ? `${path}.${key}` : key),
   );
+}
+
+/** Paths of the keys in `value` that a table of `spec` does not know: v5 ignores them (v4 `controlBar.volumePanel`). */
+export function unknownPaths(value: unknown, spec: Spec, path = ''): string[] {
+  if (typeof spec === 'function' || !isPlainObject(value)) return [];
+  const object = value as Record<string, unknown>;
+  return Object.keys(object).flatMap((key) => {
+    const at = path ? `${path}.${key}` : key;
+    return key in spec ? unknownPaths(object[key], spec[key] as Spec, at) : [at];
+  });
 }
 
 const textTrack: Spec = {
@@ -55,7 +66,8 @@ const textTrack: Spec = {
   timeOffset: isNumber,
 };
 // A source object (`source`, `videoSources`, `recommendations`) is checked with the same table.
-const source: Spec = (value) => isPlainObject(value) && invalidPaths(value, OPTION_SPECS).length === 0;
+const source = check('an object of source options', (value) => isPlainObject(value) && invalidPaths(value, OPTION_SPECS).length === 0);
+const isArrayOfSources = check('an array of objects of source options', (value) => Array.isArray(value) && value.every(source));
 
 /** One check per option; `tsc` fails when an option of `types.ts` has none, or one is extra. */
 const OPTION_SPECS: Readonly<Record<keyof PlayerOptions, Spec>> = {
@@ -114,9 +126,9 @@ const OPTION_SPECS: Readonly<Record<keyof PlayerOptions, Spec>> = {
   description: or(isString, isBoolean),
   info: { title: isString, subtitle: isString, description: isString },
   download: isBoolean,
-  recommendations: or(isFunction, (value) => Array.isArray(value) && value.every(source)),
+  recommendations: or(isFunction, isArrayOfSources),
   autoShowRecommendations: isBoolean,
-  videoSources: (value) => Array.isArray(value) && value.every(source),
+  videoSources: isArrayOfSources,
   queryParams: isPlainObject,
   withCredentials: isBoolean,
   adaptiveStreaming: { strategy: oneOf('fastStart', 'balanced', 'highQuality') },
@@ -140,7 +152,7 @@ const OPTION_SPECS: Readonly<Record<keyof PlayerOptions, Spec>> = {
   logoImageUrl: isHttpUrl,
   logoOnclickUrl: isHttpUrl,
   showJumpControls: isBoolean,
-  seekOnDoubleTap: or(oneOf('touch', 'all'), (value) => value === false),
+  seekOnDoubleTap: oneOf('touch', 'all', false),
   pictureInPictureToggle: isBoolean,
   controlBar: { fullscreenToggle: isBoolean },
   chaptersButton: isBoolean,
@@ -169,7 +181,7 @@ const OPTION_SPECS: Readonly<Record<keyof PlayerOptions, Spec>> = {
   playedEventTimes: isArrayOfNumbers,
   profile: isString,
   videoConfig: isBoolean,
-  lazy: or(isBoolean, (value) => isPlainObject(value) && invalidPaths(value, { loadOnScroll: isBoolean }).length === 0),
+  lazy: or(isBoolean, check('an object ({ loadOnScroll })', (value) => isPlainObject(value) && invalidPaths(value, { loadOnScroll: isBoolean }).length === 0)),
   schedule: { weekly: isArrayOfObjects({ day: isString, start: isString, duration: isNumber }) },
   debug: isBoolean,
   maxTries: isNumber,
@@ -213,12 +225,19 @@ function layerReport(raw: Record<string, unknown>): string[] {
       messages.push(`Unknown option "${key}": it is ignored.`);
       continue;
     }
+    for (const path of unknownPaths(value, spec, key)) messages.push(`Unknown option "${path}": it is ignored.`);
     for (const path of invalidPaths(value, spec, key)) {
-      messages.push(`Option "${path}" has an invalid value: ${JSON.stringify(valueAt(raw, path))}.`);
+      messages.push(`Option "${path}" has an invalid value: ${JSON.stringify(valueAt(raw, path))}. Use ${acceptsAt(spec, path)}.`);
     }
   }
   return messages;
 }
+
+/** What the check at `path` (below the option's own key) accepts; a table takes an object. */
+const acceptsAt = (spec: Spec, path: string): string => {
+  const at = path.split('.').slice(1).reduce<Spec>((table, key) => (table as Record<string, Spec>)[key] as Spec, spec);
+  return typeof at === 'function' ? at.accepts : 'an object';
+};
 
 const valueAt = (object: unknown, path: string): unknown =>
   path.split('.').reduce<unknown>((value, key) => (value as Record<string, unknown> | undefined)?.[key], object);
