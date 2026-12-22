@@ -383,6 +383,9 @@ export function createLayer({ root, media, options, emit: send }: LayerInit): La
       tearDown();
       bridge.dispose();
       errorDisplay.dispose();
+      // Before the removal: Chrome gives an <img> whose `src` changes after it left the page (Video.js clears the
+      // poster's) a document listener that keeps the whole player alive
+      for (const image of player.querySelectorAll('img')) image.removeAttribute('src');
       player.remove();
     },
   };
