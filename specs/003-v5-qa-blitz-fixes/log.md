@@ -45,3 +45,51 @@
   End), with `data-cld-keyed` on the time slider, cleared on `focusout`. Rejected: show the current time (no
   Video.js API to set the pointer). Reproduced in both Firefox and Chromium (the preview showed on Tab focus).
 - Checks: lint, type check, unit tests (478) pass.
+- Opened as #1157 on the user's yes.
+
+## implement: PR 2
+
+- Branch `fix/v5-qa-layout-skin` from `origin/v5` (2c114a5b), opened as #1158.
+- F6: a cue shows only once playback started, by the Video.js poster rule (`!paused || currentTime > 0`); the overlay
+  renders again on `play` and `seeked`. Test seeks to 0 so Chromium and Firefox compute the cue as Safari does.
+- F9: the mute button is the volume popover trigger (`commandfor`, as the upstream compat skin), and a trigger click
+  closes the popover. While the popover is open, a capture `click` listener calls `setMuted` and stops the toggle.
+  Rejected: a separate trigger element (a second way to open the popover). `setMuted`, `muted`, `volume` added to
+  the store type.
+- F4: card 38.7% of the player (v4), compact padding, description clamped to two lines; under 42rem (v4: 768 px)
+  no image, smaller title, one line, so it fits at 360 px. The "Next video" button's `::after` covers the card: one
+  control, one name, click anywhere plays (recommendations pattern). Own overlays take an optional `className`.
+- F7: a `ResizeObserver` on the bottom bar sets `--cld-bar-height`; the big play `top` is
+  `max(size/2, min(50%, 100% - bar - size/2 - gap))`, gap `spacing*4` (clear of the time-slider hit area). Before the
+  first play the bar is hidden, so the button stays centered (the advisor caught that it moved up; a test
+  reproduced it). Layout tests wait for `currentTime > 0` before they pause.
+- F8: not reproduced, no change. Probes in Chromium (MP4 and HLS, from a played and an unstarted state): the old
+  media is emptied (`readyState` 0) about 9 ms after `source()`, before the next frame.
+- Checks: Chromium browser suite 421 pass (one ads flake, passes on rerun); Firefox failures all also fail on base
+  `v5` (three keyboard tests, lazy focus ring and no-controls fixed by #1157; captions "manifest default" is a
+  separate follow-up). WebKit does not start locally: Safari check of F6 left to the user.
+
+## implement: PR 3
+
+- Branch `fix/v5-qa-debug-docs` from `origin/v5` (2c114a5b), opened as #1159.
+- F10: `unknownPaths()` reports keys of table specs that are not in the table (`controlBar.volumePanel`,
+  `colors.link`). Debug report only, no runtime change.
+- F11: each check carries a short `accepts` label ("a boolean", `"touch", "all" or false`); the invalid-value
+  warning ends with "Use …". A table spec gives "an object". Rejected: a separate label map (two places per option).
+- `ads.debug` now warns: v4 read `ads.denug` (typo), so it had no effect in v4 either. Added to the v4 sample
+  expectations and MIGRATION.md.
+- F12: README links point to `docs/v5/MIGRATION.md` on the `v5` branch (no v5 tag yet; relative links 404 on npm).
+- MIGRATION.md: jump buttons hide under 30rem, picture-in-picture under 22.5rem, speed under 17.5rem (keys and
+  gestures still work); the controls stay usable under the recommendations end screen.
+- Checks: lint, type check, unit tests (480), size unchanged (loader 5.92 KB, CSS 12.84 KB).
+
+## test: QAgent on #1157 and #1158
+
+- Medium (#1157): after a Tab into the controls, a mouse click on the seek bar kept the F2 lock. Fix: a
+  `pointerdown` in the controls releases it, in the capture phase (the sliders stop the event). Test fails without
+  the fix (controls up after 8 s); passes in Chromium and Firefox.
+- Low (#1158): the card was 35.6% at 900 px because of the dialog `max-width` (320 px); `max-width: none` on the
+  card, test at 1000 px. The user chose "do what makes sense, keep it simple" for both.
+- Low, no change: the 42rem breakpoint follows the root font size (all skin breakpoints are in rem); at 240 px the
+  big play button touches the seek bar by about 7 px (better than base, below the supported width).
+- Not tested: Safari (F6) and touch.

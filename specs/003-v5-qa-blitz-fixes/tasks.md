@@ -10,18 +10,20 @@
       the poster loads.
 - [x] F5 `src/player/create.ts`, `src/skins/v4/skin.css`: preview after a seeking key; test
       `test/browser/skin/time-slider.test.ts`.
+- [x] QA follow-up: a mouse click releases the F2 lock; test `test/browser/skin/keyboard.test.ts`.
 
 ## PR 2: layout and skin (`fix/v5-qa-layout-skin`)
 
-- [ ] F4 `src/skins/v4/skin.css`, `src/features/playlist/upcoming.ts`, `src/features/overlay/index.ts`.
-- [ ] F6 `src/features/captions/index.ts`.
-- [ ] F7 `src/skins/v4/skin.css`.
-- [ ] F8 `src/player/create.ts` (`load()`).
-- [ ] F9 `src/skins/v4/template.ts`.
+- [x] F4 `src/skins/v4/skin.css`, `src/features/playlist/upcoming.ts`, `src/features/overlay/index.ts`.
+- [x] F6 `src/features/captions/index.ts`.
+- [x] F7 `src/skins/v4/skin.css`.
+- [x] F8 not reproduced, no change (see log).
+- [x] F9 `src/player/create.ts`, `src/player/element.ts`; test `test/browser/skin/volume.test.ts`.
+- [x] QA follow-up: the card has no max width; test `test/browser/features/playlist.test.ts`.
 
 ## PR 3: debug and docs (`fix/v5-qa-debug-docs`)
 
-- [ ] F10 `src/core/options/validate.ts`; test `test/unit/options/debug-report.test.ts`.
-- [ ] F11 `src/core/options/validate.ts`, `docs/v5/MIGRATION.md`.
-- [ ] F12 `README.md`.
-- [ ] `docs/v5/MIGRATION.md`: end-screen controls stay usable; jump buttons hide under 30rem.
+- [x] F10 `src/core/options/validate.ts`; test `test/unit/options/debug-report.test.ts`.
+- [x] F11 `src/core/options/validate.ts`, `docs/v5/MIGRATION.md`.
+- [x] F12 `README.md`.
+- [x] `docs/v5/MIGRATION.md`: end-screen controls stay usable; jump buttons hide under 30rem.
