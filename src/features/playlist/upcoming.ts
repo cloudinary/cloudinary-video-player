@@ -15,6 +15,8 @@ export type UpcomingContext = Pick<FeatureContext, 'media' | 'emit' | 'addOverla
 function cardOf(item: PlaylistItem, { info, poster }: Source, playNext: () => void): OwnOverlaySpec {
   return {
     placement: 'corner',
+    // The skin sizes it, and makes a click anywhere on it the action's click
+    className: 'cld-upcoming',
     // As v4: no close button; the card goes by itself before the end
     dismissible: false,
     content: {

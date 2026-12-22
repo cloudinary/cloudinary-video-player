@@ -2805,6 +2805,48 @@
       gap: calc(var(--media-spacing) * 2);
     }
 
+    /* The upcoming-video card (playlist), as v4: a compact card, a share of the player width, with the next item's
+       title on two lines at most, and a click anywhere on it plays the next item: the "Next video" button's `::after` covers the
+       card, so the card stays one control with one name */
+    :where(.media-skin[data-theme="compat"][data-preset="video"]) .cld-overlay:not([data-placement="full"]) > .cld-upcoming {
+      width: 38.7%;
+      gap: calc(var(--media-spacing) * 2);
+      padding: calc(var(--media-spacing) * 3);
+    }
+
+    :where(.media-skin[data-theme="compat"][data-preset="video"]) .cld-upcoming > .media-dialog-description {
+      display: -webkit-box;
+      overflow: hidden;
+      -webkit-box-orient: vertical;
+      -webkit-line-clamp: 2;
+    }
+
+    :where(.media-skin[data-theme="compat"][data-preset="video"]) .cld-upcoming .media-button {
+      position: static;
+    }
+
+    :where(.media-skin[data-theme="compat"][data-preset="video"]) .cld-upcoming .media-button::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+    }
+
+    /* A small player keeps the text, smaller and the item's title on one line: the image goes (v4: under 768px) */
+    @container media-root (width < 42rem) {
+      :where(.media-skin[data-theme="compat"][data-preset="video"]) .cld-upcoming > .cld-overlay-image {
+        display: none;
+      }
+
+      :where(.media-skin[data-theme="compat"][data-preset="video"]) .cld-upcoming > .media-dialog-title {
+        font-size: 1rem;
+        line-height: 1.25;
+      }
+
+      :where(.media-skin[data-theme="compat"][data-preset="video"]) .cld-upcoming > .media-dialog-description {
+        -webkit-line-clamp: 1;
+      }
+    }
+
     /* The recommendations end screen (T102), as v4: the first item large, with its text beside the poster, and the
        others as tiles under it, in a wider dialog. The title button of an item covers the item with its `::after`: the
        hover tint and the focus ring are on the whole item. */

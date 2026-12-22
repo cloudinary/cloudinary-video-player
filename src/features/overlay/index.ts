@@ -44,7 +44,7 @@ let titles = 0;
  * takes the focus when the focus is in the player, and gives it back on close.
  */
 export function createOverlay({ media, player, signal }: Pick<FeatureContext, 'media' | 'player' | 'signal'>, spec: OwnOverlaySpec): Overlay {
-  const { id, content, label, trigger = 'manual', placement = 'full', dismissible = true, pausesPlayback = false } = spec;
+  const { id, className, content, label, trigger = 'manual', placement = 'full', dismissible = true, pausesPlayback = false } = spec;
   const container = player.querySelector('media-container') as HTMLElement;
   // One layer for all overlays, before the controls: under them in the tab order too
   let layer = container.querySelector(`:scope > .${LAYER}`);
@@ -61,6 +61,7 @@ export function createOverlay({ media, player, signal }: Pick<FeatureContext, 'm
   popup.setAttribute('role', 'dialog');
   popup.tabIndex = -1;
   if (id) popup.id = id;
+  if (className) popup.classList.add(className);
   // As a Video.js dialog, its title names it, also when a locale translates the title: the title of text content, or
   // a `.media-dialog-title` element in element content, once it is in
   const name = (): void => {
