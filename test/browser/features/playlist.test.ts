@@ -218,6 +218,9 @@ describe('upcoming-video card', () => {
     mounted.root.style.width = '800px';
     await expect.poll(() => getComputedStyle(image).display, LIVE).not.toBe('none');
     expect(Math.round(popup.getBoundingClientRect().width)).toBe(Math.round(800 * 0.387));
+    // Wider than the dialog's own limit (320 px)
+    mounted.root.style.width = '1000px';
+    await expect.poll(() => Math.round(popup.getBoundingClientRect().width), LIVE).toBe(Math.round(1000 * 0.387));
 
     // On the image, far from the button
     await userEvent.click(popup, { position: { x: 20, y: 20 } });
