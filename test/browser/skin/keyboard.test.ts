@@ -127,4 +127,21 @@ describe('keyboard', () => {
     before!.focus();
     await expect.poll(() => controls.hasAttribute('data-visible'), LIVE).toBe(false);
   });
+
+  it('lets the controls hide after a mouse click, also when the keyboard focus was in them', LIVE_TEST, async () => {
+    const mounted = await startAll();
+    const controls = mounted.root.querySelector('media-controls') as HTMLElement;
+    await mounted.media.play();
+    // Tab into the controls
+    before = Object.assign(document.createElement('button'), { textContent: 'Before the player' });
+    mounted.root.before(before);
+    before.focus();
+    await userEvent.keyboard('{Tab}{Tab}{Tab}');
+    expect(controls.contains(document.activeElement)).toBe(true);
+
+    // A click on the seek bar: the focus stays in the controls, but they hide after the idle delay
+    await userEvent.click(mounted.root.querySelector('.video-controls-bottom .media-time-slider') as HTMLElement);
+    expect(controls.contains(document.activeElement)).toBe(true);
+    await expect.poll(() => controls.hasAttribute('data-visible'), LIVE).toBe(false);
+  });
 });

@@ -109,16 +109,21 @@ export function createLayer({ root, media, options, emit: send }: LayerInit): La
   // Aborts on dispose
   const life = new AbortController();
   // WCAG 2.2.1: the controls stay up while the keyboard focus is in them (Video.js 10 only restarts its 2-second idle
-  // timer on focus). A mouse click focuses a button too, but must not keep the controls up.
+  // timer on focus). A mouse click focuses a button too, but must not keep the controls up, and it hands the controls
+  // back to the idle timer when the keyboard focus is already in them.
   let unlockControls: (() => void) | undefined;
+  const unlock = (): void => {
+    unlockControls?.();
+    unlockControls = undefined;
+  };
   controlsBar.addEventListener('focusin', (event) => {
     if (!unlockControls && (event.target as Element).matches(':focus-visible')) unlockControls = player.store.requestControlsLock();
   }, { signal: life.signal });
   controlsBar.addEventListener('focusout', (event) => {
-    if (controlsBar.contains(event.relatedTarget as Node | null)) return;
-    unlockControls?.();
-    unlockControls = undefined;
+    if (!controlsBar.contains(event.relatedTarget as Node | null)) unlock();
   }, { signal: life.signal });
+  // Capture: the sliders stop the pointerdown
+  controlsBar.addEventListener('pointerdown', unlock, { capture: true, signal: life.signal });
   // The seek preview shows the pointer time, which a Tab focus does not move (0:00 until then): from the first key
   // that seeks, it shows the new time (skin.css)
   const timeSlider = player.querySelector('.media-time-slider') as HTMLElement;
