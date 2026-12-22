@@ -7,12 +7,14 @@ are the same. This guide lists every change that can break a v4 page.
 v5 is a pre-release. v4 stays on the npm `latest` tag until 5.0.0.
 
 **Tip:** set `debug: true` while you migrate. The player then writes one console warning, with the prefix
-`[cloudinary-video-player]`, for each removed, unknown or invalid option, and names the fix:
+`[cloudinary-video-player]`, for each removed, unknown or invalid option (also a nested one, such as
+`controlBar.volumePanel`), and names the fix or the values the option takes:
 
 ```text
 [cloudinary-video-player] Option "videojs" is removed: Video.js 10 takes no options object. Use `player.videojs` for advanced Video.js settings.
 [cloudinary-video-player] Unknown option "qualitySelector": it is ignored.
-[cloudinary-video-player] Option "analytics" has an invalid value: {"events":["play"]}.
+[cloudinary-video-player] Unknown option "controlBar.volumePanel": it is ignored.
+[cloudinary-video-player] Option "analytics" has an invalid value: {"events":["play"]}. Use a boolean.
 ```
 
 The debug report checks options only. It does not report removed methods, events or CSS selectors: use the tables below.
@@ -174,6 +176,9 @@ New: `addOverlay(spec)` shows your own content over the video.
   smaller player.
 - A v4 fluid player with a `width` attribute filled its container. In v5 the attribute caps the width: remove it to
   fill the container.
+- The control bar stays on one line on a narrow player: the jump buttons hide under 30rem (480 px), picture-in-picture
+  under 22.5rem and the speed button under 17.5rem. Their keys and gestures still work.
+- The controls stay usable under the recommendations end screen (v4 hid them).
 
 ### Error display
 
@@ -238,6 +243,7 @@ v4 had no translation option. The Video.js 8 `language` and `languages` options 
   `fonts.googleapis.com`.
 - **CDN chunks:** the CDN script loads its modules with `import()` from its own folder. Allow that origin in
   `script-src`.
+- **`ads.debug`:** ignored (debug warning). It had no effect in v4 either.
 - **Ad locale:** IMA settings are page-wide. With two players, the last `ads.locale` applies to both.
 - **Ad gate:** until a pre-roll plays or times out, the player holds the content. Google Analytics and Cloudinary
   analytics see the play and pause of that hold.
