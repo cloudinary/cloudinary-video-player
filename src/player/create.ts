@@ -142,6 +142,13 @@ export function createLayer({ root, media, options, emit: send }: LayerInit): La
     }, { capture: true, signal: life.signal });
   }
 
+  // The big play button stays clear of the control bar, also when the bar wraps on a small player: the skin keeps it
+  // above the bar's height (skin.css)
+  const bottomBar = player.querySelector('.video-controls-video-bottom') as HTMLElement;
+  const barSize = new ResizeObserver(() => mediaContainer.style.setProperty('--cld-bar-height', `${bottomBar.offsetHeight}px`));
+  barSize.observe(bottomBar);
+  life.signal.addEventListener('abort', () => barSize.disconnect());
+
   const setUp = async (next: Source, signal: AbortSignal, feature: Promise<FeatureModule>): Promise<void> => {
     try {
       const teardown = await (await feature).setup({

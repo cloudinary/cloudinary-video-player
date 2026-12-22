@@ -2546,9 +2546,23 @@
     }
 
     /* The big play button grows with the player, from 40 px to 72 px (v4: 15% of the width) */
+    :where(.media-skin[data-theme="compat"][data-preset="video"]) .video-controls-center {
+      --cld-big-play-size: clamp(calc(var(--media-spacing) * 10), 11cqw, calc(var(--media-spacing) * 18));
+    }
+
     :where(.media-skin[data-theme="compat"][data-preset="video"]) .video-controls-center-play {
-      width: clamp(calc(var(--media-spacing) * 10), 11cqw, calc(var(--media-spacing) * 18)) !important;
-      height: clamp(calc(var(--media-spacing) * 10), 11cqw, calc(var(--media-spacing) * 18)) !important;
+      width: var(--cld-big-play-size) !important;
+      height: var(--cld-big-play-size) !important;
+    }
+
+    /* At the center, unless the control bar reaches it (a short player, or a bar on two lines): then above the bar,
+       clear of the time slider's target, which goes above the bar. `--cld-bar-height` is the bar's height, from the
+       layer. */
+    :where(.media-skin[data-theme="compat"][data-preset="video"]) .video-controls-center {
+      top: max(
+        var(--cld-big-play-size) / 2,
+        min(50%, 100% - var(--cld-bar-height, 0px) - var(--cld-big-play-size) / 2 - var(--media-spacing) * 4)
+      );
     }
 
     :where(.media-skin[data-theme="compat"][data-preset="video"]) .video-controls-center-play-icon {
@@ -3093,6 +3107,11 @@
         :where(.media-skin[data-theme="compat"][data-preset="video"]) :where(.video-controls-content):not([data-started]) .video-controls-video-bottom:not(:focus-within) {
           opacity: 0;
         }
+
+        /* While the bar is hidden, the big play button is at the center */
+        :where(.media-skin[data-theme="compat"][data-preset="video"]) :where(.video-controls-content):not([data-started]):not(:has(.video-controls-video-bottom:focus-within)) .video-controls-center {
+          top: 50%;
+        }
     }
     :where(.media-skin[data-theme="compat"][data-preset="video"]) .media-time-current-value {
       display: none;
@@ -3287,7 +3306,7 @@
     /* Feature buttons (playlist, menus, download) can need more width than the player has: the control bar then
        wraps, and the end group stays at the right, so no button covers another or goes out of view (v4 cut them off
        at the right edge). A right-to-left page keeps the same visual order (`row-reverse`), so `margin-left` is
-       right. Limit: on a short player, a wrapped bar can put the time slider under the big play button. */
+       right. The big play button moves up above a wrapped bar (`--cld-bar-height`). */
     :where(.media-skin[data-theme="compat"][data-preset="video"]) :is(.video-controls-row, .video-controls-group) {
       flex-wrap: wrap;
     }
