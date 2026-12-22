@@ -12,6 +12,9 @@ export interface VideojsPlayer extends HTMLElement {
   poster?: string | null;
   readonly store: {
     readonly isFullscreen: boolean;
+    readonly muted: boolean;
+    readonly volume: number;
+    setMuted(muted: boolean): boolean;
     /** The rendition that plays (feature-quality.md); a new object on each update. */
     readonly activeVideoRendition: { readonly width?: number; readonly height?: number } | null;
     requestFullscreen(): Promise<unknown>;

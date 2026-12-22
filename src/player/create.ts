@@ -131,6 +131,17 @@ export function createLayer({ root, media, options, emit: send }: LayerInit): La
   // Settles once the current rendition is on the media: the playback actions wait for it, in call order.
   let attached: Promise<unknown> = Promise.resolve();
 
+  // The mute button is the volume pop-up's trigger, and Video.js closes a pop-up on a click on its trigger: while the
+  // pop-up is open, a click only mutes, as the button does (the `toggleMuted` action), and the pop-up stays
+  for (const mute of player.querySelectorAll('media-mute-button[commandfor]')) {
+    const popup = player.querySelector(`#${mute.getAttribute('commandfor')}`) as HTMLElement & { open: boolean };
+    mute.addEventListener('click', (event) => {
+      if (!popup.open) return;
+      event.stopImmediatePropagation();
+      player.store.setMuted(!(player.store.muted || player.store.volume === 0));
+    }, { capture: true, signal: life.signal });
+  }
+
   const setUp = async (next: Source, signal: AbortSignal, feature: Promise<FeatureModule>): Promise<void> => {
     try {
       const teardown = await (await feature).setup({
