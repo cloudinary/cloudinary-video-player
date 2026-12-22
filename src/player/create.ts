@@ -79,6 +79,8 @@ export function createLayer({ root, media, options, emit: send }: LayerInit): La
 
   // The skin draws the controls; the native ones would sit on top
   media.controls = false;
+  // The container is the Tab stop; Firefox would give the <video> one more (v4 did the same)
+  media.tabIndex = -1;
   media.muted = options.muted ?? false;
   if (media.muted) media.volume = MUTED_VOLUME;
   media.loop = options.loop ?? false;
@@ -106,6 +108,24 @@ export function createLayer({ root, media, options, emit: send }: LayerInit): La
   const { emit } = events;
   // Aborts on dispose
   const life = new AbortController();
+  // WCAG 2.2.1: the controls stay up while the keyboard focus is in them (Video.js 10 only restarts its 2-second idle
+  // timer on focus). A mouse click focuses a button too, but must not keep the controls up.
+  let unlockControls: (() => void) | undefined;
+  controlsBar.addEventListener('focusin', (event) => {
+    if (!unlockControls && (event.target as Element).matches(':focus-visible')) unlockControls = player.store.requestControlsLock();
+  }, { signal: life.signal });
+  controlsBar.addEventListener('focusout', (event) => {
+    if (controlsBar.contains(event.relatedTarget as Node | null)) return;
+    unlockControls?.();
+    unlockControls = undefined;
+  }, { signal: life.signal });
+  // The seek preview shows the pointer time, which a Tab focus does not move (0:00 until then): from the first key
+  // that seeks, it shows the new time (skin.css)
+  const timeSlider = player.querySelector('.media-time-slider') as HTMLElement;
+  timeSlider.addEventListener('keydown', (event) => {
+    if (/^(Arrow|Page|Home$|End$)/.test(event.key)) timeSlider.dataset.cldKeyed = '';
+  }, { signal: life.signal });
+  timeSlider.addEventListener('focusout', () => delete timeSlider.dataset.cldKeyed, { signal: life.signal });
   // Ads (R-04): the gate holds the content from the first play request, also while the ads chunk loads
   const ads = options.ads?.adTagUrl ? ({ ...AD_DEFAULTS, ...options.ads } as Required<AdOptions>) : undefined;
   const gate = ads && createAdGate(media, ads.prerollTimeout, emit, life.signal);

@@ -40,3 +40,32 @@ it('keeps the control bar and the focus when Home seeks a paused video to the st
   expect([bar.visibility, bar.opacity]).toEqual(['visible', '1']);
   expect(document.activeElement).toBe(thumb);
 });
+
+// F5: the preview shows the pointer time, which a Tab focus does not move (0:00 in Firefox): it shows from the first key
+it('shows the seek preview on keyboard focus only once a key moves the time, at the new time', LIVE_TEST, async () => {
+  const { root, media, layer } = mountLayer({ controls: true });
+  layer.source(DEMO.seaTurtle, { sourceTypes: ['mp4'] });
+  await media.play();
+  media.pause();
+  media.currentTime = 5;
+  await expect.poll(() => media.seeking, LIVE).toBe(false);
+  const slider = root.querySelector('.video-controls-bottom .media-time-slider') as HTMLElement;
+  const preview = slider.querySelector('.media-time-slider-preview') as HTMLElement;
+  const shown = (): boolean => getComputedStyle(preview).opacity !== '0';
+
+  const before = Object.assign(document.createElement('button'), { textContent: 'Before' });
+  slider.before(before);
+  before.focus();
+  await userEvent.keyboard('{Tab}');
+  expect(document.activeElement).toBe(slider.querySelector('.media-time-slider-thumb'));
+  await frame();
+  expect(shown()).toBe(false);
+
+  await userEvent.keyboard('{ArrowRight}');
+  await expect.poll(shown, LIVE).toBe(true);
+  await expect.poll(() => media.seeking, LIVE).toBe(false);
+  const time = Math.floor(media.currentTime);
+  expect(media.currentTime).toBeGreaterThan(5);
+  expect(preview.querySelector('.media-time-slider-value')?.textContent).toBe(`0:${String(time).padStart(2, '0')}`);
+  before.remove();
+});

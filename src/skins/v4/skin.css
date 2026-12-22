@@ -2040,7 +2040,7 @@
       display: grid;
       bottom: 100%;
     }
-      :where(.media-skin[data-theme="compat"][data-preset="video"]) :where(.media-time-slider):has(:focus-visible) .media-time-slider-preview {
+      :where(.media-skin[data-theme="compat"][data-preset="video"]) :where(.media-time-slider)[data-cld-keyed]:has(:focus-visible) .media-time-slider-preview {
         opacity: 1;
         filter: none;
         transform: none;

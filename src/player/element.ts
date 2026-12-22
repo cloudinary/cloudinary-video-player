@@ -16,6 +16,8 @@ export interface VideojsPlayer extends HTMLElement {
     readonly activeVideoRendition: { readonly width?: number; readonly height?: number } | null;
     requestFullscreen(): Promise<unknown>;
     exitFullscreen(): Promise<unknown>;
+    /** Keeps the controls up until the returned function runs. */
+    requestControlsLock(): () => void;
     subscribe(listener: () => void): () => void;
   };
 }
