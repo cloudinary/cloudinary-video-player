@@ -12,9 +12,8 @@
   menu opens; an Arrow down before that frame goes to the first rate. With no control of the frame, the test failed
   in some runs only. The test holds the frame during the keys, so it gives 0.5x each time (12 of 12 in Chromium and
   in Firefox). When upstream fixes it, the test passes, `it.fails` reports that, and `it.fails` becomes `it`.
-  10.10.0 (the latest) has the same code.
+  Reproduced on stock Video.js 10.7.0 too; `menu.js` is identical in 10.10.0 (the latest).
 
-## Found, not changed
-
-- `examples.spec.ts` "autoplay-on-scroll renders and plays" can fail when the feature's chunk loads after the test
-  plays the player: the player is out of view, so the feature pauses it. The same happens on `v5` without this change.
+- **The "autoplay-on-scroll renders and plays" test scrolls to the player first.** It could fail when the feature's
+  chunk loaded after the test played the player: the player was out of view, so the feature paused it, as designed.
+  The race is on `v5` without this change too, but the new tests add load and made it show.

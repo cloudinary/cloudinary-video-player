@@ -21,6 +21,8 @@ for (const preset of PRESETS) {
   test(`${preset} renders and plays with no console error [qa:VIDEO-21423/every-preset-plays-without-errors risk:high]`, async ({ examplePage, page, browserName }) => {
     test.skip(noStreamingPlayback(browserName), NO_STREAMING_PLAYBACK);
     await examplePage.open(preset);
+    // autoplay-on-scroll pauses a player that is out of view, once its code loads
+    await playerVideo(page).scrollIntoViewIfNeeded();
     await callPlayer(page, 1, 'mute');
     await callPlayer(page, 1, 'play');
     await expectPlays(playerVideo(page));
@@ -31,6 +33,8 @@ for (const delivery of ['cdn', 'npm', 'element'] as const) {
   test(`google-analytics sends the player's hits to the page's gtag with ${delivery} delivery [qa:VIDEO-21618/ga-hits-${delivery} risk:medium]`, async ({ examplePage, page, browserName }) => {
     test.skip(noStreamingPlayback(browserName), NO_STREAMING_PLAYBACK);
     await examplePage.open('google-analytics', delivery);
+    // The Code tab defines `gtag` before the player, and after the imports of a module
+    await expect(page.locator('#code')).toHaveText(delivery === 'npm' ? /import [\s\S]*window\.gtag = [\s\S]*videoPlayer\(/ : /window\.gtag = [\s\S]*(videoPlayer\(|<cld-video-player)/);
     const hits = (): Promise<unknown[]> => page.evaluate(() => ((window as Window & { dataLayer?: unknown[][] }).dataLayer ?? []).map((hit) => hit[1]));
     // The feature loads on demand: a play before it loaded sends no "Play" hit
     await expect.poll(hits).toContain('Player Load');
