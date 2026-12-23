@@ -7,6 +7,7 @@ import { DEMO, LIVE, LIVE_TEST, mountLayer, unmountLayers } from '../helpers/lay
 afterEach(() => unmountLayers());
 
 describe('volume pop-up', () => {
+  // [qa:v5-qa-blitz/volume-popup-stays-on-mute-click risk:medium]
   it('stays open when a click on the mute button mutes', LIVE_TEST, async () => {
     const mounted = mountLayer({ controls: true });
     mounted.layer.source(DEMO.seaTurtle, { sourceTypes: ['mp4'] });

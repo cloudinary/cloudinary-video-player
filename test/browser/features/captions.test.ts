@@ -87,6 +87,7 @@ describe('captions', () => {
     await expect.poll(() => shown(mounted), LIVE).toBe('');
   });
 
+  // [qa:v5-qa-blitz/no-caption-over-poster-before-play risk:high]
   it('shows no cue over the poster before the first play: a cue at 0:00 waits for the play', LIVE_TEST, async () => {
     mockFiles({ '/en.vtt': () => text('WEBVTT\n\n00:00:00.000 --> 00:00:05.000\nFirst words\n') });
     const mounted = load({ textTracks: { captions: { label: 'English', language: 'en', default: true, url: `${FILES}/en.vtt` } } });

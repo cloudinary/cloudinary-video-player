@@ -205,6 +205,7 @@ describe('upcoming-video card', () => {
     expect([upcomingEvents(mounted).length, cardOf(mounted)?.querySelector('.media-dialog-description')?.textContent]).toEqual([3, DEMO.seaTurtle]);
   });
 
+  // [qa:v5-qa-blitz/next-up-card-sized-and-clickable risk:high]
   it('fits the card to the player (v4): 38.7% of its width, its image only from 42rem, and plays the next item on a click anywhere', LIVE_TEST, async () => {
     const mounted = mountLayer({ controls: true });
     start(mounted, { presentUpcoming: 3 });
@@ -227,6 +228,7 @@ describe('upcoming-video card', () => {
     await expect.poll(() => mounted.layer.state.currentPublicId, LIVE).toBe(DEMO.dog);
   });
 
+  // [qa:v5-qa-blitz/next-up-card-fits-phone-player risk:medium]
   it('keeps a card with a long title whole and in the player on a phone-sized player (360 px)', LIVE_TEST, async () => {
     const mounted = mountLayer({ controls: true });
     mounted.root.style.width = '360px';
