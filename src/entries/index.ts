@@ -5,6 +5,7 @@ import { setLoaders } from '../shell/load-player.js';
 setLoaders({
   player: () => import('../player/index.js'),
   poster: () => import('../shell/poster-url.js'),
+  options: () => import('../shell/read-options.js'),
   report: () => import('../core/options/validate.js'),
   config: () => import('../core/video-service.js'),
   schedule: () => import('../shell/schedule.js'),

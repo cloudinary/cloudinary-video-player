@@ -10,12 +10,12 @@ afterEach(cleanPage);
 
 // Regression: an `options` value set before the upgrade is kept (contracts/element.md: "the options
 // property set before the element connects").
-it('keeps the `options` property set before the element was defined', () => {
+it('keeps the `options` property set before the element was defined', async () => {
   const element = document.createElement('cld-video-player') as CldVideoPlayer;
   element.setAttribute('video-config', 'false');
   (element as { options?: PlayerOptions }).options = { cloudName: 'demo', muted: true };
   page().append(element);
   defineElement();
 
-  expect(element.player?.options.muted).toBe(true);
+  await expect.poll(() => element.player?.options?.muted).toBe(true);
 });

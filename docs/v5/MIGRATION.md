@@ -140,6 +140,8 @@ URLs on your server.
 ### Player methods
 
 Every action and setter returns the player, so calls chain. Calls made before `ready` are queued.
+Getters (`isMuted()`, `getVolume()`, …) and `player.options` give the values of your options from `ready`: just after
+`videoPlayer()` returns, the options are not read yet and `player.options` is `undefined`.
 
 | v4 | v5 |
 |---|---|

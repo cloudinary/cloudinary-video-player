@@ -33,8 +33,8 @@ it('gives each player its own root, media, options and layer', async () => {
 
   expect(new Set(all.map(({ layer }) => layer)).size).toBe(4);
   expect(new Set(all.map(({ layer }) => layer.init.media)).size).toBe(4);
-  expect(all.map(({ player }) => player.options.publicId)).toEqual(['sea_turtle', 'dog', 'elephants', 'sea_turtle']);
-  expect(all.map(({ player }) => player.options.muted)).toEqual([true, false, false, false]);
+  expect(all.map(({ player }) => player.options?.publicId)).toEqual(['sea_turtle', 'dog', 'elephants', 'sea_turtle']);
+  expect(all.map(({ player }) => player.options?.muted)).toEqual([true, false, false, false]);
 });
 
 it('sends calls only to the layer of the player they were made on', async () => {

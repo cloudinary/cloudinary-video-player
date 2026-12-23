@@ -31,12 +31,18 @@ export type PlayerEventHandler<K extends PlayerEventName = PlayerEventName> = (e
 export type SourceInput = string | (SourceOptions & { readonly publicId: string });
 
 /**
+ * Reads the options, whose code loads on demand: `local` without the saved configuration, `applied` with it.
+ * `signal` aborts on dispose.
+ */
+export type StartOptions = (signal: AbortSignal) => { readonly local: Promise<NormalizedOptions>; readonly applied: Promise<NormalizedOptions> };
+
+/**
  * The public player (contracts/public-api.md). It lives in the shell: calls made before the layer
  * loads are queued and replayed at `ready`, listeners are attached at once, and getters answer from
  * what is already known.
  */
 export class VideoPlayer {
-  #options: NormalizedOptions;
+  #options: NormalizedOptions | undefined;
   readonly #root: HTMLElement;
   readonly #media: HTMLVideoElement;
   /** Event name → handler → `true` for a `one()` handler. */
@@ -48,7 +54,9 @@ export class VideoPlayer {
   #capture: Array<(layer: Layer) => void> | null = null;
   #layer: Layer | undefined;
   #disposed = false;
-  #publicId: string;
+  #publicId = '';
+  /** The options of the last `source()` call: its poster waits for the player options. */
+  #own: SourceOptions | undefined;
   #playlist: PlaylistController<VideoPlayer> | null = null;
   /** Settles once the playlist code loaded and the last started playlist exists (or was ended). */
   #playlistLoading: Promise<unknown> | null = null;
@@ -64,35 +72,41 @@ export class VideoPlayer {
   });
 
   /**
-   * Created by the factories and `<cld-video-player>`, not by integrators. `saved` gives the options
-   * with the saved configuration (`player()`); the layer loads after it, once the gate opens (lazy
-   * mode, schedules). Its `signal` aborts on dispose.
+   * Created by the factories and `<cld-video-player>`, not by integrators. The layer loads after the
+   * options apply, once the gate opens (lazy mode, schedules).
    */
-  constructor(
-    root: HTMLElement,
-    media: HTMLVideoElement,
-    options: NormalizedOptions,
-    saved: (signal: AbortSignal) => Promise<NormalizedOptions> = () => Promise.resolve(options),
-  ) {
+  constructor(root: HTMLElement, media: HTMLVideoElement, options: StartOptions) {
     this.#root = root;
     this.#media = media;
-    this.#options = options;
-    this.#publicId = options.publicId ?? '';
-    // The box at once: the poster keeps its size while the saved configuration loads
-    setBox(root, options);
-    if (this.#publicId) this.#paintPoster(this.#publicId, undefined);
-    void this.#start(saved);
+    void this.#start(options);
   }
 
-  async #start(saved: (signal: AbortSignal) => Promise<NormalizedOptions>): Promise<void> {
+  // The options in effect. The layout first: a waiting player (saved configuration, lazy, schedule) keeps its size (v4)
+  #apply(options: NormalizedOptions): void {
+    this.#options = options;
+    this.#publicId ||= options.publicId ?? '';
+    setBox(this.#root, options);
+  }
+
+  async #start(start: StartOptions): Promise<void> {
     const signal = this.#abort.signal;
     try {
-      const applied = await saved(signal);
+      const { local, applied: all } = start(signal);
+      // With the options code, not after it: the poster needs both
+      load('poster').catch(() => {});
+      // Both handlers at once: `player()` waits for the same Promise, and gets a player with its options
+      const [, applied] = await Promise.all([
+        local.then((options) => {
+          if (this.#disposed) return;
+          this.#apply(options);
+          this.#paintPoster();
+        }),
+        all.then((options) => {
+          if (!this.#disposed) this.#apply(options);
+          return options;
+        }),
+      ]);
       if (this.#disposed) return;
-      this.#options = applied;
-      this.#publicId ||= applied.publicId ?? '';
-      // The layout first: a lazy or scheduled player keeps its final size while it waits (v4)
-      setBox(this.#root, applied);
       applySkin(this.#root, this.getSkin(), applied.colors);
       // A click on the lazy play button asks to play too: queued, it runs at `ready`
       if (await whenLoadable(this.#root, applied, signal, this.#loadRequested)) this.play();
@@ -112,9 +126,11 @@ export class VideoPlayer {
     }
   }
 
-  // Before the layer only: the layer shows the poster of every later source
-  #paintPoster(publicId: string, own: SourceOptions | undefined): void {
-    paintPoster(this.#root, this.#media, publicId, own, this.#options, () => !this.#layer && !this.#disposed && this.#publicId === publicId);
+  // Once the options are known and before the layer only: the layer shows the poster of every later source
+  #paintPoster(): void {
+    const publicId = this.#publicId;
+    if (!publicId || !this.#options || this.#layer) return;
+    paintPoster(this.#root, this.#media, publicId, this.#own, this.#options, () => !this.#layer && !this.#disposed && this.#publicId === publicId);
   }
 
   readonly #emit: Emit = (type, ...args) => {
@@ -153,8 +169,8 @@ export class VideoPlayer {
     return this.#layer ? this.#layer.state[key] : known;
   }
 
-  /** The options in effect: frozen, read-only. */
-  get options(): NormalizedOptions {
+  /** The options in effect: frozen, read-only. `undefined` until the options code loads, so use them from `ready`. */
+  get options(): NormalizedOptions | undefined {
     return this.#options;
   }
 
@@ -200,7 +216,8 @@ export class VideoPlayer {
   // The public ID at once, and the poster before the layer: the layer shows the poster of every later source
   #willLoad(publicId: string, own: SourceOptions | undefined): void {
     this.#publicId = publicId;
-    if (!this.#layer) this.#paintPoster(publicId, own);
+    this.#own = own;
+    this.#paintPoster();
   }
 
   /** The playlist (FR-021), or `null`: it ends on the next playlist, a `source()` call and dispose. */
@@ -439,11 +456,11 @@ export class VideoPlayer {
   }
 
   getVolume(): number {
-    return this.#get('volume', this.#options.muted ? MUTED_VOLUME : 1);
+    return this.#get('volume', this.#options?.muted ? MUTED_VOLUME : 1);
   }
 
   isMuted(): boolean {
-    return this.#get('muted', this.#options.muted ?? false);
+    return this.#get('muted', this.#options?.muted ?? false);
   }
 
   isMaximized(): boolean {
@@ -451,19 +468,19 @@ export class VideoPlayer {
   }
 
   isLooping(): boolean {
-    return this.#get('loop', this.#options.loop ?? false);
+    return this.#get('loop', this.#options?.loop ?? false);
   }
 
   hasControls(): boolean {
-    return this.#get('controls', this.#options.controls ?? false);
+    return this.#get('controls', this.#options?.controls ?? false);
   }
 
   isFluid(): boolean {
-    return this.#get('fluid', this.#options.fluid ?? false);
+    return this.#get('fluid', this.#options?.fluid ?? false);
   }
 
   getSkin(): Skin {
-    return this.#skin ?? this.#options.skin ?? 'dark';
+    return this.#skin ?? this.#options?.skin ?? 'dark';
   }
 
   /** Stops setup or playback, drops queued calls and listeners. Calling it again does nothing. */

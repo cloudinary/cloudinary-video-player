@@ -4,7 +4,7 @@ import '../shell/shell.css';
 import { defineElement } from '../shell/element.js';
 import { player, players, videoPlayer, videoPlayers } from '../shell/factories.js';
 import { setLoaders } from '../shell/load-player.js';
-import type { ConfigModule, LayerModule, PlaylistModule, PosterModule, ReportModule, ScheduleModule } from '../shell/types.js';
+import type { ConfigModule, LayerModule, OptionsModule, PlaylistModule, PosterModule, ReportModule, ScheduleModule } from '../shell/types.js';
 import { VideoPlayer } from '../shell/video-player.js';
 
 // At top level: `document.currentScript` is null inside callbacks
@@ -12,6 +12,7 @@ const base = new URL('.', (document.currentScript as HTMLScriptElement).src);
 setLoaders({
   player: () => import(new URL('esm/player.js', base).href) as Promise<LayerModule>,
   poster: () => import(new URL('esm/poster.js', base).href) as Promise<PosterModule>,
+  options: () => import(new URL('esm/options.js', base).href) as Promise<OptionsModule>,
   report: () => import(new URL('esm/report.js', base).href) as Promise<ReportModule>,
   config: () => import(new URL('esm/config.js', base).href) as Promise<ConfigModule>,
   schedule: () => import(new URL('esm/schedule.js', base).href) as Promise<ScheduleModule>,

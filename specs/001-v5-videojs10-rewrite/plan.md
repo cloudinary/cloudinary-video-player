@@ -51,7 +51,7 @@ Removed: `@cloudinary/url-gen` (own builder, D-10), `lodash`, `uuid` (`crypto.ra
 
 | Artifact | Budget | v4 today |
 |---|---|---|
-| Loader / shell `player.min.js` | **9 KB** (FR-032: ≤ 10 KB; T127, 2026-12-15: measured 7.95 KB; 2026-12-20: 5.92 KB, the saved-configuration fetch, the schedule and the playlist moved to lazy chunks) | 4.3 KB |
+| Loader / shell `player.min.js` | **9 KB** (FR-032: ≤ 10 KB; T127, 2026-12-15: measured 7.95 KB; 2026-12-20: 5.92 KB, the saved-configuration fetch, the schedule and the playlist moved to lazy chunks; 2026-12-23: 4.22 KB, the option reading too) | 4.3 KB |
 | Default player: shell + main chunks + default CSS, **without** streaming engines and ads | **60 KB** start (SC-007; never > 70 KB) | ≈ 167 KB (140 KB JS + 27 KB CSS) |
 | — of which default CSS (`player.min.css`, both v4-look skins) | 14 KB (developer, 2026-12-01: was 12 KB; raised for the playlist widget, recommendations and the floating player, whose CSS can move to their chunks later; T131, developer, 2026-12-02: "we'll optimize later") | 27 KB (icon font inlined) |
 | Each optional feature chunk (own code) | 15 KB | e.g. playlist 6 KB, ima 20 KB |

@@ -1,6 +1,7 @@
 // Shell test helpers: a fake layer module (no Video.js, no network), a fake video service and page clean-up.
 import { vi } from 'vitest';
 import type { PlayerEventName } from '../../../src/core/events.ts';
+import type { NormalizedOptions } from '../../../src/core/options/normalize.ts';
 import type { PlaylistItem } from '../../../src/core/playlist/types.ts';
 import { setLoaders } from '../../../src/shell/load-player.ts';
 import type { Layer, LayerInit, LayerModule, LayerState, PosterModule } from '../../../src/shell/types.ts';
@@ -97,8 +98,9 @@ export const fakeLayerModule: LayerModule = {
   },
 };
 
-/** The small lazy modules the tests use as they are: the option report, the config fetch and the schedule. */
+/** The small lazy modules the tests use as they are: the option reading and report, the config fetch and the schedule. */
 export const realModules = {
+  options: () => import('../../../src/shell/read-options.ts'),
   report: () => import('../../../src/core/options/validate.ts'),
   config: () => import('../../../src/core/video-service.ts'),
   schedule: () => import('../../../src/shell/schedule.ts'),
@@ -111,6 +113,11 @@ export const realModules = {
  */
 export function useFakeModules(): void {
   setLoaders({ ...realModules, player: () => Promise.resolve(fakeLayerModule), poster: () => Promise.resolve(fakePosterModule) });
+}
+
+/** The options of `player`, once their code loaded. */
+export async function optionsOf(player: VideoPlayer): Promise<NormalizedOptions> {
+  return vi.waitUntil(() => player.options);
 }
 
 /** Clears what the fake modules recorded. */

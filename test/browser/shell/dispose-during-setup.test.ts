@@ -64,6 +64,19 @@ it('while the saved configuration request runs: aborts it and creates no layer',
   expect(types).toEqual(['dispose']);
 });
 
+it('a lazy player does not load the layer before it opens', async () => {
+  for (const [attributes, options] of [
+    [{}, { lazy: true }],
+    [{ 'data-cld-lazy': 'true' }, {}],
+    [{ 'data-cld-source': '{"publicId":"dog","lazy":true}' }, {}],
+  ] as const) {
+    const player = videoPlayer(addVideo(attributes), { cloudName: 'demo', ...options });
+    await expect.poll(() => player.el().querySelector('.cld-lazy')).not.toBeNull();
+    player.dispose();
+  }
+  expect(loadLayer).not.toHaveBeenCalled();
+});
+
 it('while the layer module loads: creates no layer once it arrives', async () => {
   const player = videoPlayer(addVideo(), { cloudName: 'demo' });
   const types = recordEvents(player);
