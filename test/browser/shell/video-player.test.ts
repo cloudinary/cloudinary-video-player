@@ -124,6 +124,7 @@ describe('before ready: getters (public-api.md §2 table)', () => {
     expect([player.currentPublicId(), player.getVolume(), player.isMuted(), player.isLooping(), player.getSkin()]).toEqual(['', 1, false, false, 'dark']);
   });
 
+  // [qa:options-on-demand/options-apply-by-ready risk:high]
   it('answer from the options once they load, never with the player object', async () => {
     stubVideoService(); // holds the saved configuration, so the player stays before ready
     const video = addVideo({ 'data-cld-public-id': 'sea_turtle' });
@@ -168,6 +169,7 @@ describe('before ready: getters (public-api.md §2 table)', () => {
     expect([player.getVolume(), player.isMuted()]).toEqual([1, false]);
   });
 
+  // [qa:options-on-demand/early-calls-win-over-options risk:high]
   it('give the last requested public ID, also over the options that load later', async () => {
     stubVideoService();
     const { player } = startPlayer(addVideo(), { cloudName: 'demo', publicId: 'sea_turtle' }, true);

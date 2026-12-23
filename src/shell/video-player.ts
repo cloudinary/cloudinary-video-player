@@ -71,6 +71,9 @@ export class VideoPlayer {
     this.#requestLoad = resolve;
   });
 
+  /** Whether the viewer clicked the player before its options were known. */
+  #clicked = false;
+
   /**
    * Created by the factories and `<cld-video-player>`, not by integrators. The layer loads after the
    * options apply, once the gate opens (lazy mode, schedules).
@@ -92,6 +95,7 @@ export class VideoPlayer {
     const signal = this.#abort.signal;
     try {
       const { local, applied: all } = start(signal);
+      this.#root.addEventListener('click', () => (this.#clicked = true), { once: true, signal });
       // With the options code, not after it: the poster needs both
       load('poster').catch(() => {});
       // Both handlers at once: `player()` waits for the same Promise, and gets a player with its options
@@ -108,6 +112,8 @@ export class VideoPlayer {
       ]);
       if (this.#disposed) return;
       applySkin(this.#root, this.getSkin(), applied.colors);
+      // A click made before the lazy play button shows is a click on it; it does not open a schedule
+      if (this.#clicked && !applied.schedule) this.#requestLoad();
       // A click on the lazy play button asks to play too: queued, it runs at `ready`
       if (await whenLoadable(this.#root, applied, signal, this.#loadRequested)) this.play();
       const module = await load('player');

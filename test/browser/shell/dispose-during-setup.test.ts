@@ -64,6 +64,7 @@ it('while the saved configuration request runs: aborts it and creates no layer',
   expect(types).toEqual(['dispose']);
 });
 
+// [qa:options-on-demand/lazy-loads-no-player-files risk:high]
 it('a lazy player does not load the layer before it opens', async () => {
   for (const [attributes, options] of [
     [{}, { lazy: true }],

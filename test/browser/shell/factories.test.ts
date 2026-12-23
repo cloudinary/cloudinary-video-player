@@ -130,6 +130,7 @@ describe('player()', () => {
     await expect(player('missing', { cloudName: 'demo' })).rejects.toThrow(new Error(notFound('missing')));
   });
 
+  // [qa:options-on-demand/saved-config-under-own-options risk:high]
   it('resolves after the saved configuration applies, under the attributes and the options (FR-010)', async () => {
     const requests = stubVideoService();
     const video = addVideo({ 'data-cld-controls': 'false' });

@@ -4,7 +4,7 @@ import { userEvent } from 'vitest/browser';
 import '../../../src/shell/shell.css';
 import { videoPlayer } from '../../../src/shell/factories.ts';
 import { removeLazyCover, whenActivated } from '../../../src/shell/lazy.ts';
-import { addVideo, cleanPage, layers, nextEvent, page, resetFakeModules, useFakeModules } from '../helpers/shell.ts';
+import { addVideo, cleanPage, layers, nextEvent, optionsOf, page, resetFakeModules, useFakeModules } from '../helpers/shell.ts';
 
 useFakeModules();
 
@@ -136,6 +136,23 @@ describe('the player in lazy mode', () => {
     playButton(player.el())?.click();
     await ready;
     expect(layers[0]?.calls).toEqual([['setVolume', 0.5], ['play']]);
+  });
+
+  // [qa:options-on-demand/lazy-first-click-plays risk:high]
+  it('loads and plays on a click made before the options code loads (FR-024)', async () => {
+    const player = videoPlayer(addVideo(), { lazy: true, cloudName: 'demo', publicId: 'sea_turtle' });
+    player.el().click();
+    await expect.poll(() => layers[0]?.calls, { timeout: 500 }).toEqual([['play']]);
+  });
+
+  it('a click made before the options code loads does not open a closed schedule (FR-025)', async () => {
+    // An unknown day: the schedule never opens
+    const weekly = [{ day: 'never', start: '09:00', duration: 1 }];
+    const player = videoPlayer(addVideo(), { lazy: true, schedule: { weekly }, cloudName: 'demo', publicId: 'sea_turtle' });
+    player.el().click();
+    await optionsOf(player);
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    expect(layers).toHaveLength(0);
   });
 
   it('loads the layer without playing when it scrolls into view with loadOnScroll', async () => {

@@ -21,6 +21,7 @@ afterEach(() => {
   cleanPage();
 });
 
+// [qa:options-on-demand/options-load-failure-is-reported risk:high]
 it('emits error 10 when the options code does not load, and player() rejects', async () => {
   vi.spyOn(console, 'error').mockImplementation(() => {});
   const failed = videoPlayer(addVideo(), { cloudName: 'demo' });
