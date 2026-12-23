@@ -553,7 +553,8 @@ button:disabled, select:disabled, input:disabled {
   border-radius: var(--radius-sm);
   background: var(--media);
 }
-.player .media > video, .player .media > cld-video-player { display: block; width: 100%; aspect-ratio: 16 / 9; }
+/* Only until the player's own styles apply: no specificity, so they win (the playlist widget sets `display: flex`). */
+:where(.player .media > video, .player .media > cld-video-player) { display: block; width: 100%; aspect-ratio: 16 / 9; }
 /* Scroll presets (lazy, autoplay on scroll, floating): room above the player to scroll. */
 .stage[data-layout="scroll"] .player { margin-top: 110%; }
 .stage-note {

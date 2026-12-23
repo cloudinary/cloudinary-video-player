@@ -46,3 +46,16 @@ test('playlist: the upcoming card shows before the end, and the next video plays
   await expect.poll(() => callPlayer(page, 1, 'currentPublicId'), { timeout: 15_000 }).toBe('dog');
   await expectPlays(video);
 });
+
+// The page's own styles must not beat the widget's: with the custom element, the vertical list was 0 px tall.
+for (const delivery of ['cdn', 'npm', 'element'] as const) {
+  test(`playlist widget: the vertical and the horizontal tiles show with ${delivery} delivery [qa:VIDEO-21618/playlist-widget-visible-${delivery} risk:medium]`, async ({ examplePage, page }) => {
+    await examplePage.open('playlist-widget', delivery);
+    const box = async (n: number, part: string) => page.locator(`#players > section:nth-of-type(${n}) ${part}`).first().boundingBox();
+    await expect.poll(async () => (await box(1, '.cld-plw-panel'))?.height ?? 0, { timeout: 15_000 }).toBeGreaterThan(100);
+    await expect.poll(async () => (await box(2, '.cld-plw-panel'))?.height ?? 0, { timeout: 15_000 }).toBeGreaterThan(50);
+    // Beside the player, not under it
+    const [player, list] = [await box(1, 'cld-videojs-player'), await box(1, '.cld-plw-panel')];
+    expect(list?.x).toBeGreaterThanOrEqual((player?.x ?? 0) + (player?.width ?? Infinity) - 1);
+  });
+}
