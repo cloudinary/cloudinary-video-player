@@ -42,6 +42,7 @@ it('keeps the control bar and the focus when Home seeks a paused video to the st
 });
 
 // F5: the preview shows the pointer time, which a Tab focus does not move (0:00 in Firefox): it shows from the first key
+// [qa:v5-qa-blitz/seek-preview-only-after-seeking-key risk:high]
 it('shows the seek preview on keyboard focus only once a key moves the time, at the new time', LIVE_TEST, async () => {
   const { root, media, layer } = mountLayer({ controls: true });
   layer.source(DEMO.seaTurtle, { sourceTypes: ['mp4'] });

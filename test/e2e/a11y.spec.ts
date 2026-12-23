@@ -76,6 +76,7 @@ for (const { preset, part } of FEATURES) {
 // F1: Firefox gave the <video> a Tab stop of its own, with no focus ring, on these pages. Every stop in the player is
 // a control with a ring.
 for (const preset of ['captions', 'chapters', 'seek-thumbnails', 'ai-highlights-graph']) {
+  // [qa:v5-qa-blitz/no-video-tab-stop risk:high]
   test(`a11y: on the ${preset} preset, every Tab stop in the player is a control with a focus ring`, async ({ examplePage, page }) => {
     await examplePage.open(preset);
     await callPlayer(page, 1, 'play');

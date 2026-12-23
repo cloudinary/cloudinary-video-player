@@ -102,6 +102,7 @@ describe('keyboard', () => {
     await expect.poll(() => mounted.media.currentTime, LIVE).toBeGreaterThan(start);
   });
 
+  // [qa:v5-qa-blitz/controls-stay-up-under-keyboard-focus risk:high]
   it('keeps the controls up while the keyboard focus is in them, and lets them hide once it leaves (WCAG 2.2.1)', LIVE_TEST, async () => {
     const mounted = await startAll();
     const controls = mounted.root.querySelector('media-controls') as HTMLElement;
@@ -128,6 +129,7 @@ describe('keyboard', () => {
     await expect.poll(() => controls.hasAttribute('data-visible'), LIVE).toBe(false);
   });
 
+  // [qa:v5-qa-blitz/keyboard-then-mouse-lock-released risk:high]
   it('lets the controls hide after a mouse click, also when the keyboard focus was in them', LIVE_TEST, async () => {
     const mounted = await startAll();
     const controls = mounted.root.querySelector('media-controls') as HTMLElement;
