@@ -8,6 +8,7 @@ import '@videojs/html/ui/menu-radio-item';
 import '@videojs/html/ui/menu-item-indicator';
 import { registerIcons } from '@videojs/html/icons';
 import { checkIcon } from '../../icons/check.js';
+import { markCurrentItemOnKey, type MenuElement } from './menu-keys.js';
 import { HIDDEN_LABEL } from './text.js';
 
 registerIcons('compat', { check: checkIcon });
@@ -89,6 +90,8 @@ export function createRadioMenu(player: HTMLElement, spec: RadioMenuSpec): Radio
   // `data-hidden` (Compat CSS), not `hidden`: the menu keeps the `hidden` its trigger had when it linked it
   button.toggleAttribute('data-hidden', true);
   group.addEventListener('value-change', (event) => spec.onSelect((event as CustomEvent<{ value: string }>).detail.value));
+
+  markCurrentItemOnKey(button, fragment.querySelector('media-menu') as MenuElement);
 
   const elements = [...fragment.children];
   const end = player.querySelector('.video-controls-row > .video-controls-group:last-child') as Element;
