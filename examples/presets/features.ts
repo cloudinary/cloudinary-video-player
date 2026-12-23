@@ -61,7 +61,7 @@ export const features: Preset[] = [
     id: 'google-analytics',
     title: 'Google Analytics',
     feature: 'Analytics',
-    description: 'The page loads gtag; the player never does. This page has none, so the player warns once.',
+    description: 'The page defines gtag; the player only calls it. The Events tab lists the hits; this page sends none to Google.',
     players: [{ options: { cloudName: 'demo', publicId: 'sea_turtle', analytics: true } }],
   },
   {

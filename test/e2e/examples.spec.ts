@@ -1,4 +1,4 @@
-import { NO_STREAMING_PLAYBACK, noStreamingPlayback, test } from './fixtures/example-page.ts';
+import { expect, NO_STREAMING_PLAYBACK, noStreamingPlayback, test } from './fixtures/example-page.ts';
 import { expectPlays } from './fixtures/media.ts';
 import { callPlayer, playerVideo } from './fixtures/player.ts';
 
@@ -24,5 +24,22 @@ for (const preset of PRESETS) {
     await callPlayer(page, 1, 'mute');
     await callPlayer(page, 1, 'play');
     await expectPlays(playerVideo(page));
+  });
+}
+
+for (const delivery of ['cdn', 'npm', 'element'] as const) {
+  test(`google-analytics sends the player's hits to the page's gtag with ${delivery} delivery [qa:VIDEO-21618/ga-hits-${delivery} risk:medium]`, async ({ examplePage, page, browserName }) => {
+    test.skip(noStreamingPlayback(browserName), NO_STREAMING_PLAYBACK);
+    await examplePage.open('google-analytics', delivery);
+    const hits = (): Promise<unknown[]> => page.evaluate(() => ((window as Window & { dataLayer?: unknown[][] }).dataLayer ?? []).map((hit) => hit[1]));
+    // The feature loads on demand: a play before it loaded sends no "Play" hit
+    await expect.poll(hits).toContain('Player Load');
+    await callPlayer(page, 1, 'mute');
+    await callPlayer(page, 1, 'play');
+    await expectPlays(playerVideo(page));
+    await expect.poll(hits).toEqual(expect.arrayContaining(['Player Load', 'Video Load', 'Play', 'Start']));
+    await expect(page.locator('#events-body tr', { hasText: 'Player Load' })).toContainText('gtag');
+    // The player never loads Google's script (SC-013), and the page does not either
+    expect(examplePage.requests.filter((url) => /google/.test(new URL(url).hostname))).toEqual([]);
   });
 }

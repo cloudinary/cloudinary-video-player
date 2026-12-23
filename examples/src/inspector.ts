@@ -4,8 +4,8 @@ import { byId, el, icon } from './dom.ts';
 
 export interface RecordedEvent {
   name: string;
-  /** `media`: an event of the <video>; `player`: a player event. */
-  source: 'media' | 'player';
+  /** `media`: an event of the <video>; `player`: a player event; `gtag`: a Google Analytics hit. */
+  source: 'media' | 'player' | 'gtag';
   /** The player, from 0. */
   index: number;
   /** Milliseconds after the run started. */
@@ -50,7 +50,7 @@ export const renderEvents = (events: RecordedEvent[], players: number): void => 
   const byName = new Map<string, { name: string; source: string; count: number; first: number; last: number }>();
   for (const event of events) {
     const key = `${event.name}|${event.source}`;
-    const row = byName.get(key) ?? { name: event.name, source: event.source === 'media' ? '<video>' : 'player', count: 0, first: event.at, last: event.at };
+    const row = byName.get(key) ?? { name: event.name, source: event.source === 'media' ? '<video>' : event.source, count: 0, first: event.at, last: event.at };
     row.count++;
     row.last = event.at;
     byName.set(key, row);
