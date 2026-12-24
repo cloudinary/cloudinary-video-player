@@ -40,6 +40,8 @@ const EXPECTED_CHANGES: Record<string, string> = {
   'docs/interaction-area.json#1': 'interaction areas: a dropped feature (D-01)',
   'docs/interaction-area.json#2': 'interaction areas: a dropped feature (D-01)',
   'docs/interaction-area.json#3': 'interaction areas: a dropped feature (D-01)',
+  'docs/vast-vpaid.json#0': 'ads.debug: ignored (v4 read `ads.denug`, so it had no effect there either)',
+  'docs/vast-vpaid.json#1': 'ads.debug: ignored (v4 read `ads.denug`, so it had no effect there either)',
 };
 
 describe('v4 samples (SC-004)', () => {

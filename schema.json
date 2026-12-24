@@ -1498,7 +1498,7 @@
             "first-video",
             "every-video"
           ],
-          "description": "Which playlist items show ads.",
+          "description": "No effect, as in v4: ads play once per player, with the first video that plays.",
           "default": "first-video"
         }
       },

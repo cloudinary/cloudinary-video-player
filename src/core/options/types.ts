@@ -296,7 +296,7 @@ export interface AdOptions {
    */
   postrollTimeout?: number;
   /**
-   * Which playlist items show ads.
+   * No effect, as in v4: ads play once per player, with the first video that plays.
    * @default "first-video"
    */
   adsInPlaylist?: 'first-video' | 'every-video';

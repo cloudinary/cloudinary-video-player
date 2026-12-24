@@ -4,7 +4,7 @@ Cloudinary Video Player is a responsive HTML video player for Cloudinary videos,
 playlists, ads and analytics. Version 5 is built on [Video.js 10](https://videojs.org/).
 
 > **v5 is a pre-release.** v4 stays on the npm `latest` tag. To upgrade from v4, read the
-> [migration guide](docs/v5/MIGRATION.md).
+> [migration guide](https://github.com/cloudinary/cloudinary-video-player/blob/v5/docs/v5/MIGRATION.md).
 
 ## Installation
 
@@ -58,7 +58,7 @@ With npm, call the imported `videoPlayer('player', { ... })`. The element takes 
 its container; set `width` (px) for a smaller player.
 
 ## Documentation
-- [Migration guide (v4 to v5)](docs/v5/MIGRATION.md)
+- [Migration guide (v4 to v5)](https://github.com/cloudinary/cloudinary-video-player/blob/v5/docs/v5/MIGRATION.md)
 - [Documentation (v4)](https://cloudinary.com/documentation/cloudinary_video_player)
 - [API Reference](https://cloudinary.com/documentation/video_player_api_reference)
 - [Demos](https://cloudinary.com/demos?filter=videos)
