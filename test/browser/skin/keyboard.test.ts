@@ -16,6 +16,8 @@ async function startAll(options = {}): Promise<MountedLayer> {
   const mounted = mountLayer({ controls: true, showJumpControls: true, pictureInPictureToggle: true, playbackRates: [1, 2], ...options });
   mounted.layer.source(DEMO.seaTurtle, { sourceTypes: ['mp4'] });
   await mounted.media.play();
+  // Paused at 0:00 counts as not started, which hides the control bar (Firefox can pause before the first frame)
+  await expect.poll(() => mounted.media.currentTime, LIVE).toBeGreaterThan(0);
   mounted.media.pause();
   await expect.poll(() => mounted.root.querySelector('.media-playback-rate-button'), LIVE).not.toBeNull();
   return mounted;
@@ -98,5 +100,50 @@ describe('keyboard', () => {
     control('.media-time-slider-thumb').focus();
     await userEvent.keyboard('{ArrowRight}');
     await expect.poll(() => mounted.media.currentTime, LIVE).toBeGreaterThan(start);
+  });
+
+  // [qa:v5-qa-blitz/controls-stay-up-under-keyboard-focus risk:high]
+  it('keeps the controls up while the keyboard focus is in them, and lets them hide once it leaves (WCAG 2.2.1)', LIVE_TEST, async () => {
+    const mounted = await startAll();
+    const controls = mounted.root.querySelector('media-controls') as HTMLElement;
+    await mounted.media.play();
+    // Media player, center play, time slider: the focus is in the controls
+    before = Object.assign(document.createElement('button'), { textContent: 'Before the player' });
+    mounted.root.before(before);
+    before.focus();
+    await userEvent.keyboard('{Tab}{Tab}{Tab}');
+    expect(controls.contains(document.activeElement)).toBe(true);
+
+    // Past the 2-second idle delay of Video.js, the controls never hid
+    const start = performance.now();
+    let alwaysVisible = true;
+    await expect
+      .poll(() => {
+        alwaysVisible &&= controls.hasAttribute('data-visible');
+        return performance.now() - start;
+      }, { timeout: 5_000, interval: 100 })
+      .toBeGreaterThan(3_000);
+    expect(alwaysVisible).toBe(true);
+
+    before!.focus();
+    await expect.poll(() => controls.hasAttribute('data-visible'), LIVE).toBe(false);
+  });
+
+  // [qa:v5-qa-blitz/keyboard-then-mouse-lock-released risk:high]
+  it('lets the controls hide after a mouse click, also when the keyboard focus was in them', LIVE_TEST, async () => {
+    const mounted = await startAll();
+    const controls = mounted.root.querySelector('media-controls') as HTMLElement;
+    await mounted.media.play();
+    // Tab into the controls
+    before = Object.assign(document.createElement('button'), { textContent: 'Before the player' });
+    mounted.root.before(before);
+    before.focus();
+    await userEvent.keyboard('{Tab}{Tab}{Tab}');
+    expect(controls.contains(document.activeElement)).toBe(true);
+
+    // A click on the seek bar: the focus stays in the controls, but they hide after the idle delay
+    await userEvent.click(mounted.root.querySelector('.video-controls-bottom .media-time-slider') as HTMLElement);
+    expect(controls.contains(document.activeElement)).toBe(true);
+    await expect.poll(() => controls.hasAttribute('data-visible'), LIVE).toBe(false);
   });
 });

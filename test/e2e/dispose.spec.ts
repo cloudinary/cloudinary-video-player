@@ -7,6 +7,7 @@ declare global {
   interface Window {
     leakCounts(): Counts;
     disposed: Array<WeakRef<HTMLVideoElement>>;
+    posterKept?: number;
   }
 }
 
@@ -80,8 +81,15 @@ test('[qa:VIDEO-21579/dispose-leaves-nothing risk:high] 100 create and dispose c
         document.body.append(video);
         await new Promise<void>((resolve) => {
           const player = cloudinary.videoPlayer(video, { cloudName: 'demo', publicId: 'sea_turtle', preload: 'none' }, () => {
-            player.dispose();
-            resolve();
+            // Dispose once the poster has loaded (F3): a loaded picture must not keep the player, and dispose clears it
+            const poster = video.closest('.cld-video-player')?.querySelector<HTMLImageElement>('.media-poster-image');
+            const disposeWhenLoaded = (): void => {
+              if (!poster?.getAttribute('src') || !poster.complete || !poster.naturalWidth) return void setTimeout(disposeWhenLoaded, 50);
+              player.dispose();
+              if (poster.hasAttribute('src')) window.posterKept = (window.posterKept ?? 0) + 1;
+              resolve();
+            };
+            disposeWhenLoaded();
           });
         });
         video.remove();
@@ -93,6 +101,8 @@ test('[qa:VIDEO-21579/dispose-leaves-nothing risk:high] 100 create and dispose c
   // The first player loads the lazy chunks, which may keep one-time module state
   const baseline = await cycles(1);
   expect(await cycles(100)).toEqual(baseline);
+  // Every disposed player let go of its poster picture
+  expect(await page.evaluate(() => window.posterKept ?? 0)).toBe(0);
 
   // Nothing holds a disposed player: after a full garbage collection, every one of its <video> elements is gone. Chrome
   // keeps a media element with a cancelled load for a while, and the Video.js 10 controls keep a 2-second idle timer:

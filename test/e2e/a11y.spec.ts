@@ -73,6 +73,35 @@ for (const { preset, part } of FEATURES) {
   });
 }
 
+// F1: Firefox gave the <video> a Tab stop of its own, with no focus ring, on these pages. Every stop in the player is
+// a control with a ring.
+for (const preset of ['captions', 'chapters', 'seek-thumbnails', 'ai-highlights-graph']) {
+  // [qa:v5-qa-blitz/no-video-tab-stop risk:high]
+  test(`a11y: on the ${preset} preset, every Tab stop in the player is a control with a focus ring`, async ({ examplePage, page }) => {
+    await examplePage.open(preset);
+    await callPlayer(page, 1, 'play');
+    await expect.poll(() => playerVideo(page).evaluate((media: HTMLVideoElement) => media.currentTime), { timeout: 20_000 }).toBeGreaterThan(0);
+    await callPlayer(page, 1, 'pause');
+    await page.mouse.move(0, 0);
+    expect(await tabTo(page, page.locator('.media-container').first())).toBe(true);
+    const stops: string[] = [];
+    for (;;) {
+      const stop = await page.evaluate(() => {
+        const focused = document.activeElement as HTMLElement;
+        if (!focused.closest('.cld-video-player')) return null;
+        const ring = getComputedStyle(focused).outlineStyle;
+        return `${focused.localName}.${[...focused.classList].join('.')} ${ring}`;
+      });
+      if (!stop || stops.includes(stop)) break;
+      stops.push(stop);
+      await page.keyboard.press('Tab');
+    }
+    expect(stops.length).toBeGreaterThan(3);
+    for (const stop of stops) expect(stop).toMatch(/ solid$/);
+    expect(stops.filter((stop) => stop.startsWith('video'))).toEqual([]);
+  });
+}
+
 // The recommendations end screen shows at the end of the video. Its ring is on the item (the title button's `::after`).
 test('a11y: the recommendations end screen has no axe violations, and Tab reaches its items with a focus ring', async ({ examplePage, page }) => {
   await examplePage.open('recommendations');
