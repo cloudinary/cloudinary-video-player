@@ -51,10 +51,9 @@ function setGivenBox(root: HTMLElement, element: HTMLElement, options: PlayerOpt
   });
 }
 
-// Whether the given options can hold the player back. By name only, before the options code loads: a wrong guess
-// changes when the player files load, not when the player starts.
-const mayWait = ({ media, element, options }: GivenOptions): boolean =>
-  /lazy|schedule|source/i.test([...media, ...element].map(({ name }) => name).concat(Object.keys(options)).join());
+// Whether the player waits for a click or a schedule: then its files load only once it opens. The code options
+// only; lazy or schedule in an attribute loads the player files early (the player still waits).
+const mayWait = ({ options }: GivenOptions): boolean => Boolean(options.lazy || options.schedule);
 
 /** A started player, and a Promise that settles once its options (with the saved configuration) apply. */
 export interface StartedPlayer {
