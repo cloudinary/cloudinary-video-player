@@ -10,7 +10,8 @@ permissions:
 jobs:
   auto-merge:
     # The PR author, not the actor: a human re-run must not enable auto-merge on its own PR.
-    if: github.event.pull_request.user.login == 'dependabot[bot]'
+    # npm only: validate does not run the release workflows, so a human reviews action bumps.
+    if: github.event.pull_request.user.login == 'dependabot[bot]' && startsWith(github.head_ref, 'dependabot/npm_and_yarn/')
     runs-on: ubuntu-latest
     steps:
       # Auto-merge waits for the required checks (validate) and reviews before it merges.
