@@ -1,7 +1,9 @@
 import type { PosterOptions, SourceOptions, Transformation } from '../options/types.js';
 import { isRawUrl, mediaUrl, type MediaAsset } from '../url/media-url.js';
 import { transformationString } from '../url/transformation.js';
-import { posterUrl, type QueryParams } from '../video-service.js';
+import type { QueryParams } from '../video-service.js';
+import { posterUrl } from '../video-service-url.js';
+import { sourceAsset, type MergedSource } from './merge.js';
 import type { Poster, SourceKind } from './types.js';
 
 /** What the poster of a source depends on. */
@@ -51,4 +53,9 @@ export function resolvePoster(spec: PosterSpec): Poster | null {
     return { url: posterUrl(asset, { ...(transformation && { tx: transformation }), ...query }), origin: 'saved' };
   }
   return { url: mediaUrl(asset, { transformation, format: 'jpg', query }), origin: 'image' };
+}
+
+/** The poster of a merged source (`mergeSource`): the one `buildSource` gives, without the renditions and tracks. */
+export function sourcePoster({ options, cloud }: MergedSource): Poster | null {
+  return resolvePoster({ ...sourceAsset(options, cloud), poster: options.poster, posterOptions: options.posterOptions });
 }
