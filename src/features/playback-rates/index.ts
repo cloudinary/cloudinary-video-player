@@ -9,6 +9,7 @@ import '@videojs/html/ui/playback-rate-radio-group';
 import { registerIcons } from '@videojs/html/icons';
 import { checkIcon } from '../../icons/check.js';
 import type { FeatureContext, Teardown } from '../../player/context.js';
+import { markCurrentItemOnKey, type MenuElement } from '../shared/menu-keys.js';
 
 registerIcons('compat', { check: checkIcon });
 
@@ -45,6 +46,7 @@ export function setup({ player, options }: FeatureContext): Teardown {
   // An attribute, not markup: the option is not validated at run time
   const rates = (options.playbackRates as number[]).join(' ');
   for (const element of fragment.querySelectorAll('media-playback-rate-button, media-playback-rate-radio-group')) element.setAttribute('rates', rates);
+  markCurrentItemOnKey(fragment.querySelector('media-playback-rate-button') as Element, fragment.querySelector('media-menu') as MenuElement);
   const elements = [...fragment.children];
   (player.querySelector('.video-controls-row > .video-controls-group:last-child') as Element).prepend(fragment);
   return () => {

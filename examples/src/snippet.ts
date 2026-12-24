@@ -41,8 +41,21 @@ export const elementAttributes = (player: PresetPlayer): Array<readonly [string,
 export const callLines = (player: PresetPlayer): string =>
   (player.calls ?? []).map(([method, ...args]) => `\nplayer.${method}(${args.map((arg) => pretty(arg)).join(', ')});`).join('');
 
-/** The code a customer writes for one player in the given delivery mode. */
+// Google's own snippet without its loader script: the hits stay in `dataLayer`, and nothing goes to Google
+const GTAG = `// Your page's Google tag. Load https://www.googletagmanager.com/gtag/js with your ID to send the hits.
+window.dataLayer = window.dataLayer || [];
+window.gtag = function () { dataLayer.push(arguments); };`;
+
+/** The code a customer writes for one player in the given delivery mode; `analytics` needs the page's `gtag` first. */
 export const snippet = (id: string, player: PresetPlayer, delivery: Delivery): string => {
+  const code = playerSnippet(id, player, delivery);
+  if (!player.options.analytics) return code;
+  // An import comes first in a module
+  if (delivery === 'npm') return code.replace('\n\n', () => `\n\n${GTAG}\n\n`);
+  return `<script>\n  ${GTAG.replaceAll('\n', '\n  ')}\n</script>\n${code}`;
+};
+
+const playerSnippet = (id: string, player: PresetPlayer, delivery: Delivery): string => {
   if (delivery === 'element') {
     const script = player.calls ? `\n<script>\n  const player = document.getElementById('${id}').player;${callLines(player).replaceAll('\n', '\n  ')}\n</script>` : '';
     const attributes = elementAttributes(player).map(htmlAttribute).join(' ');

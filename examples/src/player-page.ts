@@ -203,6 +203,16 @@ const log = (level: LogEntry['level'], parts: unknown[]): void => {
   queueMicrotask(() => renderConsole(state.logs));
 };
 
+/** The page's Google tag, as the Code tab shows it, without Google's script. The Events tab lists the hits. */
+const defineGtag = (): void => {
+  const page = window as Window & { dataLayer?: unknown[]; gtag?: (...args: unknown[]) => void };
+  const hits = (page.dataLayer ??= []);
+  page.gtag = (...args) => {
+    hits.push(args);
+    if (args[0] === 'event') record(String(args[1]), 'gtag', 0);
+  };
+};
+
 /** The settings that make one player differ from the others: options with another value, and the calls. */
 const setupOf = (player: PresetPlayer, players: PresetPlayer[]): string => {
   const options = player.options as Record<string, unknown>;
@@ -253,6 +263,7 @@ const run = async (): Promise<void> => {
   disposeAll();
   Object.assign(state, { events: [], logs: [], started: performance.now() });
   state.players = preset.players.map((player, index) => (state.edits?.[index] ? { ...player, options: state.edits[index] } : player));
+  if (state.players.some(({ options }) => options.analytics)) defineGtag();
   renderEvents(state.events, state.players.length);
   renderConsole(state.logs);
   renderCode();
