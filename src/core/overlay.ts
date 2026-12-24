@@ -47,6 +47,8 @@ export interface OverlaySpec {
  */
 export type OwnOverlaySpec = Omit<OverlaySpec, 'content'> & {
   readonly content: OverlaySpec['content'] | OwnOverlayText;
+  /** A class of the overlay element, for the skin. */
+  readonly className?: string;
 };
 
 export interface OwnOverlayText extends Omit<OverlayText, 'title' | 'actions'> {

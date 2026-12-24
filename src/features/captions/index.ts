@@ -75,9 +75,13 @@ export function setup({ media, player, source, signal, loadFont }: FeatureContex
   let native = false;
   let watching = new AbortController();
 
+  // Nothing over the poster: a cue shows once playback starts, by the rule of the Video.js poster (Safari finds the
+  // cue at 0:00 before the first play, and a seek back to 0:00 while paused shows the poster again)
   const render = (): void => {
     const track = active?.track;
-    overlay.render(track?.mode === 'hidden' ? [...(track.activeCues ?? [])] : [], active?.spec?.origin === 'transcript');
+    const started = !media.paused || media.currentTime > 0;
+    const cues = started && track?.mode === 'hidden' ? [...(track.activeCues ?? [])] : [];
+    overlay.render(cues, active?.spec?.origin === 'transcript');
   };
 
   // The only writer of caption modes, and of the hls.js manifest track: it loads the cues of the one in
@@ -168,6 +172,8 @@ export function setup({ media, player, source, signal, loadFont }: FeatureContex
     else pick(choices.find((choice) => choice.track === track) ?? null);
   };
 
+  // Playback starts with a play or a seek, also inside a cue that was already active
+  for (const type of ['play', 'seeked']) media.addEventListener(type, render, { signal });
   media.textTracks.addEventListener('addtrack', () => (listTracks(), claim()), { signal });
   media.textTracks.addEventListener('removetrack', listTracks, { signal });
   media.textTracks.addEventListener('change', claim, { signal });

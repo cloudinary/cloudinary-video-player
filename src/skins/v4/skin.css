@@ -2546,9 +2546,23 @@
     }
 
     /* The big play button grows with the player, from 40 px to 72 px (v4: 15% of the width) */
+    :where(.media-skin[data-theme="compat"][data-preset="video"]) .video-controls-center {
+      --cld-big-play-size: clamp(calc(var(--media-spacing) * 10), 11cqw, calc(var(--media-spacing) * 18));
+    }
+
     :where(.media-skin[data-theme="compat"][data-preset="video"]) .video-controls-center-play {
-      width: clamp(calc(var(--media-spacing) * 10), 11cqw, calc(var(--media-spacing) * 18)) !important;
-      height: clamp(calc(var(--media-spacing) * 10), 11cqw, calc(var(--media-spacing) * 18)) !important;
+      width: var(--cld-big-play-size) !important;
+      height: var(--cld-big-play-size) !important;
+    }
+
+    /* At the center, unless the control bar reaches it (a short player, or a bar on two lines): then above the bar,
+       clear of the time slider's target, which goes above the bar. `--cld-bar-height` is the bar's height, from the
+       layer. */
+    :where(.media-skin[data-theme="compat"][data-preset="video"]) .video-controls-center {
+      top: max(
+        var(--cld-big-play-size) / 2,
+        min(50%, 100% - var(--cld-bar-height, 0px) - var(--cld-big-play-size) / 2 - var(--media-spacing) * 4)
+      );
     }
 
     :where(.media-skin[data-theme="compat"][data-preset="video"]) .video-controls-center-play-icon {
@@ -2805,6 +2819,49 @@
       gap: calc(var(--media-spacing) * 2);
     }
 
+    /* The upcoming-video card (playlist), as v4: a compact card, a share of the player width, with the next item's
+       title on two lines at most, and a click anywhere on it plays the next item: the "Next video" button's `::after` covers the
+       card, so the card stays one control with one name */
+    :where(.media-skin[data-theme="compat"][data-preset="video"]) .cld-overlay:not([data-placement="full"]) > .cld-upcoming {
+      width: 38.7%;
+      max-width: none;
+      gap: calc(var(--media-spacing) * 2);
+      padding: calc(var(--media-spacing) * 3);
+    }
+
+    :where(.media-skin[data-theme="compat"][data-preset="video"]) .cld-upcoming > .media-dialog-description {
+      display: -webkit-box;
+      overflow: hidden;
+      -webkit-box-orient: vertical;
+      -webkit-line-clamp: 2;
+    }
+
+    :where(.media-skin[data-theme="compat"][data-preset="video"]) .cld-upcoming .media-button {
+      position: static;
+    }
+
+    :where(.media-skin[data-theme="compat"][data-preset="video"]) .cld-upcoming .media-button::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+    }
+
+    /* A small player keeps the text, smaller and the item's title on one line: the image goes (v4: under 768px) */
+    @container media-root (width < 42rem) {
+      :where(.media-skin[data-theme="compat"][data-preset="video"]) .cld-upcoming > .cld-overlay-image {
+        display: none;
+      }
+
+      :where(.media-skin[data-theme="compat"][data-preset="video"]) .cld-upcoming > .media-dialog-title {
+        font-size: 1rem;
+        line-height: 1.25;
+      }
+
+      :where(.media-skin[data-theme="compat"][data-preset="video"]) .cld-upcoming > .media-dialog-description {
+        -webkit-line-clamp: 1;
+      }
+    }
+
     /* The recommendations end screen (T102), as v4: the first item large, with its text beside the poster, and the
        others as tiles under it, in a wider dialog. The title button of an item covers the item with its `::after`: the
        hover tint and the focus ring are on the whole item. */
@@ -3051,6 +3108,11 @@
         :where(.media-skin[data-theme="compat"][data-preset="video"]) :where(.video-controls-content):not([data-started]) .video-controls-video-bottom:not(:focus-within) {
           opacity: 0;
         }
+
+        /* While the bar is hidden, the big play button is at the center */
+        :where(.media-skin[data-theme="compat"][data-preset="video"]) :where(.video-controls-content):not([data-started]):not(:has(.video-controls-video-bottom:focus-within)) .video-controls-center {
+          top: 50%;
+        }
     }
     :where(.media-skin[data-theme="compat"][data-preset="video"]) .media-time-current-value {
       display: none;
@@ -3245,7 +3307,7 @@
     /* Feature buttons (playlist, menus, download) can need more width than the player has: the control bar then
        wraps, and the end group stays at the right, so no button covers another or goes out of view (v4 cut them off
        at the right edge). A right-to-left page keeps the same visual order (`row-reverse`), so `margin-left` is
-       right. Limit: on a short player, a wrapped bar can put the time slider under the big play button. */
+       right. The big play button moves up above a wrapped bar (`--cld-bar-height`). */
     :where(.media-skin[data-theme="compat"][data-preset="video"]) :is(.video-controls-row, .video-controls-group) {
       flex-wrap: wrap;
     }

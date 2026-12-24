@@ -87,6 +87,28 @@ describe('captions', () => {
     await expect.poll(() => shown(mounted), LIVE).toBe('');
   });
 
+  // [qa:v5-qa-blitz/no-caption-over-poster-before-play risk:high]
+  it('shows no cue over the poster before the first play: a cue at 0:00 waits for the play', LIVE_TEST, async () => {
+    mockFiles({ '/en.vtt': () => text('WEBVTT\n\n00:00:00.000 --> 00:00:05.000\nFirst words\n') });
+    const mounted = load({ textTracks: { captions: { label: 'English', language: 'en', default: true, url: `${FILES}/en.vtt` } } });
+    await expect.poll(() => ownTracks(mounted)[0]?.readyState, LIVE).toBe(HTMLTrackElement.LOADED);
+    await expect.poll(() => mounted.media.readyState, LIVE).toBeGreaterThanOrEqual(HTMLMediaElement.HAVE_METADATA);
+    // Safari finds the active cues at load; a seek to 0:00 does the same in the other browsers
+    const seeked = new Promise((resolve) => mounted.media.addEventListener('seeked', resolve, { once: true }));
+    mounted.media.currentTime = 0;
+    await seeked;
+    await expect.poll(() => ownTracks(mounted)[0]?.track.activeCues?.length, LIVE).toBe(1);
+    expect(shown(mounted)).toBe('');
+    // A seek while paused starts it too, as it takes the poster away, also inside the same cue
+    await seek(mounted, 2);
+    await expect.poll(() => shown(mounted), LIVE).toBe('First words');
+    await seek(mounted, 0);
+    await expect.poll(() => shown(mounted), LIVE).toBe('');
+    mounted.media.muted = true;
+    await mounted.media.play();
+    await expect.poll(() => shown(mounted), LIVE).toBe('First words');
+  });
+
   it('turns SRT into cues as text, and highlights the spoken word of a transcript (v4)', LIVE_TEST, async () => {
     mockFiles({ '/es.srt': () => text(SRT), '.transcript': () => json(TRANSCRIPT) });
     const srt = load({ textTracks: { subtitles: [{ default: true, url: `${FILES}/es.srt` }] } });

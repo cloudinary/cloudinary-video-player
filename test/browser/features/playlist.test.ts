@@ -205,6 +205,47 @@ describe('upcoming-video card', () => {
     expect([upcomingEvents(mounted).length, cardOf(mounted)?.querySelector('.media-dialog-description')?.textContent]).toEqual([3, DEMO.seaTurtle]);
   });
 
+  // [qa:v5-qa-blitz/next-up-card-sized-and-clickable risk:high]
+  it('fits the card to the player (v4): 38.7% of its width, its image only from 42rem, and plays the next item on a click anywhere', LIVE_TEST, async () => {
+    const mounted = mountLayer({ controls: true });
+    start(mounted, { presentUpcoming: 3 });
+    await seekToEnd(mounted, 2.5);
+    await expect.poll(() => cardOf(mounted)?.hidden, LIVE).toBe(false);
+    const card = cardOf(mounted) as HTMLElement;
+    const popup = card.querySelector('.cld-overlay-popup') as HTMLElement;
+    const image = card.querySelector('img') as HTMLImageElement;
+    // 640 px wide: under 42rem
+    expect([Math.round(popup.getBoundingClientRect().width), getComputedStyle(image).display]).toEqual([Math.round(640 * 0.387), 'none']);
+    mounted.root.style.width = '800px';
+    await expect.poll(() => getComputedStyle(image).display, LIVE).not.toBe('none');
+    expect(Math.round(popup.getBoundingClientRect().width)).toBe(Math.round(800 * 0.387));
+    // Wider than the dialog's own limit (320 px)
+    mounted.root.style.width = '1000px';
+    await expect.poll(() => Math.round(popup.getBoundingClientRect().width), LIVE).toBe(Math.round(1000 * 0.387));
+
+    // On the image, far from the button
+    await userEvent.click(popup, { position: { x: 20, y: 20 } });
+    await expect.poll(() => mounted.layer.state.currentPublicId, LIVE).toBe(DEMO.dog);
+  });
+
+  // [qa:v5-qa-blitz/next-up-card-fits-phone-player risk:medium]
+  it('keeps a card with a long title whole and in the player on a phone-sized player (360 px)', LIVE_TEST, async () => {
+    const mounted = mountLayer({ controls: true });
+    mounted.root.style.width = '360px';
+    const title = 'A dog runs on the grass, from one side of the field to the other, and back again';
+    start(mounted, { presentUpcoming: 3 }, [ITEMS[0] as PlaylistItem, { ...ITEMS[1], title } as PlaylistItem]);
+    await seekToEnd(mounted, 2.5);
+    await expect.poll(() => cardOf(mounted)?.hidden, LIVE).toBe(false);
+    const popup = cardOf(mounted)?.querySelector('.cld-overlay-popup') as HTMLElement;
+    // Measure the card at its place: while it shows, it moves
+    await expect.poll(() => popup.getAnimations().length, LIVE).toBe(0);
+    const card = popup.getBoundingClientRect();
+    const player = (mounted.root.querySelector('media-container') as HTMLElement).getBoundingClientRect();
+    const bar = (mounted.root.querySelector('.video-controls-bottom') as HTMLElement).getBoundingClientRect();
+    expect([popup.scrollHeight <= popup.clientHeight, card.top >= player.top, card.bottom <= bar.top, popup.textContent?.includes(title)])
+      .toEqual([true, true, true, true]);
+  });
+
   it('never shows without `presentUpcoming`, while the video loops, or for the last item', LIVE_TEST, async () => {
     const mounted = mountLayer({ controls: true });
     const playlist = start(mounted);
