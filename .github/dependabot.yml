@@ -1,6 +1,6 @@
 version: 2
 
-# Security updates only: open-pull-requests-limit 0 turns version updates off,
+# npm gets security updates only: open-pull-requests-limit 0 turns version updates off,
 # and the group puts all security fixes for a manifest in one PR.
 updates:
   - package-ecosystem: 'npm'
@@ -26,3 +26,9 @@ updates:
         applies-to: security-updates
         patterns:
           - '*'
+
+  - package-ecosystem: 'github-actions'
+    directory: '/'
+    schedule:
+      interval: 'weekly'
+      day: 'monday'
