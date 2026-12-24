@@ -1,3 +1,13 @@
+## [4.1.8](https://github.com/cloudinary/cloudinary-video-player/compare/v4.1.7...v4.1.8) (2026-12-20)
+
+
+### Bug Fixes
+
+* open and link only http(s) urls from player config ([#1154](https://github.com/cloudinary/cloudinary-video-player/issues/1154)) ([fece917](https://github.com/cloudinary/cloudinary-video-player/commit/fece917f814fc4c3c49c9aea8aa8a0f60bc64f9c))
+* report the manifest url to analytics for adaptive streaming sources ([#1153](https://github.com/cloudinary/cloudinary-video-player/issues/1153)) ([017ce65](https://github.com/cloudinary/cloudinary-video-player/commit/017ce659f0af6b28be2122552f5e9eda97658399))
+
+
+
 ## [4.1.7](https://github.com/cloudinary/cloudinary-video-player/compare/v4.1.6...v4.1.7) (2026-12-03)
 
 
