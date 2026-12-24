@@ -9,6 +9,7 @@ import type { Overlay, OverlaySpec } from '../core/overlay.js';
 import type { ByTagOptions, PlaylistItem, PlaylistLink } from '../core/playlist/types.js';
 import type { fetchConfig } from '../core/video-service.js';
 import type { PlaylistController } from './playlist.js';
+import type { readOptions } from './read-options.js';
 import type { whenScheduled } from './schedule.js';
 
 /** Dispatches one public event to the player's listeners (contracts/events.md). */
@@ -79,6 +80,8 @@ export interface PosterModule {
 export interface Loaders {
   readonly player: () => Promise<LayerModule>;
   readonly poster: () => Promise<PosterModule>;
+  /** The option reading (`esm/options.js`): attributes, aliases and defaults, for every player. */
+  readonly options: () => Promise<OptionsModule>;
   /** The option report of debug mode (log.md §10): loaded only with `debug: true`. */
   readonly report: () => Promise<ReportModule>;
   /** The saved-configuration fetch (`esm/config.js`): loaded only by `player()` and `<cld-video-player>`. */
@@ -87,6 +90,10 @@ export interface Loaders {
   readonly schedule: () => Promise<ScheduleModule>;
   /** The playlist (`esm/playlist.js`): loaded on the first `playlist()` or `playlistByTag()` call. */
   readonly playlist: () => Promise<PlaylistModule>;
+}
+
+export interface OptionsModule {
+  readOptions: typeof readOptions;
 }
 
 export interface PlaylistModule {

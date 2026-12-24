@@ -130,6 +130,7 @@ describe('player()', () => {
     await expect(player('missing', { cloudName: 'demo' })).rejects.toThrow(new Error(notFound('missing')));
   });
 
+  // [qa:options-on-demand/saved-config-under-own-options risk:high]
   it('resolves after the saved configuration applies, under the attributes and the options (FR-010)', async () => {
     const requests = stubVideoService();
     const video = addVideo({ 'data-cld-controls': 'false' });
@@ -143,7 +144,7 @@ describe('player()', () => {
     requests[0]?.respond({ playerOptions: { loop: true, controls: true, muted: true } });
     const result = await pending;
     // options argument > data-cld-* attributes > saved configuration
-    expect([result.options.loop, result.options.controls, result.options.muted]).toEqual([false, false, true]);
+    expect([result.options?.loop, result.options?.controls, result.options?.muted]).toEqual([false, false, true]);
     expect(result.el().firstElementChild).toBe(video);
   });
 
@@ -175,7 +176,7 @@ describe('players()', () => {
     for (const id of ids) addVideo({ class: 'saved', 'data-cld-public-id': id });
     const result = await players('.saved', { cloudName: 'demo' });
 
-    expect(result.map((item) => item.options.publicId)).toEqual(ids);
+    expect(result.map((item) => item.options?.publicId)).toEqual(ids);
     expect(requests.map(({ url }) => url)).toEqual(ids.map((id) => expect.stringContaining(configPath(id))));
   });
 });

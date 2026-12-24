@@ -8,8 +8,8 @@ import { playerRegion, playerVideo, startingWith } from './fixtures/player.ts';
 
 const dist = fileURLToPath(new URL('../../dist/', import.meta.url));
 
-/** `esm/poster.js` and every module it imports statically, as paths of the built `dist/` (which the examples site serves at `/`). */
-function posterModules(): Set<string> {
+/** `esm/options.js`, `esm/poster.js` and every module they import statically, as paths of the built `dist/` (which the examples site serves at `/`). */
+function beforeClickModules(): Set<string> {
   const found = new Set<string>();
   const visit = (path: string): void => {
     if (found.has(path)) return;
@@ -18,11 +18,12 @@ function posterModules(): Set<string> {
       visit(posix.join(dirname(path), specifier as string));
     }
   };
+  visit('esm/options.js');
   visit('esm/poster.js');
   return found;
 }
 
-// S14 (US4-1, SC-005): before a click, the lazy player loads the loader, its CSS, the poster module and the poster only.
+// S14 (US4-1, SC-005): before a click, the lazy player loads the loader, its CSS, the options and poster modules and the poster only.
 test('lazy-player: only the poster loads before the click, and the player loads and plays after it', async ({ examplePage, page }) => {
   await examplePage.open('lazy-player');
   const region = playerRegion(page, 'Lazy player');
@@ -32,7 +33,7 @@ test('lazy-player: only the poster loads before the click, and the player loads 
   await expect.poll(() => examplePage.requests.some((url) => url.startsWith(assets.seaTurtle.savedPoster))).toBe(true);
 
   const origin = new URL(page.url()).origin;
-  const allowed = new Set(['/player.min.js', '/player.min.css', ...[...posterModules()].map((path) => `/${path}`)]);
+  const allowed = new Set(['/player.min.js', '/player.min.css', ...[...beforeClickModules()].map((path) => `/${path}`)]);
   const before = [...examplePage.requests];
   const files = before.filter((url) => url.startsWith(origin)).map((url) => new URL(url).pathname);
   // The examples page itself (player.html and its bundle), then the player files

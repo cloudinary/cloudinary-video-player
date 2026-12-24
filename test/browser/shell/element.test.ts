@@ -4,7 +4,7 @@ import type { PlayerOptions } from '../../../src/core/options/types.ts';
 import { CldVideoPlayer, defineElement } from '../../../src/shell/element.ts';
 import { videoPlayer } from '../../../src/shell/factories.ts';
 import type { VideoPlayer } from '../../../src/shell/video-player.ts';
-import { cleanPage, layers, nextEvent, page, resetFakeModules, stubVideoService, useFakeModules } from '../helpers/shell.ts';
+import { cleanPage, layers, nextEvent, optionsOf, page, resetFakeModules, stubVideoService, useFakeModules } from '../helpers/shell.ts';
 
 useFakeModules();
 defineElement();
@@ -39,7 +39,7 @@ describe('registration', () => {
 });
 
 describe('options', () => {
-  it('reads every attribute as the kebab-case of an option, with the contract value parsing', () => {
+  it('reads every attribute as the kebab-case of an option, with the contract value parsing', async () => {
     const element = addElement({
       'public-id': '12345',
       muted: '',
@@ -52,7 +52,7 @@ describe('options', () => {
       'aria-label': 'Video',
       'data-test': 'x',
     });
-    const { options } = playerOf(element);
+    const options = await optionsOf(playerOf(element));
 
     expect(options.cloud.cloudName).toBe('demo');
     expect(options).toMatchObject({ publicId: '12345', muted: true, loop: false, playedEventPercents: [10, 90], colors: { accent: '#ff0' } });
@@ -60,10 +60,18 @@ describe('options', () => {
     expect(['id', 'class', 'style', 'ariaLabel', 'dataTest'].filter((key) => key in options)).toEqual([]);
   });
 
-  it('takes the `options` property set before connect over the attributes', () => {
+  it('takes the `options` property set before connect over the attributes', async () => {
     const element = addElement({ muted: '', loop: 'false' }, { options: { muted: false, loop: true } });
 
-    expect([playerOf(element).options.muted, playerOf(element).options.loop]).toEqual([false, true]);
+    const { muted, loop } = await optionsOf(playerOf(element));
+    expect([muted, loop]).toEqual([false, true]);
+  });
+
+  it('reads the attributes as they are at connect, not when the options code arrives', async () => {
+    const element = addElement({ muted: '' });
+    element.setAttribute('muted', 'false');
+
+    expect((await optionsOf(playerOf(element))).muted).toBe(true);
   });
 
   it('requests the saved configuration by default and applies it (FR-010)', async () => {
@@ -72,7 +80,7 @@ describe('options', () => {
     await nextEvent(playerOf(element), 'ready');
 
     expect(requests).toHaveLength(1);
-    expect(playerOf(element).options.loop).toBe(true);
+    expect(playerOf(element).options?.loop).toBe(true);
   });
 
   it('makes no request with video-config="false"', async () => {
@@ -133,7 +141,7 @@ describe('live attributes', () => {
     element.setAttribute('muted', 'false');
     element.removeAttribute('public-id');
 
-    expect(playerOf(element).options.muted).toBe(true);
+    expect(playerOf(element).options?.muted).toBe(true);
     expect(layers[0]?.calls).toEqual([]);
   });
 });

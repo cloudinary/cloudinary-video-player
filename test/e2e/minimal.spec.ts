@@ -32,6 +32,7 @@ test('minimal-v4: live HLS media plays in this browser @smoke', async ({ example
 
 // S1 (v4 snippet, classic script) and S2 (custom element): the saved poster, then playback.
 for (const delivery of ['cdn', 'npm', 'element'] as const) {
+  // [qa:options-on-demand/v4-snippet-plays risk:high]
   test(`minimal-v4 renders and plays with delivery=${delivery} @smoke`, async ({ examplePage, page }) => {
     await examplePage.open('minimal-v4', delivery);
     await expect(page.getByRole('region', { name: 'Minimal setup' })).toBeVisible();

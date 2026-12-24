@@ -29,7 +29,9 @@
 | Getters | Answer from the known state (table below). Never return the player object (fixes audit D). | Live values. |
 | `dispose()` | Cancels setup, aborts fetches, drops the queue. Idempotent. | Full clean-up (FR-005). |
 
-Getter answers before `ready`: `currentPublicId()` → last requested public ID; `currentSourceUrl()` → `''`; `currentPoster()` → poster URL (known synchronously, FR-038); `duration()` → `NaN`; `getCurrentTime()` → `0`; `getVolume()` → `1` (`0.4` if `muted`); `isMuted()` → `options.muted`; `isMaximized()` → `false`; `el()` → the root element; `videojs` → `undefined`.
+The options are read by code that loads on demand (`esm/options.js`, decided 2026-12-23: it keeps the loader small). Until it loads, `options` is `undefined` and the getters answer as for a player without options; use them from `ready`.
+
+Getter answers before `ready`, once the options load: `currentPublicId()` → last requested public ID; `currentSourceUrl()` → `''`; `currentPoster()` → poster URL (known synchronously, FR-038); `duration()` → `NaN`; `getCurrentTime()` → `0`; `getVolume()` → `1` (`0.4` if `muted`); `isMuted()` → `options.muted`; `isMaximized()` → `false`; `el()` → the root element; `videojs` → `undefined`.
 
 **Chaining.** Every action and setter returns the `VideoPlayer` (fixes the v4 chain bug, audit D).
 
@@ -60,7 +62,7 @@ Getter answers before `ready`: `currentPublicId()` → last requested public ID;
 | `transformation()`, `sourceTypes()`, `sourceTransformation()`, `posterOptions()`, `autoShowRecommendations()`, `cloudinaryConfig()` | Remove | They changed player-wide source defaults at run time (the root of audit D/E leaks). Pass them as options or per `source()` call. |
 | `setTextTracks(conf)` | Remove | Pass `textTracks` to `source()`. |
 | `ima()` | Remove | The `videojs-ima` object no longer exists. |
-| `getVPInstanceId()`, `reTryVideoStateUntilAvailable()`, `reloadVideoUntilAvailable()`, `options` (mutable) | Remove from public | Internal. `player.options` becomes a frozen, read-only copy. |
+| `getVPInstanceId()`, `reTryVideoStateUntilAvailable()`, `reloadVideoUntilAvailable()`, `options` (mutable) | Remove from public | Internal. `player.options` becomes a frozen, read-only copy, `undefined` until the options code loads (§2). |
 | `videojs` | Keep (changed) | The Video.js 10 player (FR-035): escape hatch, no stability promise, `undefined` before `ready`. |
 
 New in v5: `addOverlay(spec)` (§5).

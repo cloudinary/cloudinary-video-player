@@ -1,11 +1,11 @@
 import { warn } from '../core/log.js';
-import { parseAttributes, parseAttributeValue, toOptionName, type ParsedAttributes } from '../core/options/attributes.js';
-import { normalizeOptions, type NormalizedOptions, type RawOptions } from '../core/options/normalize.js';
+import type { NormalizedOptions } from '../core/options/normalize.js';
 import type { PlayerOptions } from '../core/options/types.js';
-import type { ServiceConfig } from '../core/video-service.js';
-import { environment } from './environment.js';
+import { setBox } from './layout.js';
 import { load } from './load-player.js';
-import { ELEMENT_TAG, VideoPlayer } from './video-player.js';
+import type { Attribute, GivenOptions, ReadOptions } from './read-options.js';
+import type { ConfigModule } from './types.js';
+import { ELEMENT_TAG, VideoPlayer, type StartOptions } from './video-player.js';
 
 /** An element ID (with or without `#`), a `<video>`, or a `<cld-video-player>`. */
 export type PlayerTarget = string | HTMLVideoElement | HTMLElement;
@@ -23,89 +23,90 @@ function resolveTarget(target: PlayerTarget): HTMLVideoElement | PlayerHost {
   throw new Error(`cloudinary: element "${typeof target === 'string' ? target : target.id}" not found or not a video element`);
 }
 
-// Options from `<cld-video-player>` attributes: the kebab-case of any option (contracts/element.md).
-function elementAttributes(element: HTMLElement): ParsedAttributes {
-  const result: ParsedAttributes = { options: {}, errors: [] };
-  for (const { name, value } of element.attributes) {
-    if (['id', 'class', 'style'].includes(name) || /^(aria|data)-/.test(name)) continue;
-    const option = toOptionName(name);
-    try {
-      result.options[option] = parseAttributeValue(option, value);
-    } catch {
-      result.errors.push(`Attribute "${name}" is skipped: its value is not valid JSON.`);
-    }
-  }
-  return result;
-}
-
-interface Mounted {
-  readonly root: HTMLElement;
-  readonly media: HTMLVideoElement;
-  readonly attributes: ParsedAttributes;
-}
-
 // The root and the media of a new player. A `<video>` gets a wrapper `div.cld-video-player` at its place.
-function mount(element: HTMLVideoElement | PlayerHost): Mounted {
+function mount(element: HTMLVideoElement | PlayerHost): { readonly root: HTMLElement; readonly media: HTMLVideoElement } {
   if (isElement(element)) {
     // The v4 root class, on every root (contracts/distribution.md): the skin and the layout use it
     element.classList.add('cld-video-player');
-    const media = element.querySelector('video') ?? element.appendChild(document.createElement('video'));
-    // The classes of both: the shell sets the skin and fluid classes on the root from the options
-    const own = parseAttributes(media.attributes, `${media.className} ${element.className}`);
-    const attributes = elementAttributes(element);
-    return {
-      root: element,
-      media,
-      attributes: { options: { ...own.options, ...attributes.options }, errors: [...own.errors, ...attributes.errors] },
-    };
+    return { root: element, media: element.querySelector('video') ?? element.appendChild(document.createElement('video')) };
   }
   const root = document.createElement('div');
   root.className = 'cld-video-player';
   element.replaceWith(root);
   root.append(element);
-  return { root, media: element, attributes: parseAttributes(element.attributes, element.className) };
+  return { root, media: element };
 }
 
-/** A started player, and a Promise that settles once its saved configuration applies. */
+const attributesOf = (element: Element): Attribute[] => Array.from(element.attributes, ({ name, value }) => ({ name, value }));
+
+// The box before the options code loads, so the page does not shift: the size as it is most often given.
+// The normalized options set it again.
+function setGivenBox(root: HTMLElement, element: HTMLElement, options: PlayerOptions): void {
+  const attribute = (name: string): string | undefined => element.getAttribute(name) ?? undefined;
+  setBox(root, {
+    width: Number(attribute('width')),
+    height: Number(attribute('height')),
+    aspectRatio: attribute('aspect-ratio') ?? attribute('data-cld-aspect-ratio'),
+    ...options,
+  });
+}
+
+// Whether the player waits for a click or a schedule: then its files load only once it opens. The code options
+// only; lazy or schedule in an attribute loads the player files early (the player still waits).
+const mayWait = ({ options }: GivenOptions): boolean => Boolean(options.lazy || options.schedule);
+
+/** A started player, and a Promise that settles once its options (with the saved configuration) apply. */
 export interface StartedPlayer {
   readonly player: VideoPlayer;
   readonly applied: Promise<unknown>;
 }
 
 /**
- * Creates the player of a `<video>` or `<cld-video-player>`. With `savedConfig`, the profile and
- * per-asset configuration are fetched first and merged under the attributes and options (FR-010).
+ * Creates the player of a `<video>` or `<cld-video-player>`. Its options are read once their code loads. With
+ * `savedConfig`, the profile and per-asset configuration are then fetched and merged under them (FR-010).
  */
 export function startPlayer(element: HTMLVideoElement | PlayerHost, options: PlayerOptions, savedConfig: boolean): StartedPlayer {
-  const { root, media, attributes } = mount(element);
-  const env = environment();
-  const local = [attributes.options, options as RawOptions];
-  const initial = normalizeOptions(local, env);
-  if (initial.debug) {
-    attributes.errors.forEach(warn);
-    // The option report loads in debug mode only; a failed load leaves the player as it is
-    void load('report').then(({ debugReport }) => debugReport(...local).forEach(warn), () => {});
-  }
-  if (!savedConfig && initial.profile) warn('"profile" is ignored by videoPlayer(): use player() or <cld-video-player>.');
+  const { root, media } = mount(element);
+  const given: GivenOptions = {
+    media: attributesOf(media),
+    element: root === element ? attributesOf(element) : [],
+    className: `${media.className} ${element.className}`,
+    options: { ...options },
+  };
+  setGivenBox(root, element, options);
   let applied: Promise<unknown> = Promise.resolve();
   // The constructor calls this at once, so `applied` is set before `startPlayer` returns.
-  const saved = (signal: AbortSignal): Promise<NormalizedOptions> => {
-    // No cookies: the video service answers `Access-Control-Allow-Origin: *`, which blocks a
-    // credentialed request, and v4 sent none (log.md §11).
-    const { cloud, profile, publicId, type, videoConfig, allowUsageReport = false } = initial;
-    // The fetch code loads only here (`player()`, <cld-video-player>), not with `videoPlayer()`.
-    // A player disposed while it loads sends no request.
-    const request = load('config')
-      .then(({ fetchConfig }) =>
-        signal.aborted
-          ? ({} as ServiceConfig)
-          : fetchConfig({ cloud, profile, publicId, type, videoConfig, allowUsageReport }, { signal, onError: initial.debug ? warn : undefined }),
-      )
-      .then((config) => normalizeOptions([config.playerOptions, config.sourceOptions, ...local], env));
-    applied = request;
-    return request;
+  const start: StartOptions = (signal) => {
+    const read = load('options').then(({ readOptions }) => readOptions(given));
+    void read.then((result) => report(result, savedConfig), () => {});
+    const local = read.then((result) => result.options);
+    // The player files with the options code, not after it. In a microtask: a player disposed at once loads nothing
+    if (!savedConfig && !mayWait(given)) queueMicrotask(() => signal.aborted || load('player').catch(() => {}));
+    // The fetch code loads only here (`player()`, <cld-video-player>), not with `videoPlayer()`
+    const all = savedConfig ? Promise.all([read, load('config')]).then(([result, config]) => withSavedConfig(result, config, signal)) : local;
+    applied = all;
+    return { local, applied: all };
   };
-  return { player: new VideoPlayer(root, media, initial, savedConfig ? saved : undefined), applied };
+  return { player: new VideoPlayer(root, media, start), applied };
+}
+
+function report({ options, layers, errors }: ReadOptions, savedConfig: boolean): void {
+  if (options.debug) {
+    errors.forEach(warn);
+    // The option report loads in debug mode only; a failed load leaves the player as it is
+    void load('report').then(({ debugReport }) => debugReport(...layers).forEach(warn), () => {});
+  }
+  if (!savedConfig && options.profile) warn('"profile" is ignored by videoPlayer(): use player() or <cld-video-player>.');
+}
+
+async function withSavedConfig(read: ReadOptions, { fetchConfig }: ConfigModule, signal: AbortSignal): Promise<NormalizedOptions> {
+  // A player disposed while the code loads sends no request
+  if (signal.aborted) return read.options;
+  // No cookies: the video service answers `Access-Control-Allow-Origin: *`, which blocks a
+  // credentialed request, and v4 sent none (log.md §11).
+  const { cloud, profile, publicId, type, videoConfig, allowUsageReport = false, debug } = read.options;
+  const config = await fetchConfig({ cloud, profile, publicId, type, videoConfig, allowUsageReport }, { signal, onError: debug ? warn : undefined });
+  return read.withSaved(config);
 }
 
 /** The player of a `<video>` (or a `<cld-video-player>`'s player), at once. No saved configuration (v4). */

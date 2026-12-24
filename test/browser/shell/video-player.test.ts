@@ -10,6 +10,7 @@ import {
   journal,
   layers,
   nextEvent,
+  optionsOf,
   posterUrl,
   resetFakeModules,
   stubVideoService,
@@ -27,7 +28,6 @@ afterEach(() => {
 describe('the v4 data-cld-source attribute', () => {
   it('[qa:VIDEO-21423/docs-colors risk:high] data-cld-source publicId is the source when no publicId option is set', async () => {
     const player = videoPlayer(addVideo({ 'data-cld-source': '{"publicId":"sea_turtle"}' }), { cloudName: 'demo' });
-    expect(player.currentPublicId()).toBe('sea_turtle');
     await nextEvent(player, 'ready');
     expect(layers[0]?.init.options.publicId).toBe('sea_turtle');
   });
@@ -117,9 +117,19 @@ describe('before ready: the call queue (US1-4)', () => {
 });
 
 describe('before ready: getters (public-api.md §2 table)', () => {
-  it('answer from the known state, never with the player object', () => {
+  it('answer the defaults, and no options, until the options code loads', () => {
+    const player = videoPlayer(addVideo(), { cloudName: 'demo', publicId: 'sea_turtle', muted: true, loop: true, skin: 'light' });
+
+    expect(player.options).toBeUndefined();
+    expect([player.currentPublicId(), player.getVolume(), player.isMuted(), player.isLooping(), player.getSkin()]).toEqual(['', 1, false, false, 'dark']);
+  });
+
+  // [qa:options-on-demand/options-apply-by-ready risk:high]
+  it('answer from the options once they load, never with the player object', async () => {
+    stubVideoService(); // holds the saved configuration, so the player stays before ready
     const video = addVideo({ 'data-cld-public-id': 'sea_turtle' });
-    const player = videoPlayer(video, { cloudName: 'demo', muted: true, loop: true });
+    const { player } = startPlayer(video, { cloudName: 'demo', muted: true, loop: true }, true);
+    await optionsOf(player);
 
     const answers = {
       currentPublicId: player.currentPublicId(),
@@ -150,6 +160,7 @@ describe('before ready: getters (public-api.md §2 table)', () => {
       videojs: undefined,
     });
     expect(Object.values(answers)).not.toContain(player);
+    player.dispose(); // its saved-configuration request must not reach a later test
   });
 
   it('give volume 1 and not muted without `muted`', () => {
@@ -158,11 +169,16 @@ describe('before ready: getters (public-api.md §2 table)', () => {
     expect([player.getVolume(), player.isMuted()]).toEqual([1, false]);
   });
 
-  it('give the last requested public ID', () => {
-    const player = videoPlayer(addVideo(), { cloudName: 'demo', publicId: 'sea_turtle' });
+  // [qa:options-on-demand/early-calls-win-over-options risk:high]
+  it('give the last requested public ID, also over the options that load later', async () => {
+    stubVideoService();
+    const { player } = startPlayer(addVideo(), { cloudName: 'demo', publicId: 'sea_turtle' }, true);
     player.source('dog');
 
     expect(player.currentPublicId()).toBe('dog');
+    await optionsOf(player);
+    expect(player.currentPublicId()).toBe('dog');
+    player.dispose();
   });
 
   it('give the root from el(): the wrapper around the <video>', () => {
@@ -200,9 +216,10 @@ describe('before ready: getters (public-api.md §2 table)', () => {
 describe('the skin (public-api.md §3: getSkin, setSkin)', () => {
   const skinClasses = (player: VideoPlayer): string[] => [...player.el().classList].filter((name) => name.startsWith('cld-video-player-skin-'));
 
-  it('gives the skin of the options before ready, dark by default', () => {
-    expect(videoPlayer(addVideo(), { cloudName: 'demo' }).getSkin()).toBe('dark');
-    expect(videoPlayer(addVideo(), { cloudName: 'demo', skin: 'light' }).getSkin()).toBe('light');
+  it('gives the skin of the options, dark by default', async () => {
+    const [plain, light] = [videoPlayer(addVideo(), { cloudName: 'demo' }), videoPlayer(addVideo(), { cloudName: 'demo', skin: 'light' })];
+    await Promise.all([optionsOf(plain), optionsOf(light)]);
+    expect([plain.getSkin(), light.getSkin()]).toEqual(['dark', 'light']);
   });
 
   it('takes the skin from the v4 skin class of the <video>', async () => {
