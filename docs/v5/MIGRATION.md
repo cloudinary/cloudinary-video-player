@@ -108,8 +108,8 @@ configurations go through the same table.
 | `disableSeekWhileScrubbingOnMobile` | Video.js 10 seeks while you drag on touch screens. The behavior is gone too. |
 | `videoJS`, `qualitySelector`, `ima` | They had no effect in v4. Reported as unknown options. |
 
-**Secrets.** `api_secret`, `sign_url` and `auth_token` (any casing) are never used. The player always warns. Sign
-URLs on your server.
+**Secrets.** `api_secret`, `sign_url` and `auth_token` are never used. Never put them in a web page: sign URLs on
+your server.
 
 **Changed options.**
 
