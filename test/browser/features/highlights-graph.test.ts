@@ -58,8 +58,8 @@ describe('AI highlights graph', () => {
     expect(files).toHaveBeenCalledWith(GRAPH, expect.objectContaining({ credentials: 'include' }));
   });
 
-  it('[qa:VIDEO-21579/highlights-graph-follows-skin risk:low] fills the graph with the skin text colour, not a fixed colour (v4)', LIVE_TEST, async () => {
-    for (const [colors, fill] of [[{ text: '#ff0000' }, 'rgb(255, 0, 0)'], [{ text: '#00ff00' }, 'rgb(0, 255, 0)']] as const) {
+  it('[qa:VIDEO-21579/highlights-graph-follows-skin risk:low] fills the graph with the skin text colour at 30%, not a fixed colour (v4)', LIVE_TEST, async () => {
+    for (const [colors, fill] of [[{ text: '#ff0000' }, 'color(srgb 1 0 0 / 0.3)'], [{ text: '#00ff00' }, 'color(srgb 0 1 0 / 0.3)']] as const) {
       mockGraphs(() => Response.json(ANSWER));
       const mounted = load(DEMO.seaTurtle, {}, { colors });
       await expect.poll(() => shape(mounted), LIVE).not.toBeNull();

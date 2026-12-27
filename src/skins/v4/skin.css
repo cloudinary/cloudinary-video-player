@@ -1960,6 +1960,8 @@
 
     /* The AI highlights graph (highlights-graph feature), above the track while the slider is in use, as v4 */
     :where(.media-skin[data-theme="compat"][data-preset="video"]) .cld-highlights-graph {
+      /* v4: the text color at 30%, translucent over the video */
+      color: color-mix(in srgb, currentColor 30%, transparent);
       pointer-events: none;
       opacity: 0;
       height: calc(var(--media-spacing) * 5);
