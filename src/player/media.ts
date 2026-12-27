@@ -13,6 +13,15 @@ const settle = (): Promise<void> => new Promise((resolve) => setTimeout(resolve)
 const isEngine = (element: Element | null): element is HTMLElement & { src: string; preload: string } =>
   Object.values(ENGINE_TAGS).includes(element?.localName ?? '');
 
+/**
+ * The URL that plays: an engine's manifest, not the `blob:` URL that hls.js and dash.js put on the `<video>`; `''` until
+ * the first source is on the media.
+ */
+export const currentUrl = (media: HTMLVideoElement): string => {
+  const parent = media.parentElement;
+  return isEngine(parent) ? parent.src : media.currentSrc;
+};
+
 type HlsJsElement = HTMLElement & { source: { src: string; engine: { hlsJs: HlsJsConfig }; minAutoResolution: typeof MIN_AUTO_RESOLUTION } };
 
 type DashSettings = { streaming: { capabilities: { useMediaCapabilitiesApi: boolean } } };

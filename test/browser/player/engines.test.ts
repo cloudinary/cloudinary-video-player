@@ -27,6 +27,9 @@ describe('engine per rendition', () => {
 
     expect(mounted.engine()).toBe(engine);
     expect(srcOf(mounted)).toContain(path);
+    // The rendition's URL, not the `blob:` URL that an engine puts on the <video>
+    expect(mounted.layer.state.currentSourceUrl).toMatch(/^https:/);
+    expect(mounted.layer.state.currentSourceUrl).toContain(path);
     // hls.js and dash.js take the <video> as their media slot (S-7)
     expect(mounted.media.slot).toBe(engine === 'native' ? '' : 'media');
     expectSameVideo(mounted);

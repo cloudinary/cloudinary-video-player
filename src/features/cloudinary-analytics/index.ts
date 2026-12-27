@@ -16,11 +16,11 @@ const listen = (media: HTMLVideoElement, types: readonly string[], listener: () 
 };
 
 /**
- * The media for the library, as its own adapter for a `<video>`, with one change: a view that starts while the media
- * plays gets that play (its event came before the view, which starts at `videoload`). A play event with no pause since
- * then is the same play, still on its way.
+ * The media for the library, as its own adapter for a `<video>`, with two changes. The URL is the one that plays, also
+ * for HLS and DASH. A view that starts while the media plays gets that play (its event came before the view, which
+ * starts at `videoload`); a play event with no pause since then is the same play, still on its way.
  */
-function adapter(media: HTMLVideoElement): PlayerAdapter {
+function adapter(media: HTMLVideoElement, currentUrl: () => string): PlayerAdapter {
   return {
     onPlay: (callback) => {
       let playing = !media.paused;
@@ -44,21 +44,21 @@ function adapter(media: HTMLVideoElement): PlayerAdapter {
     onEmptied: (callback) => listen(media, ['emptied'], callback),
     onLoadedMetadata: (callback) => listen(media, ['loadedmetadata'], callback),
     onLoadStart: (callback) => listen(media, ['loadstart'], callback),
-    getCurrentSrc: () => media.currentSrc,
+    getCurrentSrc: currentUrl,
     getCurrentTime: () => media.currentTime,
     getReadyState: () => media.readyState,
     getDuration: () => media.duration,
   };
 }
 
-export function setup({ media, options, source, signal, on }: FeatureContext): Teardown {
+export function setup({ media, options, source, signal, on, currentUrl }: FeatureContext): Teardown {
   const { cloudName } = source.cloud;
   const publicId = source.publicId ?? source.url;
   // A source that changed before this chunk loaded gets no view
   if (signal.aborted || !cloudName || !publicId) return;
   let tracker = trackers.get(media);
   if (!tracker) {
-    tracker = connectCloudinaryAnalytics(media, { playerAdapter: adapter(media) });
+    tracker = connectCloudinaryAnalytics(media, { playerAdapter: adapter(media, currentUrl) });
     trackers.set(media, tracker);
   }
   const custom = typeof options.cloudinaryAnalytics === 'object' ? options.cloudinaryAnalytics : {};

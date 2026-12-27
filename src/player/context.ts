@@ -37,6 +37,8 @@ export interface FeatureContext {
   readonly sourceOf: (item: PlaylistItem, width?: number) => Source;
   /** Loads a font from Google Fonts, as the player's `fontFace` does; not Inter (shipped) nor `inherit` (the page's). */
   readonly loadFont: (fontFace: string) => void;
+  /** The URL that plays, as `player.currentSourceUrl()`: the manifest of an HLS or DASH source. */
+  readonly currentUrl: () => string;
 }
 
 /** What `setup` may return: a teardown, run before the next source and on dispose. */

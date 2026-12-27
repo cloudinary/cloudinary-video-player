@@ -22,7 +22,7 @@ import { bridgeEvents } from './event-bridge.js';
 import { featureEvents } from './feature-events.js';
 import { FEATURES } from './features.js';
 import { loadFont, setFont } from './font.js';
-import { attachRendition } from './media.js';
+import { attachRendition, currentUrl } from './media.js';
 import { sendUsageReport } from './usage-report.js';
 
 let players = 0;
@@ -178,7 +178,7 @@ export function createLayer({ root, media, options, emit: send }: LayerInit): La
     try {
       const teardown = await (await feature).setup({
         media, root, player, options, source: next, signal, emit, on: events.listen(signal), loadSource: load, play: requestPlay,
-        addOverlay: (spec) => addOverlay(spec, signal), sourceOf, loadFont,
+        addOverlay: (spec) => addOverlay(spec, signal), sourceOf, loadFont, currentUrl: () => currentUrl(media),
       });
       if (!teardown) return;
       if (signal.aborted) teardown();
@@ -389,7 +389,7 @@ export function createLayer({ root, media, options, emit: send }: LayerInit): La
         return publicId;
       },
       get currentSourceUrl() {
-        return media.currentSrc;
+        return currentUrl(media);
       },
       get currentPoster() {
         return source?.poster?.url ?? '';
