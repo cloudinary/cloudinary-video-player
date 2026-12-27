@@ -255,6 +255,9 @@ export function createLayer({ root, media, options, emit: send }: LayerInit): La
       attached = attaching.catch(ignore);
       const target = await attaching;
       if (!target) return;
+      // Video.js reads the mute state of an hls.js or dash.js element before the element has its <video> (false), and
+      // no `volumechange` follows: the mute button would show the sound on
+      if (target !== media) player.store.setMuted(media.muted);
       if (resume && !signal.aborted) void media.play().catch(ignore);
       const failure = await loaded(media, target, signal);
       if (!failure) {

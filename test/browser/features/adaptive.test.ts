@@ -12,6 +12,8 @@ import { DEMO, LIVE, LIVE_TEST, type MountedLayer, mountLayer, unmountLayers } f
 
 /** Six languages of one forest video, one audio adaptation set (DASH-IF test vectors). */
 const MULTI_LANGUAGE_DASH = 'https://dash.akamaized.net/dash264/TestCases/10a/1/iis_forest_short_poem_multi_lang_480p_single_adapt_aaclc_sidx.mpd';
+/** Five video sizes and audio in five languages (Shaka Player demo assets). */
+const QUALITIES_AND_LANGUAGES_DASH = 'https://storage.googleapis.com/shaka-demo-assets/angel-one/dash.mpd';
 
 interface Hls {
   readonly config: Readonly<Record<string, unknown>>;
@@ -117,8 +119,8 @@ describe('adaptive streaming', () => {
     expect(button?.textContent?.trim()).toBe('Settings');
     const order = [...mounted.root.querySelectorAll('.video-controls-row :is(.media-settings-button, .media-pip-button, .media-fullscreen-button, .cld-logo)')];
     expect(order.map((control) => control.className.match(/media-settings-button|media-pip-button|media-fullscreen-button|cld-logo/)?.[0])).toEqual([
-      'media-settings-button',
       'media-pip-button',
+      'media-settings-button',
       'media-fullscreen-button',
       'cld-logo',
     ]);
@@ -138,14 +140,54 @@ describe('adaptive streaming', () => {
     const [button] = settingsButtons(mounted) as unknown as [HTMLButtonElement];
     await expect.poll(() => getComputedStyle(button).visibility, LIVE).toBe('visible');
     button.focus();
-    await userEvent.keyboard('{Enter}'); // opens, on Quality
-    await userEvent.keyboard('{Enter}'); // into Quality, on Auto
+    await userEvent.keyboard('{Enter}'); // opens the qualities (no audio to choose: one click, as v4), on Auto
+    const quality = mounted.root.querySelector('.media-settings-button ~ .media-menu-popup [id$="-quality"]') as HTMLElement;
+    await expect.poll(() => quality.hasAttribute('data-open'), LIVE).toBe(true);
+    await expect.poll(() => quality.querySelector('[data-highlighted]')?.getAttribute('data-rendition'), LIVE).toBe('auto');
+    expect((quality.querySelector('.media-menu-back-item') as HTMLElement).hidden).toBe(true);
     await userEvent.keyboard('{ArrowDown}'); // the lowest rendition
     await userEvent.keyboard('{Enter}');
     const [lowest] = store(mounted).videoRenditionList;
     await expect.poll(() => store(mounted).videoRenditionList.find(({ selected }) => selected)?.id, LIVE).toBe(lowest?.id);
     await userEvent.keyboard('{Escape}');
     await expect.poll(() => document.activeElement, LIVE).toBe(button);
+  });
+
+  it('keeps the Settings page while there are qualities and audio tracks to choose', LIVE_TEST, async () => {
+    const mounted = mountLayer({ controls: true });
+    mounted.layer.source(QUALITIES_AND_LANGUAGES_DASH);
+    await loaded(mounted);
+    const audio = mounted.root.querySelector('[commandfor$="-audio"]') as HTMLElement;
+    await expect.poll(() => audio.hidden, LIVE).toBe(false);
+    await mounted.media.play();
+    const [button] = settingsButtons(mounted) as unknown as [HTMLButtonElement];
+    await expect.poll(() => getComputedStyle(button).visibility, LIVE).toBe('visible');
+    button.focus();
+    await userEvent.keyboard('{Enter}');
+    const popup = mounted.root.querySelector('.media-settings-button ~ .media-menu-popup') as HTMLElement;
+    // The Settings page, on Quality
+    await expect.poll(() => popup.querySelector('[data-highlighted]')?.getAttribute('commandfor') ?? '', LIVE).toMatch(/-quality$/);
+    await userEvent.keyboard('{Enter}'); // into Quality: the way back shows
+    const quality = popup.querySelector('[id$="-quality"]') as HTMLElement;
+    await expect.poll(() => quality.hasAttribute('data-open'), LIVE).toBe(true);
+    expect((quality.querySelector('.media-menu-back-item') as HTMLElement).hidden).toBe(false);
+  });
+
+  it('shows every quality whole in a 640x360 player after one click (v4)', LIVE_TEST, async () => {
+    const { mounted } = play(DEMO.seaTurtle, 'hls', { controls: true });
+    await loaded(mounted);
+    await expect.poll(() => qualityItems(mounted), LIVE).toBeGreaterThan(5);
+    await mounted.media.play();
+    const [button] = settingsButtons(mounted) as unknown as [HTMLButtonElement];
+    await expect.poll(() => getComputedStyle(button).visibility, LIVE).toBe('visible');
+    await userEvent.click(button); // one click, as v4
+    const items = [...mounted.root.querySelectorAll('media-quality-radio-group media-menu-radio-item')];
+    const popup = (items[0] as Element).closest('.media-menu-popup') as HTMLElement;
+    // Settled: the open animation scales the popup
+    await expect
+      .poll(() => (items.at(-1) as Element).getBoundingClientRect().bottom <= popup.getBoundingClientRect().bottom, LIVE)
+      .toBe(true);
+    expect(popup.getBoundingClientRect().top).toBeGreaterThanOrEqual(mounted.root.getBoundingClientRect().top);
   });
 
   it('adds nothing for a progressive source', LIVE_TEST, async () => {

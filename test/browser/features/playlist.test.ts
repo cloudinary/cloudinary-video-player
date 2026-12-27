@@ -176,6 +176,9 @@ describe('upcoming-video card', () => {
       .toEqual(['Next up', DEMO.dog, null]);
     // The next item's poster (the next test checks it is the same URL)
     expect(card.querySelector('img')?.src).toMatch(/^https:/);
+    // One line, as v4: "Next up: <title>" and the next icon, a button named "Next video"
+    const top = (selector: string): number => Math.round((card.querySelector(selector) as HTMLElement).getBoundingClientRect().top);
+    expect([top('.media-dialog-title'), nameOf(card.querySelector('button'))]).toEqual([top('.media-dialog-description'), 'Next video']);
 
     // Gone just before the end, while the item is still the current one
     await seekToEnd(mounted, 1);

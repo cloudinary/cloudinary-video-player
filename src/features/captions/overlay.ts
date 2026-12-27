@@ -33,8 +33,11 @@ export function createOverlay(container: Element, options: TextTrackOptions): Ov
   overlay.setAttribute('aria-live', 'off');
   overlay.setAttribute('aria-atomic', 'true');
   Object.assign(overlay.dataset, place(gravity));
-  // v4 `box`: the size, then a move relative to that size
-  if (box) setStyle(overlay, { translate: `${box.x || 0} ${box.y || 0}`, ...(box.width && { width: box.width }), ...(box.height && { height: box.height }) });
+  // v4 `box`: the size, then a move relative to that size, from the top left of the player (never moved by the controls)
+  if (box) {
+    overlay.dataset.box = '';
+    setStyle(overlay, { translate: `${box.x || 0} ${box.y || 0}`, ...(box.width && { width: box.width }), ...(box.height && { height: box.height }) });
+  }
   const textStyle: Style = { ...(fontFace && { 'font-family': fontFace }), ...(fontSize && { 'font-size': fontSize }), ...style };
   container.querySelector('media-controls')?.before(overlay);
 

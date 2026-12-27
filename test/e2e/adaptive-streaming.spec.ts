@@ -11,7 +11,8 @@ const region = (page: Page, n: number): Locator => playerRegion(page, `Adaptive 
 /** The adaptive feature chunk: `chunks/` on the CDN, `assets/` in the npm build of the examples. */
 const ADAPTIVE_CHUNK = /\/(chunks|assets)\/adaptive-[\w-]+\.js$/;
 
-/** Opens the settings menu of player `n`, then one of its parts, and returns the choices in it. */
+/** Opens the settings menu of player `n`, then one of its parts, and returns the choices in it. With one part only,
+ *  the first click opens its list (v4), so the part's row is clicked only when the list is not open yet. */
 async function openSettings(page: Page, n: number, part: 'Quality' | 'Audio'): Promise<Locator> {
   // The controls hide while the pointer is away from the player: a pointer move over it shows them.
   // `force`: the controls on top of the video take the pointer, which is the point.
@@ -19,8 +20,9 @@ async function openSettings(page: Page, n: number, part: 'Quality' | 'Audio'): P
   const settings = region(page, n).getByRole('button', { name: 'Settings' });
   await expect(settings).toBeVisible();
   await settings.click();
-  await region(page, n).getByRole('menuitem', { name: new RegExp(`^${part}`) }).click();
-  return region(page, n).getByRole('menuitemradio');
+  const choices = region(page, n).getByRole('menuitemradio');
+  await choices.first().waitFor({ timeout: 2000 }).catch(() => region(page, n).getByRole('menuitem', { name: new RegExp(`^${part}`) }).click());
+  return choices;
 }
 
 /** The video heights in an HLS multivariant playlist or a DASH manifest, smallest first. */

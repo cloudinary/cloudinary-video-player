@@ -16,6 +16,11 @@ it('fills the track up to the current time', LIVE_TEST, async () => {
   const fill = root.querySelector('.media-time-slider-fill');
   expect(width(track)).toBeGreaterThan(100);
   await expect.poll(() => width(fill) / width(track), LIVE).toBeCloseTo(0.5, 1);
+  // From one end of the track to the other, as v4 (the thumb's width does not shift it)
+  media.currentTime = 0;
+  await expect.poll(() => width(fill), LIVE).toBe(0);
+  media.currentTime = media.duration;
+  await expect.poll(() => width(fill), LIVE).toBeCloseTo(width(track), 0);
 });
 
 const frame = (): Promise<number> => new Promise((resolve) => requestAnimationFrame(resolve));

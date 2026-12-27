@@ -4,8 +4,32 @@
   display: contents;
 }
 
+/* As v4: centered, the info icon before the title, and the message in a smaller size. */
+.cld-error-display > .media-dialog-popup {
+  max-width: none;
+  justify-items: center;
+  text-align: center;
+  text-wrap: balance;
+}
+
+/* The icon goes above the title when they do not fit on one line. */
+.cld-error-display .media-dialog-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0 calc(var(--media-spacing) * 3);
+}
+
+.cld-error-display-icon {
+  flex: none;
+  width: calc(var(--media-spacing) * 7);
+  height: calc(var(--media-spacing) * 7);
+}
+
 /* A public ID has no spaces: break it inside small players. */
 .cld-error-display-message {
+  font-size: calc(var(--media-spacing) * 3);
   overflow-wrap: anywhere;
 }
 

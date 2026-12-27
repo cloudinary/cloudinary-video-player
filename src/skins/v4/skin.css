@@ -522,8 +522,14 @@
   }
 
   .media-skin:is([data-preset="video"], [data-preset="live-video"])[data-theme="compat"] {
-    /* No scrim over the video, as v4: the control bar and the title bar have their own surfaces (T081) */
-    --media-controls-gradient: none;
+    /* The v4 scrim: from the top of the control bar (about 12 spacing units high), the base color at 40% fading to
+       transparent 5rem up; dark in the dark skin, light in the light skin. It shows with the controls. */
+    --media-controls-gradient: linear-gradient(
+      to top,
+      transparent calc(var(--media-spacing) * 12),
+      color-mix(in srgb, var(--media-backdrop) 40%, transparent) calc(var(--media-spacing) * 12),
+      transparent calc(var(--media-spacing) * 12 + 5rem)
+    );
     --media-caption-controls-y: calc(var(--media-spacing) * -18);
   }
 
@@ -597,7 +603,8 @@
     --media-scrollbar-thumb-color: rgb(255 255 255 / 0.3);
     --media-shadow-surface: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
     --media-spacing: calc(var(--media-scale-unit, 16px) / 4);
-    --media-video-border-radius: var(--media-border-radius, 0.75rem);
+    /* Square, as v4; `--media-border-radius` rounds it */
+    --media-video-border-radius: var(--media-border-radius, 0);
     --media-button-highlight: rgb(255 255 255 / 0.15);
 
     --media-backdrop-filter-surface: none;
@@ -1689,10 +1696,8 @@
     :where(.media-skin[data-theme="compat"][data-preset="video"]) .media-menu-popup {
       z-index: 20;
       height: var(--media-menu-height);
-      max-height: min(
-        var(--media-menu-available-height, calc(var(--media-spacing) * 56)),
-        calc(var(--media-spacing) * 56)
-      );
+      /* All the free height, not 56 spacing units (Compat): the v4 quality list shows whole at 640x360 */
+      max-height: var(--media-menu-available-height, calc(var(--media-spacing) * 56));
       width: var(--media-menu-width);
       max-width: var(--media-menu-available-width);
       min-width: calc(var(--media-spacing) * 44);
@@ -1815,17 +1820,15 @@
       width: 100%;
       margin-block: calc(var(--media-spacing) * -2.5) calc(var(--media-spacing) * -1.5);
     }
+    /* Bigger than v4 (160 px) on a big player, rounded, with a slim edge in the color of the time label */
     :where(.media-skin[data-theme="compat"][data-preset="video"]) .media-slider-thumbnail {
-      max-width: calc(var(--media-spacing) * 39);
+      max-width: var(--cld-thumbnail-width);
       background-color: color-mix(in srgb, var(--media-background) 50%, transparent);
-      border-radius: 0.375rem;
+      border-radius: 0.5rem;
       display: block;
       overflow: hidden;
       box-shadow:
-        0 0 #0000,
-        0 0 #0000,
-        0 0 #0000,
-        0 0 #0000,
+        0 0 0 1px var(--cld-surface),
         0 10px 15px -3px #0000001a,
         0 4px 6px -4px #0000001a;
     }
@@ -1960,6 +1963,8 @@
 
     /* The AI highlights graph (highlights-graph feature), above the track while the slider is in use, as v4 */
     :where(.media-skin[data-theme="compat"][data-preset="video"]) .cld-highlights-graph {
+      /* v4: the text color at 30%, translucent over the video */
+      color: color-mix(in srgb, currentColor 30%, transparent);
       pointer-events: none;
       opacity: 0;
       height: calc(var(--media-spacing) * 5);
@@ -2026,8 +2031,10 @@
     }
 
     :where(.media-skin[data-theme="compat"][data-preset="video"]) .media-time-slider-preview {
+      /* 30% of the player, 160 px to 288 px: 192 px at 640 px */
+      --cld-thumbnail-width: clamp(calc(var(--media-spacing) * 40), 30cqi, calc(var(--media-spacing) * 72));
       pointer-events: none;
-      max-width: calc(var(--media-spacing) * 39);
+      max-width: var(--cld-thumbnail-width);
       transform-origin: bottom;
       transform: scale(var(--media-hidden-popup-scale));
       justify-items: center;
@@ -2172,17 +2179,15 @@
       flex-shrink: 0;
     }
 
+  /* Bigger than v4 (160 px) on a big player, rounded, with a slim edge in the color of the time label */
   :where(.media-skin[data-theme="compat"][data-preset="video"]) .media-slider-thumbnail {
-    max-width: calc(var(--media-spacing) * 39);
+    max-width: var(--cld-thumbnail-width);
     background-color: color-mix(in srgb, var(--media-background) 50%, transparent);
-    border-radius: 0.375rem;
+    border-radius: 0.5rem;
     display: block;
     overflow: hidden;
     box-shadow:
-      0 0 #0000,
-      0 0 #0000,
-      0 0 #0000,
-      0 0 #0000,
+      0 0 0 1px var(--cld-surface),
       0 10px 15px -3px #0000001a,
       0 4px 6px -4px #0000001a;
   }
@@ -2583,14 +2588,16 @@
       display: none;
     }
 
-    /* The speed button (`playbackRates`), from the Compat audio skin: the rate label fits the button */
+    /* The speed button (`playbackRates`), from the Compat audio skin: the rate label fits the button. v4 size: 18 px
+       for "1×", smaller for a longer rate. */
     :where(.media-skin[data-theme="compat"][data-preset="video"]) .media-playback-rate-button {
+      font-size: calc(var(--media-spacing) * 4.5);
       font-variant-numeric: tabular-nums;
     }
 
     @supports not (text-fit: shrink) {
       :where(.media-skin[data-theme="compat"][data-preset="video"]) .media-playback-rate-button {
-        font-size: min(1em, calc(4em / (var(--media-playback-rate-length, 3) + 1)));
+        font-size: min(calc(var(--media-spacing) * 4.5), calc(var(--media-spacing) * 13 / (var(--media-playback-rate-length, 3) + 1)));
       }
     }
 
@@ -2675,9 +2682,9 @@
       }
     }
 
-    /* Captions (T093): the own renderer over the video, under the controls. Bottom captions move up with the
-       controls, as native ones do (`--media-caption-track-y`). The v4 look: bold text with a shadow, 5% of the player
-       height, at most 3.5% of its width. Each theme is a class, so a page can add its own (v4). */
+    /* Captions (T093): the own renderer over the video, under the controls. Bottom captions stay above the control
+       bar, also while it hides, as v4 (no jump on hover). The v4 look: semibold-looking text with a shadow, 5% of the
+       height above the control bar, at most 3.5% of the width. Each theme is a class, so a page can add its own (v4). */
     :where(.media-skin[data-theme="compat"][data-preset="video"]) .cld-captions {
       position: absolute;
       inset: 0;
@@ -2695,8 +2702,17 @@
     }
 
     :where(.media-skin[data-theme="compat"][data-preset="video"]) .cld-captions[data-y="bottom"] {
-      transform: translateY(var(--media-caption-track-y));
-      transition: transform var(--media-caption-track-duration) ease-out var(--media-caption-track-delay);
+      transform: translateY(var(--media-caption-controls-y));
+    }
+
+    /* `box`: where the integrator put it, from the top left of the player (v4) */
+    :where(.media-skin[data-theme="compat"][data-preset="video"]) .cld-captions[data-box] {
+      transform: none;
+    }
+
+    /* `controls: false`: no control bar to keep clear of (v4) */
+    :where(.media-skin[data-theme="compat"][data-preset="video"]) .cld-captions[data-y="bottom"]:has(~ media-controls[style*="display: none"]) {
+      transform: none;
     }
 
     :where(.media-skin[data-theme="compat"][data-preset="video"]) .cld-captions[data-y="top"] {
@@ -2719,7 +2735,8 @@
 
     :where(.media-skin[data-theme="compat"][data-preset="video"]) .cld-captions-cue {
       max-width: 100%;
-      font-size: min(5cqh, 3.5cqw);
+      /* v4: 5% of the height less 5em (the control bar), so 15 px in a 360 px high player */
+      font-size: min(calc(5cqh - 0.125rem), 3.5cqw);
       white-space: pre-line;
     }
 
@@ -2727,7 +2744,8 @@
       display: inline-block;
       padding: 0.1em 0.3em;
       border-radius: 0.2em;
-      font-weight: 700;
+      /* v4 asked for 700 but loaded Inter 400 only, so the browser drew a lighter, synthetic bold */
+      font-weight: 500;
       text-shadow: 0 0 0.2em rgb(0 0 0 / 0.8);
     }
 
@@ -2821,25 +2839,45 @@
       gap: calc(var(--media-spacing) * 2);
     }
 
-    /* The upcoming-video card (playlist), as v4: a compact card, a share of the player width, with the next item's
-       title on two lines at most, and a click anywhere on it plays the next item: the "Next video" button's `::after` covers the
-       card, so the card stays one control with one name */
+    /* The upcoming-video card (playlist), as v4: one line, "Next up: <title>" and the next icon, a share of the
+       player width, with the next item's poster above it on a large player. A click anywhere on it plays the next
+       item: the "Next video" button's `::after` covers the card, so the card stays one control with one name */
     :where(.media-skin[data-theme="compat"][data-preset="video"]) .cld-overlay:not([data-placement="full"]) > .cld-upcoming {
       width: 38.7%;
-      max-width: none;
-      gap: calc(var(--media-spacing) * 2);
-      padding: calc(var(--media-spacing) * 3);
+      /* v4: 30em */
+      max-width: calc(var(--media-spacing) * 120);
+      grid-template-columns: auto minmax(0, 1fr) auto;
+      align-items: center;
+      gap: 0 calc(var(--media-spacing) * 1);
+      padding: calc(var(--media-spacing) * 0.5);
+      padding-inline-start: calc(var(--media-spacing) * 3);
     }
 
-    :where(.media-skin[data-theme="compat"][data-preset="video"]) .cld-upcoming > .media-dialog-description {
-      display: -webkit-box;
+    :where(.media-skin[data-theme="compat"][data-preset="video"]) .cld-upcoming > .cld-overlay-image {
+      grid-column: 1 / -1;
+      margin-block-end: calc(var(--media-spacing) * 0.5);
+      margin-inline-start: calc(var(--media-spacing) * -2.5);
+      max-width: calc(100% + var(--media-spacing) * 3);
+    }
+
+    :where(.media-skin[data-theme="compat"][data-preset="video"]) .cld-upcoming > :is(.media-dialog-title, .media-dialog-description) {
       overflow: hidden;
-      -webkit-box-orient: vertical;
-      -webkit-line-clamp: 2;
+      font-size: calc(var(--media-spacing) * 3.75);
+      font-weight: 400;
+      line-height: 1.5;
+      white-space: nowrap;
+      text-overflow: ellipsis;
+    }
+
+    :where(.media-skin[data-theme="compat"][data-preset="video"]) .cld-upcoming > .media-dialog-title::after {
+      content: ':';
     }
 
     :where(.media-skin[data-theme="compat"][data-preset="video"]) .cld-upcoming .media-button {
       position: static;
+      height: auto;
+      padding: var(--media-spacing);
+      border-width: 0 !important;
     }
 
     :where(.media-skin[data-theme="compat"][data-preset="video"]) .cld-upcoming .media-button::after {
@@ -2848,27 +2886,25 @@
       inset: 0;
     }
 
-    /* A small player keeps the text, smaller and the item's title on one line: the image goes (v4: under 768px) */
+    /* A small player has no poster (v4: under 768px) */
     @container media-root (width < 42rem) {
       :where(.media-skin[data-theme="compat"][data-preset="video"]) .cld-upcoming > .cld-overlay-image {
         display: none;
-      }
-
-      :where(.media-skin[data-theme="compat"][data-preset="video"]) .cld-upcoming > .media-dialog-title {
-        font-size: 1rem;
-        line-height: 1.25;
-      }
-
-      :where(.media-skin[data-theme="compat"][data-preset="video"]) .cld-upcoming > .media-dialog-description {
-        -webkit-line-clamp: 1;
       }
     }
 
     /* The recommendations end screen (T102), as v4: the first item large, with its text beside the poster, and the
        others as tiles under it, in a wider dialog. The title button of an item covers the item with its `::after`: the
        hover tint and the focus ring are on the whole item. */
+    /* v4: the end screen takes the place of the title and the controls; its close button and `Escape` bring them back */
+    :where(.media-skin[data-theme="compat"][data-preset="video"]):has(> .cld-overlays > .cld-overlay:not([hidden]) .cld-recommendations) > media-controls {
+      display: none;
+    }
+
     :where(.media-skin[data-theme="compat"][data-preset="video"]) .cld-overlay-popup:has(> .cld-recommendations) {
-      max-width: calc(var(--media-spacing) * 180);
+      /* v4: 85% of the player */
+      width: 85%;
+      max-width: none;
       padding-block: calc(var(--media-spacing) * 4);
       padding-inline-start: calc(var(--media-spacing) * 4);
     }
@@ -3130,7 +3166,8 @@
       }
     }
 
-    /* Full text color, not 0.7 (Compat): dimmed, the duration was 3.76:1 on the dark bar over a white frame (FR-019) */
+    /* Full text color, not 0.7 (Compat) or 0.8 (v4): dimmed, the duration was 3.76:1 (4.3:1 at 0.8) on the dark bar
+       over a white frame (FR-019) */
     :where(.media-skin[data-theme="compat"][data-preset="video"]) .media-time-duration-value {
       display: none;
     }
@@ -3145,10 +3182,12 @@
       }
     }
 
+    /* v4: light (300), with wider spaces around the "/" */
     :where(.media-skin[data-theme="compat"][data-preset="video"]) .media-time-group {
       align-items: center;
-      gap: var(--media-spacing);
+      gap: calc(var(--media-spacing) * 2);
       padding-inline: calc(var(--media-spacing) * 1.5);
+      font-weight: 300;
       font-variant-numeric: tabular-nums;
       flex-shrink: 0;
       display: flex;

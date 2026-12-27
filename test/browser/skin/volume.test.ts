@@ -27,4 +27,15 @@ describe('volume pop-up', () => {
     await expect.poll(() => mounted.media.muted, LIVE).toBe(!muted);
     expect(open()).toBe(true);
   });
+
+  it.each(['mp4', 'hls', 'dash'])('shows a muted %s source as muted, and one click unmutes it', async (sourceType) => {
+    const mounted = mountLayer({ controls: true, muted: true });
+    mounted.layer.source(DEMO.seaTurtle, { sourceTypes: [sourceType] });
+    await expect.poll(() => mounted.count('videoload'), LIVE).toBe(1);
+    const mute = mounted.root.querySelector('.video-controls-bottom .media-mute-button') as HTMLElement;
+    await expect.poll(() => mute.getAttribute('data-volume-level'), LIVE).toBe('off');
+
+    mute.click();
+    await expect.poll(() => mounted.media.muted, LIVE).toBe(false);
+  }, LIVE_TEST.timeout);
 });
