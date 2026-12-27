@@ -110,6 +110,17 @@ export function addSettingsMenu(player: HTMLElement): () => void {
   const fragment = document.createRange().createContextualFragment(template(`cld-vp-settings-${++menus}`));
   const elements = [...fragment.children];
   const end = player.querySelector('.video-controls-row > .video-controls-group:last-child') as Element;
+  const menu = fragment.querySelector('media-menu') as HTMLElement;
+  const rows = [...menu.querySelectorAll<HTMLElement>(':scope > media-menu-content > media-menu-item')];
+  // One click, as v4: with one choice only (mostly Quality, no Audio), the menu opens its list as it focuses its row,
+  // so the keyboard follows, and hides the way back to a page of one row
+  for (const row of rows) {
+    row.addEventListener('focus', () => {
+      const single = rows.filter(({ hidden }) => !hidden).length === 1;
+      for (const back of menu.querySelectorAll<HTMLElement>('.media-menu-back-item, .media-menu-separator')) back.hidden = single;
+      if (single) row.click();
+    });
+  }
   // After picture-in-picture, before fullscreen (the v4 order), so the logo stays last whichever loads first
   end.insertBefore(fragment, end.querySelector(':scope > media-fullscreen-button'));
   return () => {
