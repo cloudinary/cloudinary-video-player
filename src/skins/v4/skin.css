@@ -3155,7 +3155,8 @@
       }
     }
 
-    /* Full text color, not 0.7 (Compat): dimmed, the duration was 3.76:1 on the dark bar over a white frame (FR-019) */
+    /* Full text color, not 0.7 (Compat) or 0.8 (v4): dimmed, the duration was 3.76:1 (4.3:1 at 0.8) on the dark bar
+       over a white frame (FR-019) */
     :where(.media-skin[data-theme="compat"][data-preset="video"]) .media-time-duration-value {
       display: none;
     }
@@ -3170,10 +3171,12 @@
       }
     }
 
+    /* v4: light (300), with wider spaces around the "/" */
     :where(.media-skin[data-theme="compat"][data-preset="video"]) .media-time-group {
       align-items: center;
-      gap: var(--media-spacing);
+      gap: calc(var(--media-spacing) * 2);
       padding-inline: calc(var(--media-spacing) * 1.5);
+      font-weight: 300;
       font-variant-numeric: tabular-nums;
       flex-shrink: 0;
       display: flex;

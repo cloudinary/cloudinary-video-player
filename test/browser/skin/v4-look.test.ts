@@ -30,3 +30,9 @@ it('has square corners, as v4', () => {
   const mounted = mountLayer({ controls: true });
   expect(style(mounted, 'media-container').borderTopLeftRadius).toBe('0px');
 });
+
+it('shows the time light, with wide spaces around the "/", and the duration in the full text color (v4, AA)', LIVE_TEST, async () => {
+  const mounted = await started();
+  const group = style(mounted, '.media-time-group');
+  expect([group.fontWeight, group.columnGap, style(mounted, '.media-time-duration-value').opacity]).toEqual(['300', '8px', '1']);
+});
