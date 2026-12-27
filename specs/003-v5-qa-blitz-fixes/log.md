@@ -114,9 +114,10 @@
   replace `<media-time>` for no gain).
 - Speed label 18 px ("1×"), a long rate keeps the earlier size so it fits. Settings after picture-in-picture
   (v4 order: speed, picture-in-picture, settings, fullscreen). The "×" glyph stays (D8, open).
-- Quality list: the menu takes all the free height (no 224 px cap), so 1080p shows at 640x360. Still two clicks
-  (settings, then Quality): one click needs a quality-only button, a design change for the user to decide. The
-  "Auto (360…" cut of the QA shot does not show in the tests (Inter loaded, the label fits); a test guards it.
+- Quality list: the menu takes all the free height (no 224 px cap), so 1080p shows at 640x360. One click, as v4
+  (the user's choice): with one choice only, the gear opens that list and hides the way back. With Quality and
+  Audio both, the Settings page stays. Rejected: a separate quality button (a second menu, one more bar button).
+  The "Auto (360…" cut of the QA shot did not show in the tests; that hint now shows only with both choices.
 - Captions, defaults: 15 px at 360 px high (5% of the height less the control bar, as v4), weight 500 (v4 asked
   for 700 but loaded Inter 400 only, so the browser drew a lighter synthetic bold), fixed above the control bar also
   while it hides, near the bottom edge without controls. A `box` is no longer moved by the control bar.
