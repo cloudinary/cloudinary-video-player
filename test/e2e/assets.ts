@@ -33,6 +33,13 @@ export const assets = {
     profile: 'demo-profile',
     profileUrl: 'https://res.cloudinary.com/prod/_applet_/video_service/video_player_profiles/demo-profile.json',
   },
+  /** The `saved-config` preset: a video with a saved configuration (colors, chapters, title) and a saved poster. */
+  prodSavedConfig: {
+    cloudName: 'prod',
+    publicId: 'cloudinary-marketing-video',
+    colors: { accent: '#348BCE', base: '#3245BF' },
+    configUrl: 'https://res.cloudinary.com/prod/_applet_/video_service/video_player_config/video/upload/Y2xvdWRpbmFyeS1tYXJrZXRpbmctdmlkZW8=.json',
+  },
   /**
    * Public test streams from other hosts: Cloudinary has no public sample of these formats (the v4
    * demos had no AES-128 sample). The owner has not approved them yet.
