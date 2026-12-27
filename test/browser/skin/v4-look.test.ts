@@ -1,5 +1,5 @@
 // The v4 look of the default skin: details that the QA comparison with v4 found (square corners, the scrim over the
-// control bar, the time text, the speed label and the button order).
+// control bar, the time text, the speed label, the button order and the replay icon).
 import { afterEach, expect, it } from 'vitest';
 import '../../../src/shell/shell.css';
 import { DEMO, LIVE, LIVE_TEST, type MountedLayer, mountLayer, unmountLayers } from '../helpers/layer.ts';
@@ -47,4 +47,12 @@ it('shows the speed label in the v4 size, 18 px for "1×", smaller for a longer 
   mounted.media.playbackRate = 1.25;
   await expect.poll(() => label.textContent, LIVE).toContain('1.25');
   expect(label.scrollWidth).toBeLessThanOrEqual(button.clientWidth);
+});
+
+it('draws the replay icon with the arrow of the v4 seek buttons', async () => {
+  const mounted = mountLayer({ controls: true, showJumpControls: true });
+  const svg = (selector: string): string | undefined =>
+    (mounted.root.querySelector(selector)?.shadowRoot ?? mounted.root.querySelector(selector))?.querySelector('svg path')?.getAttribute('d')?.split('Z')[0];
+  await expect.poll(() => svg('.video-controls-center-play .media-play-button-restart-icon')).toBeDefined();
+  expect(svg('.video-controls-center-play .media-play-button-restart-icon')).toBe(svg('[name="seek-backward"]'));
 });
