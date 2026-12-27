@@ -26,3 +26,7 @@ it('draws the v4 scrim over the control bar while it shows', LIVE_TEST, async ()
   expect(getComputedStyle(backdrop).backgroundImage).toMatch(/^linear-gradient/);
   await expect.poll(() => backdrop.checkVisibility({ visibilityProperty: true }), LIVE).toBe(true);
 });
+it('has square corners, as v4', () => {
+  const mounted = mountLayer({ controls: true });
+  expect(style(mounted, 'media-container').borderTopLeftRadius).toBe('0px');
+});

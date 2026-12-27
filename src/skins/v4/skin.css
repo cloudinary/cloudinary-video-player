@@ -603,7 +603,8 @@
     --media-scrollbar-thumb-color: rgb(255 255 255 / 0.3);
     --media-shadow-surface: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
     --media-spacing: calc(var(--media-scale-unit, 16px) / 4);
-    --media-video-border-radius: var(--media-border-radius, 0.75rem);
+    /* Square, as v4; `--media-border-radius` rounds it */
+    --media-video-border-radius: var(--media-border-radius, 0);
     --media-button-highlight: rgb(255 255 255 / 0.15);
 
     --media-backdrop-filter-surface: none;
