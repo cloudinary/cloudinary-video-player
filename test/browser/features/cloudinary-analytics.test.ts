@@ -49,7 +49,7 @@ function start(
   const on = (event: string, handler: () => void): void => {
     if (event === 'videoload' && loaded) handler();
   };
-  const ctx = { media, options: { cloudinaryAnalytics }, source: { publicId, type, cloud: { cloudName: 'demo' } }, signal, on };
+  const ctx = { media, options: { cloudinaryAnalytics }, source: { publicId, type, cloud: { cloudName: 'demo' } }, signal, on, currentUrl: () => media.currentSrc };
   const teardown = setup(ctx as unknown as FeatureContext) ?? (() => {});
   teardowns.push(teardown);
   return teardown;
@@ -158,6 +158,9 @@ describe('Cloudinary analytics', () => {
     expect(second.slice(1, -1).sort()).toEqual(['loadMetadata', 'pause', 'play']);
     const loadMetadata = beacons[1]?.events.find(({ eventName }) => eventName === 'loadMetadata');
     expect(loadMetadata?.eventDetails.videoDuration).toBe(duration);
+    // The manifest, not the `blob:` URL that hls.js puts on the `<video>`
+    expect(beacons[0]?.events[0]?.eventDetails.videoUrl).toMatch(/^https:.*\/dog\.m3u8\b/);
+    expect(beacons[1]?.events[0]?.eventDetails.videoUrl).toMatch(/^https:.*\/sea_turtle\.m3u8\b/);
     expect(beacons.map(({ events: [viewStart] }) => (viewStart?.eventDetails.customerData as { videoData?: unknown } | undefined)?.videoData)).toEqual([
       { cloudName: 'demo', publicId: DEMO.dog },
       { cloudName: 'demo', publicId: DEMO.seaTurtle },
