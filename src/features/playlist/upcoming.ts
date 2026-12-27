@@ -6,10 +6,20 @@ import type { PlaylistItem, PlaylistLink } from '../../core/playlist/types.js';
 import { showsUpcoming } from '../../core/playlist/upcoming.js';
 import type { Source } from '../../core/source/types.js';
 import type { FeatureContext } from '../../player/context.js';
-import { playerText } from '../shared/text.js';
+import { HIDDEN_LABEL, playerText } from '../shared/text.js';
 
 /** What the card needs from the layer: the overlay feature, and an item's source (its poster and title). */
 export type UpcomingContext = Pick<FeatureContext, 'media' | 'emit' | 'addOverlay' | 'sourceOf'>;
+
+/** The next icon of the control bar's next button, with the button's name as hidden text (v4: an icon alone). */
+function nextLabel(): DocumentFragment {
+  const icon = Object.assign(document.createElement('media-icon'), { className: 'media-button-icon' });
+  icon.setAttribute('family', 'compat');
+  icon.setAttribute('name', 'next-item');
+  const label = document.createDocumentFragment();
+  label.append(icon, playerText('playlist.next', 'Next video', HIDDEN_LABEL));
+  return label;
+}
 
 // Video.js has no text for these: English until a locale has one
 function cardOf(item: PlaylistItem, { info, poster }: Source, playNext: () => void): OwnOverlaySpec {
@@ -23,7 +33,7 @@ function cardOf(item: PlaylistItem, { info, poster }: Source, playNext: () => vo
       ...(poster && { image: poster.url }),
       title: playerText('playlist.nextUp', 'Next up'),
       text: info.title || item.publicId,
-      actions: [{ label: playerText('playlist.next', 'Next video'), onClick: playNext }],
+      actions: [{ label: nextLabel(), onClick: playNext }],
     },
   };
 }
