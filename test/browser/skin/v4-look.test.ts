@@ -49,10 +49,8 @@ it('shows the speed label in the v4 size, 18 px for "1×", smaller for a longer 
   expect(label.scrollWidth).toBeLessThanOrEqual(button.clientWidth);
 });
 
-it('draws the replay icon with the arrow of the v4 seek buttons', async () => {
-  const mounted = mountLayer({ controls: true, showJumpControls: true });
-  const svg = (selector: string): string | undefined =>
-    (mounted.root.querySelector(selector)?.shadowRoot ?? mounted.root.querySelector(selector))?.querySelector('svg path')?.getAttribute('d')?.split('Z')[0];
-  await expect.poll(() => svg('.video-controls-center-play .media-play-button-restart-icon')).toBeDefined();
-  expect(svg('.video-controls-center-play .media-play-button-restart-icon')).toBe(svg('[name="seek-backward"]'));
+it('draws the v4 replay icon (Material Design `ic_replay`) on the big button', async () => {
+  const mounted = mountLayer({ controls: true });
+  const icon = mounted.root.querySelector('.video-controls-center-play .media-play-button-restart-icon') as HTMLElement;
+  await expect.poll(() => (icon.shadowRoot ?? icon).querySelector('svg path')?.getAttribute('d')).toMatch(/^M12 5V1L7 6l5 5V7/);
 });
