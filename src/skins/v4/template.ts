@@ -39,7 +39,7 @@ export const skinTemplate = (id: string): string => `
 </media-controls-group>
 <div class="video-controls-bottom video-controls-video-bottom">
 <div class="video-controls-slider-row">
-<media-time-slider class="media-time-slider" thumb-alignment="edge">
+<media-time-slider class="media-time-slider" thumb-alignment="center">
 <media-slider-track class="media-time-slider-track">
 <media-slider-buffer class="media-time-slider-buffer">
 </media-slider-buffer>
