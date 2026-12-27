@@ -1820,17 +1820,15 @@
       width: 100%;
       margin-block: calc(var(--media-spacing) * -2.5) calc(var(--media-spacing) * -1.5);
     }
+    /* Bigger than v4 (160 px) on a big player, rounded, with a slim light edge that shows on any frame */
     :where(.media-skin[data-theme="compat"][data-preset="video"]) .media-slider-thumbnail {
-      max-width: calc(var(--media-spacing) * 39);
+      max-width: var(--cld-thumbnail-width);
       background-color: color-mix(in srgb, var(--media-background) 50%, transparent);
-      border-radius: 0.375rem;
+      border-radius: 0.5rem;
       display: block;
       overflow: hidden;
       box-shadow:
-        0 0 #0000,
-        0 0 #0000,
-        0 0 #0000,
-        0 0 #0000,
+        0 0 0 1px color-mix(in srgb, var(--media-foreground) 70%, transparent),
         0 10px 15px -3px #0000001a,
         0 4px 6px -4px #0000001a;
     }
@@ -2033,8 +2031,10 @@
     }
 
     :where(.media-skin[data-theme="compat"][data-preset="video"]) .media-time-slider-preview {
+      /* 30% of the player, 160 px to 288 px: 192 px at 640 px */
+      --cld-thumbnail-width: clamp(calc(var(--media-spacing) * 40), 30cqi, calc(var(--media-spacing) * 72));
       pointer-events: none;
-      max-width: calc(var(--media-spacing) * 39);
+      max-width: var(--cld-thumbnail-width);
       transform-origin: bottom;
       transform: scale(var(--media-hidden-popup-scale));
       justify-items: center;
@@ -2178,17 +2178,15 @@
       flex-shrink: 0;
     }
 
+  /* Bigger than v4 (160 px) on a big player, rounded, with a slim light edge that shows on any frame */
   :where(.media-skin[data-theme="compat"][data-preset="video"]) .media-slider-thumbnail {
-    max-width: calc(var(--media-spacing) * 39);
+    max-width: var(--cld-thumbnail-width);
     background-color: color-mix(in srgb, var(--media-background) 50%, transparent);
-    border-radius: 0.375rem;
+    border-radius: 0.5rem;
     display: block;
     overflow: hidden;
     box-shadow:
-      0 0 #0000,
-      0 0 #0000,
-      0 0 #0000,
-      0 0 #0000,
+      0 0 0 1px color-mix(in srgb, var(--media-foreground) 70%, transparent),
       0 10px 15px -3px #0000001a,
       0 4px 6px -4px #0000001a;
   }
