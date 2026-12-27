@@ -81,18 +81,22 @@ describe('recommendations end screen', () => {
     await expect.poll(() => mounted.media.paused, LIVE).toBe(false);
   });
 
-  it('goes on a replay and on `Escape`, and shows again at the next end', LIVE_TEST, async () => {
+  it('goes on a replay and on `Escape`, and shows again at the next end; the controls hide while it shows (v4)', LIVE_TEST, async () => {
     const mounted = load(ITEMS);
+    const controls = (): boolean => (mounted.root.querySelector('.video-controls-bottom') as HTMLElement).checkVisibility();
     await end(mounted);
     await expect.poll(() => shown(mounted), LIVE).toBe(true);
+    expect(controls()).toBe(false);
     await mounted.media.play();
     await expect.poll(() => shown(mounted), LIVE).toBe(false);
+    expect(controls()).toBe(true);
 
     await end(mounted);
     await expect.poll(() => shown(mounted), LIVE).toBe(true);
     (popupOf(mounted) as HTMLElement).focus();
     await userEvent.keyboard('{Escape}');
     expect(shown(mounted)).toBe(false);
+    expect(controls()).toBe(true);
   });
 
   it('takes the items from a function, also async', LIVE_TEST, async () => {

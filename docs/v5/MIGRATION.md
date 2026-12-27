@@ -180,7 +180,6 @@ New: `addOverlay(spec)` shows your own content over the video.
   fill the container.
 - The control bar stays on one line on a narrow player: the jump buttons hide under 30rem (480 px), picture-in-picture
   under 22.5rem and the speed button under 17.5rem. Their keys and gestures still work.
-- The controls stay usable under the recommendations end screen (v4 hid them).
 
 ### Error display
 

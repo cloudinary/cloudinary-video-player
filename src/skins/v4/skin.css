@@ -2867,8 +2867,15 @@
     /* The recommendations end screen (T102), as v4: the first item large, with its text beside the poster, and the
        others as tiles under it, in a wider dialog. The title button of an item covers the item with its `::after`: the
        hover tint and the focus ring are on the whole item. */
+    /* v4: the end screen takes the place of the title and the controls; its close button and `Escape` bring them back */
+    :where(.media-skin[data-theme="compat"][data-preset="video"]):has(> .cld-overlays > .cld-overlay:not([hidden]) .cld-recommendations) > media-controls {
+      display: none;
+    }
+
     :where(.media-skin[data-theme="compat"][data-preset="video"]) .cld-overlay-popup:has(> .cld-recommendations) {
-      max-width: calc(var(--media-spacing) * 180);
+      /* v4: 85% of the player */
+      width: 85%;
+      max-width: none;
       padding-block: calc(var(--media-spacing) * 4);
       padding-inline-start: calc(var(--media-spacing) * 4);
     }
