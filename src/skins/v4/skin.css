@@ -2127,7 +2127,8 @@
 
     :where(.media-skin[data-theme="compat"][data-preset="video"]) .media-time-slider-track {
       isolation: isolate;
-      height: var(--media-spacing);
+      /* v4: 3 px, also on hover */
+      height: calc(var(--media-spacing) * 0.75);
       border-radius: 9999px;
       position: absolute;
       inset-inline: 0;
@@ -2545,9 +2546,9 @@
       }
     }
 
-    /* The big play button grows with the player, from 40 px to 72 px (v4: 15% of the width) */
+    /* The big play button: 15% of the player width, from 40 px to 90 px (v4: 90 px, at most 15% of a fluid player) */
     :where(.media-skin[data-theme="compat"][data-preset="video"]) .video-controls-center {
-      --cld-big-play-size: clamp(calc(var(--media-spacing) * 10), 11cqw, calc(var(--media-spacing) * 18));
+      --cld-big-play-size: clamp(calc(var(--media-spacing) * 10), 15cqw, calc(var(--media-spacing) * 22.5));
     }
 
     :where(.media-skin[data-theme="compat"][data-preset="video"]) .video-controls-center-play {
@@ -2565,9 +2566,10 @@
       );
     }
 
+    /* The triangle has the area of v4's (30% x 40% of the button) */
     :where(.media-skin[data-theme="compat"][data-preset="video"]) .video-controls-center-play-icon {
-      width: 48% !important;
-      height: 48% !important;
+      width: 60% !important;
+      height: 60% !important;
     }
 
     /* v4: the big play button shows while paused, not while playing. It stays while it has the keyboard focus, so

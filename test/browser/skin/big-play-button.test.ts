@@ -19,6 +19,17 @@ async function playing(options: object, publicId: string = DEMO.seaTurtle): Prom
 }
 
 describe('bigPlayButton', () => {
+  it('sizes the big play button and the time slider track as v4: 15% of the width, 40 to 90 px; a 3 px track', async () => {
+    const mounted = mountLayer({ controls: true });
+    const track = mounted.root.querySelector('.media-time-slider-track') as HTMLElement;
+    const sizes = [240, 400, 1000].map((width) => {
+      mounted.root.style.width = `${width}px`;
+      // The layout size: while it shows, the button grows from 90% (a transform)
+      return (bigPlay(mounted) as HTMLElement).offsetWidth;
+    });
+    expect([sizes, getComputedStyle(track).height]).toEqual([[40, 60, 90], '3px']);
+  });
+
   it('removes the big play button when false', () => {
     expect(bigPlay(mountLayer({ controls: true, bigPlayButton: false }))).toBeNull();
   });
