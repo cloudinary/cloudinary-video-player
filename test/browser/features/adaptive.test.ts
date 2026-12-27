@@ -117,8 +117,8 @@ describe('adaptive streaming', () => {
     expect(button?.textContent?.trim()).toBe('Settings');
     const order = [...mounted.root.querySelectorAll('.video-controls-row :is(.media-settings-button, .media-pip-button, .media-fullscreen-button, .cld-logo)')];
     expect(order.map((control) => control.className.match(/media-settings-button|media-pip-button|media-fullscreen-button|cld-logo/)?.[0])).toEqual([
-      'media-settings-button',
       'media-pip-button',
+      'media-settings-button',
       'media-fullscreen-button',
       'cld-logo',
     ]);
