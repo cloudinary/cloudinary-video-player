@@ -2682,9 +2682,9 @@
       }
     }
 
-    /* Captions (T093): the own renderer over the video, under the controls. Bottom captions move up with the
-       controls, as native ones do (`--media-caption-track-y`). The v4 look: bold text with a shadow, 5% of the player
-       height, at most 3.5% of its width. Each theme is a class, so a page can add its own (v4). */
+    /* Captions (T093): the own renderer over the video, under the controls. Bottom captions stay above the control
+       bar, also while it hides, as v4 (no jump on hover). The v4 look: semibold-looking text with a shadow, 5% of the
+       height above the control bar, at most 3.5% of the width. Each theme is a class, so a page can add its own (v4). */
     :where(.media-skin[data-theme="compat"][data-preset="video"]) .cld-captions {
       position: absolute;
       inset: 0;
@@ -2702,8 +2702,12 @@
     }
 
     :where(.media-skin[data-theme="compat"][data-preset="video"]) .cld-captions[data-y="bottom"] {
-      transform: translateY(var(--media-caption-track-y));
-      transition: transform var(--media-caption-track-duration) ease-out var(--media-caption-track-delay);
+      transform: translateY(var(--media-caption-controls-y));
+    }
+
+    /* `controls: false`: no control bar to keep clear of (v4) */
+    :where(.media-skin[data-theme="compat"][data-preset="video"]) .cld-captions[data-y="bottom"]:has(~ media-controls[style*="display: none"]) {
+      transform: none;
     }
 
     :where(.media-skin[data-theme="compat"][data-preset="video"]) .cld-captions[data-y="top"] {
@@ -2726,7 +2730,8 @@
 
     :where(.media-skin[data-theme="compat"][data-preset="video"]) .cld-captions-cue {
       max-width: 100%;
-      font-size: min(5cqh, 3.5cqw);
+      /* v4: 5% of the height less 5em (the control bar), so 15 px in a 360 px high player */
+      font-size: min(calc(5cqh - 0.125rem), 3.5cqw);
       white-space: pre-line;
     }
 
@@ -2734,7 +2739,8 @@
       display: inline-block;
       padding: 0.1em 0.3em;
       border-radius: 0.2em;
-      font-weight: 700;
+      /* v4 asked for 700 but loaded Inter 400 only, so the browser drew a lighter, synthetic bold */
+      font-weight: 500;
       text-shadow: 0 0 0.2em rgb(0 0 0 / 0.8);
     }
 

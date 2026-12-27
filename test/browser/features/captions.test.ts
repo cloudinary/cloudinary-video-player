@@ -153,6 +153,34 @@ describe('captions', () => {
     expect(button(mounted)?.hasAttribute('data-active')).toBe(false);
   });
 
+  it('shows the v4 default look: 15 px at 640x360, medium weight, above the control bar also while it hides', LIVE_TEST, async () => {
+    mockFiles({ '/en.vtt': () => text(VTT) });
+    const mounted = load({ textTracks: { captions: { label: 'English', language: 'en', default: true, url: `${FILES}/en.vtt` } } });
+    await seek(mounted, 1.5);
+    await expect.poll(() => shown(mounted), LIVE).toBe('Hello sea turtle');
+    const textElement = overlay(mounted)?.querySelector('.cld-captions-text') as HTMLElement;
+    const { fontSize, fontWeight } = getComputedStyle(textElement);
+    expect([Math.round(parseFloat(fontSize)), fontWeight]).toEqual([15, '500']);
+    const bottom = (): number => Math.round(textElement.getBoundingClientRect().bottom);
+    const bar = mounted.root.querySelector('.video-controls-bottom') as HTMLElement;
+    expect(bottom()).toBeLessThanOrEqual(Math.round(bar.getBoundingClientRect().top));
+    const shownAbove = bottom();
+    // The controls hide: the captions stay (no move after the controls transition)
+    const skin = mounted.root.querySelector('.media-skin[data-controls-visible]') as HTMLElement;
+    skin.removeAttribute('data-controls-visible');
+    await new Promise((resolve) => setTimeout(resolve, 800));
+    expect(bottom()).toBe(shownAbove);
+  });
+
+  it('keeps the captions near the bottom edge without controls (v4)', LIVE_TEST, async () => {
+    mockFiles({ '/en.vtt': () => text(VTT) });
+    const mounted = load({ textTracks: { captions: { label: 'English', language: 'en', default: true, url: `${FILES}/en.vtt` } } }, { controls: false });
+    await seek(mounted, 1.5);
+    await expect.poll(() => shown(mounted), LIVE).toBe('Hello sea turtle');
+    const textElement = overlay(mounted)?.querySelector('.cld-captions-text') as HTMLElement;
+    expect(mounted.root.getBoundingClientRect().bottom - textElement.getBoundingClientRect().bottom).toBeLessThanOrEqual(16);
+  });
+
   it('applies the `textTracks.options` styles through CSSOM', LIVE_TEST, async () => {
     mockFiles({ '.transcript': () => json(TRANSCRIPT) });
     const mounted = load({
