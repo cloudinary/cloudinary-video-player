@@ -1696,10 +1696,8 @@
     :where(.media-skin[data-theme="compat"][data-preset="video"]) .media-menu-popup {
       z-index: 20;
       height: var(--media-menu-height);
-      max-height: min(
-        var(--media-menu-available-height, calc(var(--media-spacing) * 56)),
-        calc(var(--media-spacing) * 56)
-      );
+      /* All the free height, not 56 spacing units (Compat): the v4 quality list shows whole at 640x360 */
+      max-height: var(--media-menu-available-height, calc(var(--media-spacing) * 56));
       width: var(--media-menu-width);
       max-width: var(--media-menu-available-width);
       min-width: calc(var(--media-spacing) * 44);

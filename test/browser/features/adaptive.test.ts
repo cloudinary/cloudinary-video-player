@@ -148,6 +148,30 @@ describe('adaptive streaming', () => {
     await expect.poll(() => document.activeElement, LIVE).toBe(button);
   });
 
+  it('shows every quality whole in a 640x360 player (v4 showed the whole list)', LIVE_TEST, async () => {
+    const { mounted } = play(DEMO.seaTurtle, 'hls', { controls: true });
+    await loaded(mounted);
+    await expect.poll(() => qualityItems(mounted), LIVE).toBeGreaterThan(5);
+    await mounted.media.play();
+    const [button] = settingsButtons(mounted) as unknown as [HTMLButtonElement];
+    await expect.poll(() => getComputedStyle(button).visibility, LIVE).toBe('visible');
+    button.focus();
+    await userEvent.keyboard('{Enter}');
+    // The current quality shows whole, "Auto (360p)", not "Auto (360…"
+    const hint = mounted.root.querySelector('.media-settings-button ~ .media-menu-popup .media-menu-hint-label') as HTMLElement;
+    await expect.poll(() => hint.textContent, LIVE).toMatch(/^Auto \(\d+p\)$/);
+    await document.fonts.ready;
+    await expect.poll(() => hint.scrollWidth <= hint.clientWidth, LIVE).toBe(true);
+    await userEvent.keyboard('{Enter}');
+    const items = [...mounted.root.querySelectorAll('media-quality-radio-group media-menu-radio-item')];
+    const popup = (items[0] as Element).closest('.media-menu-popup') as HTMLElement;
+    // Settled: the open animation scales the popup
+    await expect
+      .poll(() => (items.at(-1) as Element).getBoundingClientRect().bottom <= popup.getBoundingClientRect().bottom, LIVE)
+      .toBe(true);
+    expect(popup.getBoundingClientRect().top).toBeGreaterThanOrEqual(mounted.root.getBoundingClientRect().top);
+  });
+
   it('adds nothing for a progressive source', LIVE_TEST, async () => {
     const { mounted } = play(DEMO.seaTurtle, 'mp4');
     await loaded(mounted);
