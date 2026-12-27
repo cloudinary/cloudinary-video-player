@@ -202,7 +202,7 @@ describe('captions', () => {
     const box = overlay(mounted) as HTMLElement;
     const textElement = box.querySelector('.cld-captions-text') as HTMLElement;
     expect(box.classList.contains('cld-captions-theme-yellow-outlined')).toBe(true);
-    expect({ ...box.dataset }).toEqual({ y: 'top', x: 'left' });
+    expect({ ...box.dataset }).toEqual({ y: 'top', x: 'left', box: '' });
     expect([box.style.translate, box.style.width, box.style.height]).toEqual(['10% 5%', '50%', '40%']);
     const { color, fontFamily, backgroundColor, textAlign } = getComputedStyle(textElement);
     expect({ color, fontFamily, backgroundColor, textAlign }).toEqual({
@@ -213,6 +213,22 @@ describe('captions', () => {
     });
     expect(textElement.style.fontSize).toBe('150%');
     expect(getComputedStyle(box.querySelector('b') as Element).color).toBe('rgb(65, 105, 225)');
+  });
+
+  it('keeps a bottom `box` where the integrator put it, not moved by the controls (v4)', LIVE_TEST, async () => {
+    mockFiles({ '/en.vtt': () => text(VTT) });
+    const mounted = load({
+      textTracks: {
+        options: { box: { x: '0%', y: '50%', width: '100%', height: '50%' } },
+        captions: { label: 'English', language: 'en', default: true, url: `${FILES}/en.vtt` },
+      },
+    });
+    await seek(mounted, 1.5);
+    await expect.poll(() => shown(mounted), LIVE).toBe('Hello sea turtle');
+    const box = overlay(mounted) as HTMLElement;
+    // Half the player high, moved down by half its own height (a `translate` percentage, as v4): 3/4 of the player
+    const { top, height } = mounted.root.getBoundingClientRect();
+    await expect.poll(() => Math.round(box.getBoundingClientRect().bottom), LIVE).toBe(Math.round(top + height * 0.75));
   });
 
   it('loads the configured caption font from Google Fonts, as the player `fontFace` does (v4)', LIVE_TEST, async () => {

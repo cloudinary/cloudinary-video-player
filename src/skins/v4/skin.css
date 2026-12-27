@@ -2705,6 +2705,11 @@
       transform: translateY(var(--media-caption-controls-y));
     }
 
+    /* `box`: where the integrator put it, from the top left of the player (v4) */
+    :where(.media-skin[data-theme="compat"][data-preset="video"]) .cld-captions[data-box] {
+      transform: none;
+    }
+
     /* `controls: false`: no control bar to keep clear of (v4) */
     :where(.media-skin[data-theme="compat"][data-preset="video"]) .cld-captions[data-y="bottom"]:has(~ media-controls[style*="display: none"]) {
       transform: none;
