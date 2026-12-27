@@ -225,6 +225,8 @@ A double tap on the left or right third seeks 10 s on touch screens. A mouse dou
 - The public theming API is the `colors` option and the CSS variables `--color-base`, `--color-accent` and
   `--color-text`, set on the player or its root.
 - Icons are inline SVG, not an icon font.
+- An own caption theme (`textTracks.options.theme: 'my-theme'`) gets the class `.cld-captions-theme-my-theme` on the
+  caption layer (v4: `.cld-styled-text-tracks-theme-my-theme`); style its text with `.cld-captions-text`.
 - Other inner class names are not a stable API: they can change in a minor release.
 
 ## Translation

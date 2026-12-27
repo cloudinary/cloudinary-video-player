@@ -93,3 +93,56 @@
 - Low, no change: the 42rem breakpoint follows the root font size (all skin breakpoints are in rem); at 240 px the
   big play button touches the seek bar by about 7 px (better than base, below the supported width).
 - Not tested: Safari (F6) and touch.
+
+## implement: v4 visual parity
+
+- Branch `fix/v5-v4-visual-parity` from `origin/v5` (7d7eceba), one commit per fix, one PR. Source: the side-by-side
+  QA of v4 and v5 (screenshots of the parent session). The user: "fix them here, separate commits, one PR".
+- Mute button: an HLS or DASH source wraps `<video>` in `<hlsjs-video>`/`<dash-video>`; Video.js syncs the volume
+  state on attach and `volumechange` only, so a muted start showed as unmuted. `play()` copies `muted` to the store
+  once the wrapper is attached.
+- Time slider: `thumb-alignment="center"`, so the fill starts at 0 and ends at the track end (edge alignment left
+  12 px at each end). The volume slider keeps `edge`.
+- Highlights graph: 30% of the text color, as v4.
+- Recommendations: the controls hide while the end screen shows, as v4. This reverses the PR 3 note ("the controls
+  stay usable"); the MIGRATION.md line is removed.
+- Next-up card: one line (icon, "Next video:", title), 36 px high at 640 px, as v4.
+- Error screen: centered, with the v4 info icon.
+- Scrim: the v4 40% backdrop from the top of the control bar, 5rem up (spec 001 log updated). Corners: square.
+- Time text: weight 300 and 8 px around the "/", as v4. Not taken: the 0.8 duration opacity (4.3:1 over a white
+  frame, under AA) and the v4 "0:12 / 44:30" minutes format (Video.js pads to the duration; a custom format would
+  replace `<media-time>` for no gain).
+- Speed label 18 px ("1×"), a long rate keeps the earlier size so it fits. Settings after picture-in-picture
+  (v4 order: speed, picture-in-picture, settings, fullscreen). The "×" glyph stays (D8, open).
+- Quality list: the menu takes all the free height (no 224 px cap), so 1080p shows at 640x360. Still two clicks
+  (settings, then Quality): one click needs a quality-only button, a design change for the user to decide. The
+  "Auto (360…" cut of the QA shot does not show in the tests (Inter loaded, the label fits); a test guards it.
+- Captions, defaults: 15 px at 360 px high (5% of the height less the control bar, as v4), weight 500 (v4 asked
+  for 700 but loaded Inter 400 only, so the browser drew a lighter synthetic bold), fixed above the control bar also
+  while it hides, near the bottom edge without controls. A `box` is no longer moved by the control bar.
+- Captions, per option (v4 source `styled-text-tracks`, `text-tracks-manager`; v5 `features/captions`):
+
+  | Option | v4 | v5 | Result |
+  |---|---|---|---|
+  | `theme` default | bold, shadow, no background | same, weight 500 | fixed (size, weight, place) |
+  | `theme: videojs-default` | sans-serif, 400, 50% black box | same | same |
+  | `theme: yellow-outlined` | #fef94a, 1 px black outline | same | same |
+  | `theme: 3d` | white, four pink shadows | same | same |
+  | `theme: player-colors` | text color on accent, base glow | same | same |
+  | own theme name | class `cld-styled-text-tracks-theme-<name>` | class `cld-captions-theme-<name>` | works, class renamed (MIGRATION) |
+  | `fontFace` | Google font, on the cue | Google font, on the cue | same |
+  | `fontSize` | on the cue, relative to the default | same | same |
+  | `gravity` (9 values) | row and alignment | `data-y`, `data-x` | same |
+  | `box` | size and move from the top left | same | fixed (no control-bar move) |
+  | `style` | any CSS, `!important` | any CSS, inline | same |
+  | `wordHighlight`, `wordHighlightStyle` | `<b>` of a transcript | same | same |
+  | `maxWords`, `timeOffset` | transcript cues | same (unit tests) | same |
+  | transcript subtitles (`language`, no `url`) | video service per language | same | same |
+  | `textTrackSettings` | Video.js 8 dialog | not in 5.0 (MIGRATION, planned 5.x) | known gap |
+
+- Polish: the seek preview is 30% of the player (160 to 288 px), 8 px corners, a 1 px light edge. The replay icon
+  uses the arrow of the v4 replay-10 icon around a play triangle (the Compat one was thinner than the other icons).
+- Pre-existing, not changed: in Firefox, "keeps the integrator's default and the viewer's off over the manifest
+  default" and "takes the focus ring from the skin tokens" fail locally on `origin/v5` too.
+- Checks: lint, type check, unit tests (502), browser tests in Chromium and Firefox (only the two Firefox failures
+  above; the ads pre-roll and the floating-bar layout tests passed on a re-run), size: loader 4.21 KB, CSS 13.23 KB.
