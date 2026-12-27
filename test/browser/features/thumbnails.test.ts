@@ -98,12 +98,12 @@ describe('seek thumbnails', () => {
     slider.dispatchEvent(new PointerEvent('pointermove', { bubbles: true, clientX: left + width / 2, clientY: top + height / 2 }));
     const image = mounted.root.querySelector('.media-slider-thumbnail-image') as HTMLImageElement;
     await expect.poll(() => image.getAttribute('src'), LIVE).toBe(IMAGE);
-    // Bigger than v4's 160 px: 30% of a 640 px player, rounded, with a 1 px light edge
+    // Bigger than v4's 160 px: 30% of a 640 px player, rounded, with a 1 px edge in the color of the time label
     const thumbnail = mounted.root.querySelector('.media-slider-thumbnail') as HTMLElement;
     await expect.poll(() => Math.round(thumbnail.getBoundingClientRect().width / 4), LIVE).toBe(Math.round(mounted.root.getBoundingClientRect().width * 0.3 / 4));
     const { borderRadius, boxShadow } = getComputedStyle(thumbnail);
     expect(borderRadius).toBe('8px');
-    expect(boxShadow).toMatch(/^\S.* 0px 0px 0px 1px,/);
+    expect(boxShadow.startsWith(`${getComputedStyle(mounted.root.querySelector('.media-time-slider-preview-label') as Element).backgroundColor} 0px 0px 0px 1px,`)).toBe(true);
     // At the start of the slider it stays inside the player
     slider.dispatchEvent(new PointerEvent('pointermove', { bubbles: true, clientX: left + 1, clientY: top + height / 2 }));
     await expect.poll(() => thumbnail.getBoundingClientRect().left, LIVE).toBeGreaterThanOrEqual(mounted.root.getBoundingClientRect().left);

@@ -1820,7 +1820,7 @@
       width: 100%;
       margin-block: calc(var(--media-spacing) * -2.5) calc(var(--media-spacing) * -1.5);
     }
-    /* Bigger than v4 (160 px) on a big player, rounded, with a slim light edge that shows on any frame */
+    /* Bigger than v4 (160 px) on a big player, rounded, with a slim edge in the color of the time label */
     :where(.media-skin[data-theme="compat"][data-preset="video"]) .media-slider-thumbnail {
       max-width: var(--cld-thumbnail-width);
       background-color: color-mix(in srgb, var(--media-background) 50%, transparent);
@@ -1828,7 +1828,7 @@
       display: block;
       overflow: hidden;
       box-shadow:
-        0 0 0 1px color-mix(in srgb, var(--media-foreground) 70%, transparent),
+        0 0 0 1px var(--cld-surface),
         0 10px 15px -3px #0000001a,
         0 4px 6px -4px #0000001a;
     }
@@ -2178,7 +2178,7 @@
       flex-shrink: 0;
     }
 
-  /* Bigger than v4 (160 px) on a big player, rounded, with a slim light edge that shows on any frame */
+  /* Bigger than v4 (160 px) on a big player, rounded, with a slim edge in the color of the time label */
   :where(.media-skin[data-theme="compat"][data-preset="video"]) .media-slider-thumbnail {
     max-width: var(--cld-thumbnail-width);
     background-color: color-mix(in srgb, var(--media-background) 50%, transparent);
@@ -2186,7 +2186,7 @@
     display: block;
     overflow: hidden;
     box-shadow:
-      0 0 0 1px color-mix(in srgb, var(--media-foreground) 70%, transparent),
+      0 0 0 1px var(--cld-surface),
       0 10px 15px -3px #0000001a,
       0 4px 6px -4px #0000001a;
   }
