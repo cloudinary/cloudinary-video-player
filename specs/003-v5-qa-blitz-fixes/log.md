@@ -141,8 +141,9 @@
   | transcript subtitles (`language`, no `url`) | video service per language | same | same |
   | `textTrackSettings` | Video.js 8 dialog | not in 5.0 (MIGRATION, planned 5.x) | known gap |
 
-- Polish: the seek preview is 30% of the player (160 to 288 px), 8 px corners, a 1 px light edge. The replay icon
-  uses the arrow of the v4 replay-10 icon around a play triangle (the Compat one was thinner than the other icons).
+- Polish: the seek preview is 30% of the player (160 to 288 px), 8 px corners, a 1 px edge in the color of the
+  time label (the user's choice). The replay icon is the v4 one, Material Design `ic_replay`: the user rejected a
+  drawn one (the v4 replay-10 arrow around a play triangle).
 - Pre-existing, not changed: in Firefox, "keeps the integrator's default and the viewer's off over the manifest
   default" and "takes the focus ring from the skin tokens" fail locally on `origin/v5` too.
 - Checks: lint, type check, unit tests (502), browser tests in Chromium and Firefox (only the two Firefox failures
