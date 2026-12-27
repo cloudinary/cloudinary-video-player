@@ -36,7 +36,7 @@ const SHOWN_IN: Readonly<Record<string, readonly string[]>> = {
   'Cloudinary analytics': ['cloudinary-analytics'],
   'Lazy loading': ['lazy-player'],
   Schedule: ['schedule'],
-  'Profiles and per-asset configuration': ['profiles'],
+  'Profiles and per-asset configuration': ['profiles', 'saved-config'],
   'Cloudinary error messages': ['error-message'],
 };
 

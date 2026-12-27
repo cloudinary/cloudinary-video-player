@@ -47,3 +47,31 @@ test('profiles: player() waits for the profile and applies its options', async (
   await expect(playerRegion(page, 'Player profile').locator('media-seek-button')).toHaveCount(2);
   expect(await examplePage.axe()).toEqual([]);
 });
+
+// FR-037: with only a public ID, player() applies the configuration saved for the video; the page's own options win.
+test('saved-config: player() applies the configuration saved for the video, and the own options win', async ({ examplePage, page }) => {
+  // The saved `title: true` asks for the video's metadata, which this video does not have (a 404 is a console error)
+  await page.route('**/_applet_/video_service/video_metadata/**', (route) => route.fulfill({ json: { title: 'Metadata title' } }));
+  await examplePage.open('saved-config');
+  await waitForReady(page, 1);
+  await waitForReady(page, 2);
+  expect(examplePage.requests.some((url) => url.startsWith(assets.prodSavedConfig.configUrl))).toBe(true);
+
+  const options = await page.evaluate(() =>
+    window.examples.players.map((player) => {
+      const { colors, chapters, title } = (player as { options: Record<string, unknown> }).options;
+      return { colors, chapters, title };
+    }),
+  );
+  expect(options).toEqual([
+    { colors: assets.prodSavedConfig.colors, chapters: true, title: true },
+    { colors: { base: '#22004D', accent: '#FA65C7' }, chapters: true, title: 'Own title' },
+  ]);
+
+  await callPlayer(page, 1, 'mute');
+  await callPlayer(page, 1, 'play');
+  await expectPlays(playerVideo(page, 1));
+  await expect(playerRegion(page, 'Saved video configuration 1')).toContainText('Metadata title');
+  await expect(playerRegion(page, 'Saved video configuration 2')).toContainText('Own title');
+  expect(await examplePage.axe()).toEqual([]);
+});
