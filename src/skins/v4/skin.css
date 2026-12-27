@@ -2590,14 +2590,16 @@
       display: none;
     }
 
-    /* The speed button (`playbackRates`), from the Compat audio skin: the rate label fits the button */
+    /* The speed button (`playbackRates`), from the Compat audio skin: the rate label fits the button. v4 size: 18 px
+       for "1×", smaller for a longer rate. */
     :where(.media-skin[data-theme="compat"][data-preset="video"]) .media-playback-rate-button {
+      font-size: calc(var(--media-spacing) * 4.5);
       font-variant-numeric: tabular-nums;
     }
 
     @supports not (text-fit: shrink) {
       :where(.media-skin[data-theme="compat"][data-preset="video"]) .media-playback-rate-button {
-        font-size: min(1em, calc(4em / (var(--media-playback-rate-length, 3) + 1)));
+        font-size: min(calc(var(--media-spacing) * 4.5), calc(var(--media-spacing) * 13 / (var(--media-playback-rate-length, 3) + 1)));
       }
     }
 

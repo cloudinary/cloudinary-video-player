@@ -36,3 +36,15 @@ it('shows the time light, with wide spaces around the "/", and the duration in t
   const group = style(mounted, '.media-time-group');
   expect([group.fontWeight, group.columnGap, style(mounted, '.media-time-duration-value').opacity]).toEqual(['300', '8px', '1']);
 });
+
+it('shows the speed label in the v4 size, 18 px for "1×", smaller for a longer rate', LIVE_TEST, async () => {
+  const mounted = await started({ playbackRates: [1, 1.25] });
+  await expect.poll(() => mounted.root.querySelector('.media-playback-rate-button'), LIVE).not.toBeNull();
+  const label = mounted.root.querySelector('.media-playback-rate-button-label') as HTMLElement;
+  const button = mounted.root.querySelector('.media-playback-rate-button') as HTMLElement;
+  await expect.poll(() => label.textContent?.trim(), LIVE).toMatch(/^1\s?[×x]$/);
+  expect(Math.round(parseFloat(getComputedStyle(label).fontSize))).toBe(18);
+  mounted.media.playbackRate = 1.25;
+  await expect.poll(() => label.textContent, LIVE).toContain('1.25');
+  expect(label.scrollWidth).toBeLessThanOrEqual(button.clientWidth);
+});
