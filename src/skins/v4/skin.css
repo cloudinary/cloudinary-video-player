@@ -522,8 +522,14 @@
   }
 
   .media-skin:is([data-preset="video"], [data-preset="live-video"])[data-theme="compat"] {
-    /* No scrim over the video, as v4: the control bar and the title bar have their own surfaces (T081) */
-    --media-controls-gradient: none;
+    /* The v4 scrim: from the top of the control bar (about 12 spacing units high), the base color at 40% fading to
+       transparent 5rem up; dark in the dark skin, light in the light skin. It shows with the controls. */
+    --media-controls-gradient: linear-gradient(
+      to top,
+      transparent calc(var(--media-spacing) * 12),
+      color-mix(in srgb, var(--media-backdrop) 40%, transparent) calc(var(--media-spacing) * 12),
+      transparent calc(var(--media-spacing) * 12 + 5rem)
+    );
     --media-caption-controls-y: calc(var(--media-spacing) * -18);
   }
 
