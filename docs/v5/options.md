@@ -73,7 +73,7 @@ For v4 names, see the [migration guide](MIGRATION.md).
 | `showJumpControls` | boolean | `false` | Show the 10-second jump buttons. |
 | `seekOnDoubleTap` | "touch" \| "all" \| false | `"touch"` | A double tap on the left or right third of the video seeks 10 seconds: `'touch'` on touch screens only (a mouse double click goes fullscreen anywhere, as v4), `'all'` for the mouse too, `false` never. |
 | `pictureInPictureToggle` | boolean | `false` | Show the picture-in-picture button. |
-| `controlBar` | object |  | Control bar settings kept from v4: `fullscreenToggle: false` hides the fullscreen button (the built-in `cld-adaptive-stream` profile sets it). |
+| `controlBar` | any | `true` | `false` shows no control bar, only the large play and pause button in the center, also during play; the keyboard shortcuts and the gestures still work. There is then no visible sound button: a muted autoplay video stays muted unless the viewer presses `m` or the page has its own button. An object keeps the bar: `fullscreenToggle: false` hides the fullscreen button (the built-in `cld-adaptive-stream` profile sets it). |
 | `chaptersButton` | boolean | `false` | Show the chapters menu button. |
 | `seekThumbnails` | boolean | `true` | Show thumbnails over the seek bar. |
 | `aiHighlightsGraph` | boolean | `false` | Show the AI highlights graph over the seek bar. |

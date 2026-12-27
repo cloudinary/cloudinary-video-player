@@ -73,7 +73,7 @@ The options schema is at `cloudinary-video-player/schema.json` (also `dist/schem
    `await cloudinary.player(...)`.
 7. Read error details from `eventData` of the `error` event, not from `player.videojs.error()`.
 8. Listen to `sourcechanged`, not `cldsourcechanged`.
-9. Remove the `videojs` and `html5` options. Of `controlBar`, only `fullscreenToggle` is kept. Use `player.videojs` for advanced Video.js work.
+9. Remove the `videojs` and `html5` options. Of `controlBar`, only `false`, `true` and `fullscreenToggle` are kept (see [No control bar](#no-control-bar)). Use `player.videojs` for advanced Video.js work.
 10. Check the size: every player fills its container. Set `width` (px) for a smaller player.
 
 ## Option changes
@@ -180,6 +180,22 @@ New: `addOverlay(spec)` shows your own content over the video.
   fill the container.
 - The control bar stays on one line on a narrow player: the jump buttons hide under 30rem (480 px), picture-in-picture
   under 22.5rem and the speed button under 17.5rem. Their keys and gestures still work.
+
+### No control bar
+
+`controls: true, controlBar: false` works as in v4, with no control bar. What changed:
+
+- The center button is at least 64 px wide.
+- It also shows during play, as a pause button, and fades out with the viewer's inactivity. v4 showed it
+  only while paused, and touch screens had no way to pause. On a touch screen, the first tap shows the button and a tap
+  on it pauses.
+- Captions, overlays and the ad label stay at the bottom: they do not move up for a bar.
+- `bigPlayButton: 'init'` still shows the button only until the source starts, and `false` removes it. The viewer then
+  pauses with a mouse click or the keyboard only, so do not use them with `controlBar: false` for touch screens.
+- The features that are only in the bar do not load: the logo, download, speed, source switcher, seek thumbnails and
+  highlights graph.
+- A muted autoplay video has no visible sound button (`m` still unmutes). Add your own button that calls
+  `player.unmute()` if the sound matters.
 
 ### Error display
 

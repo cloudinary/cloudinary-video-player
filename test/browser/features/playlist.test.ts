@@ -208,6 +208,15 @@ describe('upcoming-video card', () => {
     expect([upcomingEvents(mounted).length, cardOf(mounted)?.querySelector('.media-dialog-description')?.textContent]).toEqual([3, DEMO.seaTurtle]);
   });
 
+  it('without a control bar, gives the focus to the player', LIVE_TEST, async () => {
+    const mounted = mountLayer({ controls: true, controlBar: false });
+    start(mounted, { presentUpcoming: 3 });
+    await seekToEnd(mounted, 2.5);
+    await expect.poll(() => cardOf(mounted)?.hidden, LIVE).toBe(false);
+    await userEvent.click(cardOf(mounted)?.querySelector('.cld-overlay-actions button') as HTMLButtonElement);
+    expect([mounted.layer.state.currentPublicId, document.activeElement]).toEqual([DEMO.dog, mounted.root.querySelector('media-container')]);
+  });
+
   // [qa:v5-qa-blitz/next-up-card-sized-and-clickable risk:high]
   it('fits the card to the player (v4): 38.7% of its width, its image only from 42rem, and plays the next item on a click anywhere', LIVE_TEST, async () => {
     const mounted = mountLayer({ controls: true });

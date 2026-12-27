@@ -748,3 +748,25 @@ Developer decisions (all fixed):
   fullscreen anywhere, as v4. With the focus in the player, the player keys act: Space and k (play, pause), m (mute),
   the left and right arrows and j, l (seek), the up and down arrows (volume), 0 to 9, Home and End (seek to a
   percent), > and < (speed), f (fullscreen), c (captions) and i (picture-in-picture)."
+
+## 18. No control bar: `controlBar: false` (2026-12-27)
+
+Developer request: a player with only the center play and pause button (`controls: true, controlBar: false`), as v4.
+
+- **v4** (4.1.8, run in Chrome): it takes the option. No bar; the center button shows only while paused; a mouse click on
+  the video plays and pauses it; a tap on a touch screen never pauses; the page gets one error (`appendChild` of null).
+- **Bar hidden, not removed**: `create.ts` sets `cld-no-control-bar` on the root, and `skin.css` hides the bar
+  (`display: none`: no focus, not in the accessibility tree). Rejected: remove it, as `create.ts` and every feature that
+  adds a button would need a guard. The features that are only in the bar do not load (`features.ts`). `adaptive`,
+  `chapters` and `captions` still load: they also send events or draw outside the bar.
+- **Center button**: it also shows during play and fades with the controls. At least 64 px (40 px with a bar), up to the
+  same 90 px, as it is the only control.
+- **Buffering**: the skin removes the center button for the spinner, which drops the keyboard focus to the page. Without
+  a bar the button only turns transparent, and a focused one keeps its focus ring around the spinner.
+- **Captions**, bottom overlays and the ad label: `--media-caption-track-y` does not change while the controls show.
+  The captions stay at the edge, as with `controls: false`, and the scrim above the bar is not drawn.
+- **`bigPlayButton: 'init'`** keeps its meaning (until each source starts), also here: the integrator asked for it, and
+  v4 does the same. Touch screens then have no pause control; the migration guide says so.
+- **Validation**: a `Spec` can be a check and a table together, so `controlBar.volumePanel` still gives its message.
+- **Playlist**: without the bar, the focus of the upcoming card goes to the player, not to the hidden next button.
+- **Known**: a muted autoplay video has no visible sound button (option docs and migration guide).

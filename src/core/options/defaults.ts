@@ -33,6 +33,7 @@ export const DEFAULTS: Readonly<PlayerOptions> = {
   showJumpControls: false,
   seekOnDoubleTap: 'touch',
   pictureInPictureToggle: false,
+  controlBar: true,
   chaptersButton: false,
   seekThumbnails: true,
   aiHighlightsGraph: false,

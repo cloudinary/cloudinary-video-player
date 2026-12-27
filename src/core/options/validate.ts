@@ -8,8 +8,9 @@ import type { InternalOptions, PlayerOptions } from './types.js';
 
 /** A value check (the v4 validator primitives), and what it accepts, for the invalid-value message. */
 export type Check = ((value: unknown) => boolean) & { readonly accepts: string };
-/** A check, or checks per key of an object value. */
-export type Spec = Check | { readonly [key: string]: Spec };
+/** A check, checks per key of an object value, or both: the checks per key for an object, else the check. */
+export type Spec = Check | Table | readonly [Check, Table];
+type Table = { readonly [key: string]: Spec };
 
 const check = <T extends (value: unknown) => boolean>(accepts: string, test: T): T & { readonly accepts: string } =>
   Object.assign(test, { accepts });
@@ -36,8 +37,12 @@ export const isHttpUrl: ((value: unknown) => value is string) & { readonly accep
 const isTransformation = check('a transformation (a string, an object or an array of them)', (value) =>
   isString(value) || isPlainObject(value) || (Array.isArray(value) && value.every((step) => isString(step) || isPlainObject(step))));
 
+const specFor = (value: unknown, spec: Spec): Check | Table =>
+  Array.isArray(spec) ? (isPlainObject(value) ? spec[1] : spec[0]) : (spec as Check | Table);
+
 /** Paths of the invalid values in `value` (the v4 `isValidConfig`, which returned `paths.length === 0`). */
-export function invalidPaths(value: unknown, spec: Spec, path = ''): string[] {
+export function invalidPaths(value: unknown, given: Spec, path = ''): string[] {
+  const spec = specFor(value, given);
   if (typeof spec === 'function') return spec(value) ? [] : [path];
   if (!isPlainObject(value)) return [path];
   const object = value as Record<string, unknown>;
@@ -47,7 +52,8 @@ export function invalidPaths(value: unknown, spec: Spec, path = ''): string[] {
 }
 
 /** Paths of the keys in `value` that a table of `spec` does not know: v5 ignores them (v4 `controlBar.volumePanel`). */
-export function unknownPaths(value: unknown, spec: Spec, path = ''): string[] {
+export function unknownPaths(value: unknown, given: Spec, path = ''): string[] {
+  const spec = specFor(value, given);
   if (typeof spec === 'function' || !isPlainObject(value)) return [];
   const object = value as Record<string, unknown>;
   return Object.keys(object).flatMap((key) => {
@@ -154,7 +160,7 @@ const OPTION_SPECS: Readonly<Record<keyof PlayerOptions, Spec>> = {
   showJumpControls: isBoolean,
   seekOnDoubleTap: oneOf('touch', 'all', false),
   pictureInPictureToggle: isBoolean,
-  controlBar: { fullscreenToggle: isBoolean },
+  controlBar: [or(isBoolean, isPlainObject), { fullscreenToggle: isBoolean }],
   chaptersButton: isBoolean,
   seekThumbnails: isBoolean,
   aiHighlightsGraph: isBoolean,
@@ -227,7 +233,7 @@ function layerReport(raw: Record<string, unknown>): string[] {
     }
     for (const path of unknownPaths(value, spec, key)) messages.push(`Unknown option "${path}": it is ignored.`);
     for (const path of invalidPaths(value, spec, key)) {
-      messages.push(`Option "${path}" has an invalid value: ${JSON.stringify(valueAt(raw, path))}. Use ${acceptsAt(spec, path)}.`);
+      messages.push(`Option "${path}" has an invalid value: ${JSON.stringify(valueAt(raw, path))}. Use ${acceptsAt(specFor(value, spec), path)}.`);
     }
   }
   return messages;

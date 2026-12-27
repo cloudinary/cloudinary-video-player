@@ -78,6 +78,15 @@ describe('debugReport (FR-008)', () => {
     ]);
   });
 
+  it('accepts a boolean or a table for `controlBar`', () => {
+    expect(debugReport({ controlBar: false })).toEqual([]);
+    expect(debugReport({ controlBar: true })).toEqual([]);
+    expect(debugReport({ controlBar: 'none' })).toEqual(['Option "controlBar" has an invalid value: "none". Use a boolean or an object.']);
+    expect(debugReport({ controlBar: { fullscreenToggle: 'no' } })).toEqual([
+      'Option "controlBar.fullscreenToggle" has an invalid value: "no". Use a boolean.',
+    ]);
+  });
+
   it('accepts only http and https logo URLs', () => {
     expect(debugReport({ logoOnclickUrl: 'javascript:alert(1)', logoImageUrl: 'https://example.com/logo.png' })).toHaveLength(1);
   });
