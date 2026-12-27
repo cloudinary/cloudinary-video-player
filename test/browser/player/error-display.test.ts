@@ -59,6 +59,20 @@ describe('error display', () => {
     expect(popup()?.querySelector('.media-dialog-title')?.textContent).toBe(titleText.text);
   });
 
+  it('centers the title, with the info icon before it, and the message on one line (v4)', async () => {
+    createErrorDisplay(container).show(cloudinary('Resource not found', 404, 'cld-vp-example-no-such-asset'));
+    await expect.poll(message).toContain('cld-vp-example-no-such-asset');
+    const box = (selector: string): DOMRect => ((popup() as HTMLElement).querySelector(selector) as HTMLElement).getBoundingClientRect();
+    const center = (rect: DOMRect): number => Math.round(rect.left + rect.width / 2);
+    const icon = box('.cld-error-display-icon');
+    expect([icon.width > 0, icon.right <= box('.media-dialog-title').right]).toEqual([true, true]);
+    // After the open animation (scale)
+    await expect.poll(() => center(box('.media-dialog-title'))).toBe(center(container.getBoundingClientRect()));
+    expect(getComputedStyle(popup()?.querySelector('.cld-error-display-message') as Element).textAlign).toBe('center');
+    // One line at 640 px
+    expect(box('.cld-error-display-message').height).toBeLessThan(24);
+  });
+
   it('shows the Video.js text for a media error code, not the browser diagnostic', async () => {
     createErrorDisplay(container).show({ code: MediaError.MEDIA_ERR_SRC_NOT_SUPPORTED, message: 'MEDIA_ELEMENT_ERROR: Format error' });
     await expect.poll(message).toBe(sourceText.text);

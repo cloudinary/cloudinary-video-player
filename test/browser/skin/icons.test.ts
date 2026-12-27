@@ -43,8 +43,9 @@ describe('icons', () => {
     const mounted = await startAll();
     const icons = v4Icons(mounted);
     // The skin and the menus use every v4 icon but the settings gear, which the quality menu loads with HLS and DASH, and
-    // the busy download icon, which shows only while Cloudinary prepares the file (the download test)
-    expect(new Set(icons.map((icon) => icon.getAttribute('name')))).toEqual(new Set(Object.keys(V4).filter((name) => !['gear', 'downloading'].includes(name))));
+    // the busy download icon, which shows only while Cloudinary prepares the file (the download test), and the info icon
+    // of the error display (the error display test)
+    expect(new Set(icons.map((icon) => icon.getAttribute('name')))).toEqual(new Set(Object.keys(V4).filter((name) => !['gear', 'downloading', 'info'].includes(name))));
     for (const icon of icons) {
       const name = icon.getAttribute('name') as string;
       expect(shapes(icon), name).toEqual(shapes(parse(V4[name] as string)));

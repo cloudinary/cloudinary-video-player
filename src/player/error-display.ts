@@ -1,6 +1,10 @@
 import { I18nController, i18nContext, type PropertyValues, type Text as TextDescriptor, UIElement } from '@videojs/html';
 import { abortedText, decodeText, networkText, sourceText, titleText } from '@videojs/html/i18n/text/errors';
+import { registerIcons } from '@videojs/html/icons';
 import type { PlayerErrorData } from '../core/events.js';
+import { infoIcon } from '../icons/info.js';
+
+registerIcons('compat', { info: infoIcon });
 
 /** The error display of one player. The layer shows each public `error` and hides it on a new source or `playing`. */
 export interface ErrorDisplay {
@@ -60,7 +64,13 @@ class ErrorDisplayElement extends UIElement {
     this.#shown = `${title}\n${message}`;
     const popup = part('div', 'media-dialog-popup');
     popup.setAttribute('role', 'alert');
-    popup.append(part('p', 'media-dialog-title', title), part('p', 'media-dialog-description cld-error-display-message', message));
+    const heading = part('p', 'media-dialog-title', title);
+    // v4: the info icon before the title
+    const icon = Object.assign(document.createElement('media-icon'), { className: 'cld-error-display-icon' });
+    icon.setAttribute('family', 'compat');
+    icon.setAttribute('name', 'info');
+    heading.prepend(icon);
+    popup.append(heading, part('p', 'media-dialog-description cld-error-display-message', message));
     // New nodes for each error: screen readers announce an inserted alert more reliably than changed text
     this.replaceChildren(part('div', 'media-dialog-backdrop'), popup);
   }
