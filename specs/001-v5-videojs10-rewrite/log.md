@@ -189,6 +189,8 @@ Also pending: approval of new runtime and dev dependencies (AGENTS.md "ask first
 
 ## 7. Phase 0 spikes (2026-11-26, story VIDEO-21418)
 
+The `spikes/` folder was removed on 2026-12-28; its code and evidence are in git at `57b1d1fd`.
+
 - Branch `VIDEO-21418-v5-spikes` (stacked on `v5`). Spikes ran on **Video.js 10.7.0** (latest on npm on 2026-11-26; hls.js 1.7.4, dash.js 5.2.0); S-1 also ran on **10.3.0**. The plan pin stays **10.3.0** until the developer decides (registry skins and several fixes exist only in 10.7.0). Engines: headless Playwright 1.60 (Chromium 148, Firefox 150, WebKit 26.4). Floor engines (Safari 16.4, Chrome 111, Firefox 121) and real iPhones were not available: those rows say "not verified here" and go to the device checklist in the PR.
 - Baselines: `test/fixtures/url-parity/` (T002: 92 source, 22 player, 9 config cases, recorded from the v4 code at master `61d0b53c` in jsdom) and `test/fixtures/v4-configs/` (T003: 81 player samples from `docs/*.html` and the embed iframe, the four built-in profiles from `cloudinary-video-player-profiles@1.3.0`, the v4 defaults, two real saved config responses from the `prod` cloud). No non-empty per-asset config was found for the demo assets.
 

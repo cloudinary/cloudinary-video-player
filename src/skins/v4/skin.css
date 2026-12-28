@@ -1,6 +1,6 @@
 /*
  * Video.js 10.7.0 Compat video skin (Apache-2.0), fetched from the shadcn registry on 2026-11-26
- * (spikes/s2-skin/ejected/compat) and flattened once: `@scope` and `&` nesting replaced by class-scoped
+ * (spike S-2, log.md §7) and flattened once: `@scope` and `&` nesting replaced by class-scoped
  * selectors for the browser floor (log.md §8, decision 7). The v4 colors: `theme.css` maps them onto the tokens, and the
  * literal colors here use the tokens (T081).
  */
