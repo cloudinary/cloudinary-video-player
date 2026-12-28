@@ -25,10 +25,11 @@ export function setAspectRatio(root: HTMLElement, ratio = '16:9'): void {
 export const boxRatio = ({ aspectRatio, width, height }: PlayerOptions): string | undefined =>
   aspectRatio ?? (isPixels(width) && isPixels(height) ? `${width}:${height}` : undefined);
 
-/** The box (Video.js 10 layout, `shell.css`): full width up to `width` px, with the `boxRatio` ratio. */
+/** The box (`shell.css`): `width` px or the full width, never wider than its container, with the `boxRatio` ratio. */
 export function setBox(root: HTMLElement, options: PlayerOptions): void {
   setAspectRatio(root, boxRatio(options));
-  root.style.maxWidth = isPixels(options.width) ? `${options.width}px` : '';
+  // An empty value removes the property
+  root.style.setProperty('--cld-width', isPixels(options.width) ? `${options.width}px` : '');
 }
 
 // An attribute can give a string ("20%"): only a positive number is a size in px

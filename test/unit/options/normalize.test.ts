@@ -105,6 +105,17 @@ describe('the v4 source option', () => {
   });
 });
 
+describe('undefined and null (v4: not set)', () => {
+  it.each([undefined, null])('%s keeps the default and the value of an earlier layer', (value) => {
+    const options = normalizeOptions([{ publicId: 'a' }, { publicId: value, videoTimeout: value, adaptiveStreaming: { strategy: value }, cloudinaryConfig: value }]);
+    expect(options).toEqual(normalizeOptions([{ publicId: 'a' }]));
+  });
+
+  it('keeps false, 0 and an empty string', () => {
+    expect(normalizeOptions([{ poster: false, maxTries: 0, title: '' }])).toMatchObject({ poster: false, maxTries: 0, title: '' });
+  });
+});
+
 describe('secrets (FR-029)', () => {
   it.each([
     ['the top level', [{ cloudName: 'demo', api_secret: 'x' }]],

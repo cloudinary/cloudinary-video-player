@@ -17,15 +17,15 @@ export interface PlaylistItemChange {
 
 /** `player.playlist()`: the playlist of the player, until the next playlist or a `source()` call. */
 export interface Playlist<Player = unknown> {
-  /** Plays the item at `index`. */
-  playAtIndex(index: number): void;
-  playFirst(): void;
+  /** Plays the item at `index`. As every move, it returns the item it goes to, or `null` when it does not move. */
+  playAtIndex(index: number): PlaylistItem | null;
+  playFirst(): PlaylistItem | null;
   /** Plays the last item. While a list by tag loads, it does nothing (the length is not known). */
-  playLast(): void;
+  playLast(): PlaylistItem | null;
   /** Plays the next item, or the first one after the last when `repeat` is on. */
-  playNext(): void;
+  playNext(): PlaylistItem | null;
   /** Plays the previous item. It never wraps. */
-  playPrevious(): void;
+  playPrevious(): PlaylistItem | null;
   list(): readonly PlaylistItem[];
   length(): number;
   /** The index of the current item; -1 while a list by tag loads, or when the list is empty. */

@@ -23,6 +23,8 @@ export interface LayerInit {
   readonly media: HTMLVideoElement;
   readonly options: NormalizedOptions;
   readonly emit: Emit;
+  /** A queued `source()` or playlist replaced the source of the options: that one never loads. */
+  readonly replaced?: boolean;
 }
 
 /** Live values of a ready player. */

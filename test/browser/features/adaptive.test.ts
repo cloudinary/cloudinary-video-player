@@ -81,10 +81,21 @@ describe('adaptive streaming', () => {
       await loaded(mounted);
       const { engine, source } = wrapper(mounted);
       expect(new Set(engines)).toEqual(new Set([engine]));
-      expect(engine?.config).toMatchObject(hlsJsConfig(strategy, false));
+      expect(engine?.config).toMatchObject(hlsJsConfig(strategy));
       expect(source?.minAutoResolution).toBe('270p');
     },
   );
+
+  it('takes the strategy of the source, else of the player', LIVE_TEST, async () => {
+    const { mounted } = play(DEMO.seaTurtle, 'hls', { adaptiveStreaming: { strategy: 'highQuality' } });
+    await loaded(mounted);
+    expect(wrapper(mounted).engine?.config).toMatchObject(hlsJsConfig('highQuality'));
+
+    mounted.layer.source(DEMO.dog, { sourceTypes: ['hls'], adaptiveStreaming: { strategy: 'fastStart' } });
+    await expect.poll(() => wrapper(mounted).engine?.config, LIVE).toMatchObject(hlsJsConfig('fastStart'));
+    mounted.layer.source(DEMO.seaTurtle, { sourceTypes: ['hls'], adaptiveStreaming: {} });
+    await expect.poll(() => wrapper(mounted).engine?.config, LIVE).toMatchObject(hlsJsConfig('highQuality'));
+  });
 
   it('caps a 640 px player to its size, as v4 did', LIVE_TEST, async () => {
     const { mounted } = play(DEMO.seaTurtle, 'hls');
@@ -105,7 +116,7 @@ describe('adaptive streaming', () => {
     await expect.poll(() => mounted.count('timeupdate'), LIVE).toBeGreaterThan(playing + 10);
     const { engine, source } = wrapper(mounted);
     expect(new Set(engines)).toEqual(new Set([engine]));
-    expect(engine?.config).toMatchObject(hlsJsConfig('balanced', false));
+    expect(engine?.config).toMatchObject(hlsJsConfig('balanced'));
     expect(source?.minAutoResolution).toBe('270p');
   });
 

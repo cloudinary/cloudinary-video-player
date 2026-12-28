@@ -3,6 +3,7 @@
 // shows that and asks again, as v4.
 import { registerIcons } from '@videojs/html/icons';
 import { downloadUrl } from '../../core/source/download.js';
+import { uniqueId } from '../../core/unique-id.js';
 import { downloadIcon } from '../../icons/download.js';
 import { downloadingIcon } from '../../icons/downloading.js';
 import type { FeatureContext, Teardown } from '../../player/context.js';
@@ -18,9 +19,6 @@ const MAX_TRIES = 60;
 // Video.js has no text for these: English until a locale has one
 const LABEL = ['download.start', 'Download video'] as const;
 const PREPARING_LABEL = ['download.preparing', 'Download is being prepared'] as const;
-
-// `trigger` finds its button by document ID: unique per player
-let buttons = 0;
 
 // `type="button"`: never submits a form the integrator put the player in
 const template = (id: string): string => `
@@ -59,7 +57,7 @@ function save(url: string): void {
 export function setup({ player, source, signal }: FeatureContext): Teardown {
   const url = downloadUrl(source);
   if (!url) return;
-  const fragment = document.createRange().createContextualFragment(template(`cld-vp-download-${++buttons}`));
+  const fragment = document.createRange().createContextualFragment(template(uniqueId('download')));
   const parts = [...fragment.children];
   const [button, tooltip] = parts as [HTMLButtonElement, HTMLElement];
   const icon = button.firstElementChild as HTMLElement;

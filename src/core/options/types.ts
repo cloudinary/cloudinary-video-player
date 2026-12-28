@@ -396,8 +396,8 @@ export interface PlayerOptions extends SourceOptions {
    */
   fluid?: boolean;
   /**
-   * The maximum width of the player, in px (Video.js 8 `width`; the `width` attribute of the `<video>` too). The player
-   * fills its container up to it.
+   * The width of the player, in px, up to the width of its container (Video.js 8 `width`; the `width` attribute of
+   * the `<video>` too). Without it, the player fills its container.
    */
   width?: number;
   /**

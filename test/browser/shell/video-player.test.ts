@@ -116,6 +116,40 @@ describe('before ready: the call queue (US1-4)', () => {
   });
 });
 
+describe('a start that goes wrong (review of the v5 pull request)', () => {
+  it('runs the other queued calls and emits `ready` when one queued call throws', async () => {
+    const reported = vi.spyOn(globalThis, 'reportError').mockImplementation(() => {});
+    const player = videoPlayer(addVideo(), { cloudName: 'demo' });
+    const failed = vi.fn();
+    player.on('error', failed).on('playerload', () => {
+      layers[0]!.setVolume = () => {
+        throw new TypeError('not a volume');
+      };
+    });
+    player.setVolume(0.5).source('sea_turtle').play();
+    await nextEvent(player, 'ready');
+    expect(layers[0]?.calls).toEqual([['source', 'sea_turtle', undefined], ['play']]);
+    expect(reported).toHaveBeenCalledExactlyOnceWith(new TypeError('not a volume'));
+    expect(failed).not.toHaveBeenCalled();
+  });
+
+  it('rejects the Promises that wait for the player on dispose, and on calls after it', async () => {
+    const player = videoPlayer(addVideo(), { cloudName: 'demo' });
+    const waiting = [player.loadPlayer(), player.sourcesByTag('turtles'), player.playlistByTag('turtles')];
+    player.dispose();
+    for (const promise of waiting) await expect(promise).rejects.toMatchObject({ name: 'AbortError' });
+    await expect(player.loadPlayer()).rejects.toMatchObject({ name: 'AbortError' });
+  });
+
+  it('tells the layer that a queued source() replaces the source of the options', async () => {
+    const replaced = videoPlayer(addVideo({ 'data-cld-public-id': 'a' }), { cloudName: 'demo' }).source('b');
+    await nextEvent(replaced, 'ready');
+    const kept = videoPlayer(addVideo({ 'data-cld-public-id': 'a' }), { cloudName: 'demo' }).play();
+    await nextEvent(kept, 'ready');
+    expect(layers.map(({ init }) => init.replaced)).toEqual([true, false]);
+  });
+});
+
 describe('before ready: getters (public-api.md §2 table)', () => {
   it('answer the defaults, and no options, until the options code loads', () => {
     const player = videoPlayer(addVideo(), { cloudName: 'demo', publicId: 'sea_turtle', muted: true, loop: true, skin: 'light' });
@@ -292,7 +326,28 @@ describe('listeners (contracts/events.md)', () => {
 
     expect(player.on('seek', handler)).toBe(player);
     expect(player.trigger('seek', { seekStart: 1, seekEnd: 5 })).toBe(player);
-    expect(handler).toHaveBeenCalledExactlyOnceWith({ type: 'seek', Player: player, eventData: { seekStart: 1, seekEnd: 5 } });
+    expect(handler).toHaveBeenCalledExactlyOnceWith({ type: 'seek', Player: player, eventData: { seekStart: 1, seekEnd: 5 } }, { seekStart: 1, seekEnd: 5 });
+  });
+
+  it('take a list of event names, as v4', () => {
+    const player = videoPlayer(addVideo(), { cloudName: 'demo' });
+    const handler = vi.fn();
+    const once = vi.fn();
+    player.on(['play', 'pause'], handler).one(['play', 'pause'], once);
+    player.trigger('play').trigger('pause').trigger('play');
+    expect([handler.mock.calls.length, once.mock.calls.length]).toEqual([3, 2]);
+    player.off(['play', 'pause'], handler).trigger('play').trigger('pause');
+    expect(handler).toHaveBeenCalledTimes(3);
+  });
+
+  it('keep an on() handler after a one() of the same handler; the same on() twice is one listener', () => {
+    const player = videoPlayer(addVideo(), { cloudName: 'demo' });
+    const handler = vi.fn();
+    player.on('play', handler).on('play', handler).one('play', handler);
+    player.trigger('play').trigger('play');
+    expect(handler).toHaveBeenCalledTimes(3);
+    player.off('play', handler).trigger('play');
+    expect(handler).toHaveBeenCalledTimes(3);
   });
 
   it('one() runs once; off() removes one handler or every handler of the event', () => {

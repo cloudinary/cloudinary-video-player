@@ -5,7 +5,7 @@
 ## Rules
 
 1. The public events are one typed list: `src/core/events.ts` exports `PlayerEventMap` (event name → payload type). `on`, `one`, `off` are typed against it. Only events in this list are public (FR-027).
-2. Handler shape stays v4: `handler(event)` where `event = { type, Player, eventData? }` (`.d.ts` `VideoPlayerEvent`).
+2. Handler shape stays v4: `handler(event, eventData)` where the second argument is `event.eventData` and `event = { type, Player, eventData? }` (`.d.ts` `VideoPlayerEvent`).
 3. Listeners attached right after creation (also on the object `videoPlayer()` returns before ready) receive `playerload`, `ready` and `videoload` (FR-027, US9-2). The shell queues `on`/`one` calls and attaches them before the player emits anything.
 4. Extended events fire once per playback of a source, and reset on source change (US9-1).
 5. Internal coordination between features does **not** use player events. Features use the typed internal bus in the layer (`research.md` R-03); those events are not in this list.

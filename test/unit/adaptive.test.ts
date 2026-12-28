@@ -17,7 +17,11 @@ describe('hlsJsConfig', () => {
     expect(hlsJsConfig('highQuality')).toEqual({ ...shared, ignoreDevicePixelRatio: false });
   });
 
+  it('follows the dropped frames on iOS, as v4 did: iOS reports HEVC as not smooth', () => {
+    expect(hlsJsConfig('balanced', { ios: true })).toEqual({ ...hlsJsConfig('balanced'), useMediaCapabilities: false, capLevelOnFPSDrop: true });
+  });
+
   it('prefers HDR renditions on an HDR display, as v4 did', () => {
-    expect(hlsJsConfig('balanced', true)).toEqual({ ...hlsJsConfig('balanced'), videoPreference: { preferHDR: true } });
+    expect(hlsJsConfig('balanced', { hdr: true })).toEqual({ ...hlsJsConfig('balanced'), videoPreference: { preferHDR: true } });
   });
 });

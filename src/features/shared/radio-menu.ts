@@ -7,6 +7,7 @@ import '@videojs/html/ui/menu-radio-group';
 import '@videojs/html/ui/menu-radio-item';
 import '@videojs/html/ui/menu-item-indicator';
 import { registerIcons } from '@videojs/html/icons';
+import { uniqueId } from '../../core/unique-id.js';
 import { checkIcon } from '../../icons/check.js';
 import { markCurrentItemOnKey, type MenuElement } from './menu-keys.js';
 import { HIDDEN_LABEL } from './text.js';
@@ -79,12 +80,9 @@ export function radioItem(value: string, label: Node | string, badge = ''): Docu
   return fragment;
 }
 
-// `commandfor`, `trigger` and `aria-labelledby` find their element by document ID: unique per menu
-let menus = 0;
-
 /** Adds the hidden button and its menu to the control bar of `player`. */
 export function createRadioMenu(player: HTMLElement, spec: RadioMenuSpec): RadioMenu {
-  const fragment = document.createRange().createContextualFragment(template(spec, `cld-vp-menu-${++menus}`));
+  const fragment = document.createRange().createContextualFragment(template(spec, uniqueId('menu')));
   const button = fragment.querySelector('button') as HTMLButtonElement;
   const group = fragment.querySelector('media-menu-radio-group') as RadioMenu['group'];
   // `data-hidden` (Compat CSS), not `hidden`: the menu keeps the `hidden` its trigger had when it linked it

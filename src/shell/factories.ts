@@ -44,10 +44,9 @@ const attributesOf = (element: Element): Attribute[] => Array.from(element.attri
 function setGivenBox(root: HTMLElement, element: HTMLElement, options: PlayerOptions): void {
   const attribute = (name: string): string | undefined => element.getAttribute(name) ?? undefined;
   setBox(root, {
-    width: Number(attribute('width')),
-    height: Number(attribute('height')),
-    aspectRatio: attribute('aspect-ratio') ?? attribute('data-cld-aspect-ratio'),
-    ...options,
+    width: options.width ?? Number(attribute('width')),
+    height: options.height ?? Number(attribute('height')),
+    aspectRatio: options.aspectRatio ?? attribute('aspect-ratio') ?? attribute('data-cld-aspect-ratio'),
   });
 }
 

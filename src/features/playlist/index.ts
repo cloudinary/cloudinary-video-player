@@ -6,6 +6,7 @@ import { registerIcons } from '@videojs/html/icons';
 import { itemsFromList, listUrl } from '../../core/playlist/by-tag.js';
 import type { ByTagOptions, PlaylistItem, PlaylistLink } from '../../core/playlist/types.js';
 import type { CloudConfig } from '../../core/options/types.js';
+import { uniqueId } from '../../core/unique-id.js';
 import { nextItemIcon } from '../../icons/next-item.js';
 import { previousItemIcon } from '../../icons/previous-item.js';
 import type { FeatureContext } from '../../player/context.js';
@@ -35,15 +36,12 @@ const button = (id: string, name: string, label: string): string => `
 
 const fragmentOf = (html: string): DocumentFragment => document.createRange().createContextualFragment(html);
 
-// `trigger` finds its button by document ID: unique per player
-let controls = 0;
-
 /** Adds the buttons, the auto-advance and the upcoming card of `playlist` until it ends. */
 export function addControls(context: Pick<FeatureContext, 'player' | 'on'> & UpcomingContext, playlist: PlaylistLink): void {
   const { media, player, on } = context;
   const { signal } = playlist;
   if (signal.aborted) return;
-  const id = `cld-vp-playlist-${++controls}`;
+  const id = uniqueId('playlist');
   const previous = fragmentOf(button(id, 'previous', 'Previous video'));
   const next = fragmentOf(button(id, 'next', 'Next video'));
   const [previousButton, nextButton] = [previous, next].map((part) => part.querySelector('button') as HTMLButtonElement);

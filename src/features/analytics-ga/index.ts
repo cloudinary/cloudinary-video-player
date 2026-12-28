@@ -43,10 +43,14 @@ export function setup({ media, root, player, source, signal, on }: FeatureContex
   if (first) track('Player Load', { label: location.href, nonInteraction: true });
   on('videoload', () => track('Video Load', { nonInteraction: true }));
   on('start', () => track('Start'));
-  listen('play', () => track('Play'));
+  on('play', () => track('Play'));
   on('pausenoseek', () => track('Pause'));
   // Once per source (v4: once per player)
-  media.addEventListener('ended', () => track('Ended', { nonInteraction: true }), { signal, once: true });
+  let ended = false;
+  on('ended', () => {
+    if (!ended) track('Ended', { nonInteraction: true });
+    ended = true;
+  });
   on('error', () => track('Error', { nonInteraction: true }));
   listen('volumechange', () => track('Volume Change', { value: media.muted ? 0 : media.volume }));
   // The size of the player (v4 sent its `width` and `height` options: `0x0` when fluid)

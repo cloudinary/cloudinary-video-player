@@ -107,6 +107,7 @@ configurations go through the same table.
 | `textTrackSettings` | The caption settings dialog is not in 5.0 (planned for 5.x). Style captions with `textTracks.options`. |
 | `disableSeekWhileScrubbingOnMobile` | Video.js 10 seeks while you drag on touch screens. The behavior is gone too. |
 | `videoJS`, `qualitySelector`, `ima` | They had no effect in v4. Reported as unknown options. |
+| Video.js 8 options at the top level (`language`, `inactivityTimeout`, `autoplay: 'muted'`, ...) | v4 passed them to Video.js 8. v5 ignores them, and says so with `debug: true` only. For a muted autoplay, set `autoplay: true` and `muted: true`. |
 
 **Secrets.** `api_secret`, `sign_url` and `auth_token` are never used. Never put them in a web page: sign URLs on
 your server.
@@ -119,7 +120,7 @@ your server.
 | `cloudinaryAnalytics` | `customData1`...`customData5` in the schema | `{ customData }`: an object with `customData1`...`customData5`, or a function that returns it. |
 | `controls` | | With `controls: false` (the default), the player has no interaction: no click to play, no double click, no hotkeys and no Tab stop. |
 | `fluid` | Filled the container | No layout effect: every player fills its container. `isFluid()` returns the value you set. |
-| `width`, `height` | The player size | `width` (px) is the maximum width. With `height`, the box ratio is `width` / `height` (unless `aspectRatio` is set). `height` alone has no effect. A value that is not a positive number (`width="20%"`) is ignored. |
+| `width`, `height` | The player size | `width` (px) is the width of the player, and never more than its container. With `height`, the box ratio is `width` / `height` (unless `aspectRatio` is set). `height` alone has no effect. A value that is not a positive number (`width="20%"`) is ignored. |
 | `preload` with `lazy` or `schedule` | `none` after `loadPlayer()` or `loadOnScroll` when no `preload` was set | Before it opens, a lazy or scheduled player shows only its poster and loads no video. After it opens, it uses `preload` (default `metadata`). Set `preload: 'none'` to load no video before play. |
 | `fontFace` | Loaded from Google Fonts | Default is Inter, shipped with the player (no request). Another name still loads from Google Fonts. `inherit` uses the page font. |
 | `seekOnDoubleTap` | | New. `'touch'` (default): with controls, a double tap on the left or right third seeks 10 s on touch screens, and a mouse double click goes fullscreen anywhere (as v4). `'all'`: the mouse seeks too. `false`: never seek. |
@@ -134,6 +135,7 @@ your server.
 
 | v4 | v5 |
 |---|---|
+| With `player.min.js` (the lazy entry), `videoPlayer()` for an element that is not in the page failed later, through its Promise | `videoPlayer()` throws at once. Use `try`/`catch`, or create the player when the element is there. `player()` rejects. |
 | `videoPlayer()` returned an object with `then()` | Returns the player, not a Promise. Use the `ready` callback, `player.on('ready')`, or `await cloudinary.player()`. |
 | `Cloudinary.new(config).videoPlayer(...)` | Removed. Call `cloudinary.videoPlayer(id, { ...config, ...options })`. |
 | `videoPlayerWithProfile` (types only) | Removed. Use `player(id, { profile })`. |
@@ -159,12 +161,15 @@ Getters (`isMuted()`, `getVolume()`, …) and `player.options` give the values o
 | `ima()` | Removed. |
 | `getVPInstanceId()`, `reTryVideoStateUntilAvailable()`, `reloadVideoUntilAvailable()` | Removed (internal). |
 | `currentPoster()` returned an object | Returns the URL string. |
-| `loadPlayer()` | Loads a lazy player and plays it, as a click on its poster. A scheduled player loads without play. Returns a Promise that settles at `ready`. |
+| `loadPlayer()` | Loads a lazy player and plays it, as a click on its poster. A scheduled player loads without play. Returns a Promise that resolves at `ready`, and rejects when the player files do not load or the player is disposed. Call it again to retry. |
 | `player.options` (mutable) | A frozen, read-only copy of the normalized options. |
 | `player.videojs` (Video.js 8 player) | The Video.js 10 player element. See "Escape hatches". |
 | `player.videoElement` | Removed. Use `player.el().querySelector('video')`. |
 | Playlist: `currentIndex(i)` | `currentIndex()` reads; `playAtIndex(i)` sets. |
 | Playlist: `repeat(b)`, `autoAdvance(d)`, `presentUpcoming(d)` | Getters keep the name. Setters: `setRepeat(b)`, `setAutoAdvance(d)`, `setPresentUpcoming(d)`. |
+| Playlist: `next()`, `first()`, `last()`, `nextIndex()`, `previousIndex()`, `isFirst()`, `isLast()` | Removed. Use `currentIndex()`, `length()` and `list()`, for example `list()[currentIndex() + 1]`. |
+| Playlist: `playItem(item)` | Removed. Use `playAtIndex(i)`. |
+| Playlist: `enqueue(item)`, `removeAt(i)` | Removed. Call `player.playlist(sources)` with the new list. |
 | Playlist and source items (`item.publicId()`) | Plain objects: read `item.publicId`. |
 | `playNext()` / `playPrevious()` with no playlist | Do nothing (v4 threw). |
 
@@ -188,11 +193,17 @@ The player shows its own error text. For your own text, listen to `error` and sh
 
 ## Events
 
-The handler shape is the same: `handler(event)` with `event.type`, `event.Player` and `event.eventData`.
+The handler shape is the same: `handler(event, eventData)` with `event.type`, `event.Player` and `event.eventData`.
+The second argument is `event.eventData`. `on`, `one` and `off` take one event name or an array of names.
 
 | Change | What to do |
 |---|---|
-| `cldsourcechanged` is removed | Listen to `sourcechanged` (`eventData: { source, sourceOptions }`). |
+| `cldsourcechanged` is removed | Listen to `sourcechanged`. |
+| `sourcechanged` sent `{ from, to }` | `eventData` is `{ source, sourceOptions }`. For the earlier source, keep the last one yourself. |
+| `videoload` sent `eventData.src` | No `eventData`. Call `player.currentSourceUrl()`. |
+| `percentsplayed`, `timeplayed` | Each value is sent once per source. A replay or a seek back does not send it again. |
+| `replay`, `firstplay`, `recommendationsshow`, `recommendationshide`, `recommendationschanged`, `recommendationsnoshow` | Not sent. For the first play, use `start`. |
+| `enterpictureinpicture`, `leavepictureinpicture` | Not sent. Listen on `player.el().querySelector('video')`. |
 | Error details were in `player.videojs.error_` | Read `eventData: { code, message, statusCode? }` of `error`. |
 | `adserror` sent IMA objects | `eventData` is `{ code, message }`. |
 | `ads-pod-ended`, `adskip` and other IMA events | Not sent. The ad events are `adstart`, `adend`, `ads-ad-started`, `adserror` and `adtimeout`. |
@@ -227,6 +238,8 @@ A double tap on the left or right third seeks 10 s on touch screens. A mouse dou
 - Icons are inline SVG, not an icon font.
 - An own caption theme (`textTracks.options.theme: 'my-theme'`) gets the class `.cld-captions-theme-my-theme` on the
   caption layer (v4: `.cld-styled-text-tracks-theme-my-theme`); style its text with `.cld-captions-text`.
+- CSS of your page on element names (`button { width: 100% }`, `* { ... }`) does not reach into the player, nor into your
+  own overlay content. Use a class: a rule with a class, an attribute or an ID still applies.
 - Other inner class names are not a stable API: they can change in a minor release.
 
 ## Translation
@@ -248,8 +261,8 @@ v4 had no translation option. The Video.js 8 `language` and `languages` options 
   `script-src`.
 - **`ads.debug`:** ignored (debug warning). It had no effect in v4 either.
 - **Ad locale:** IMA settings are page-wide. With two players, the last `ads.locale` applies to both.
-- **Ad gate:** until a pre-roll plays or times out, the player holds the content. Google Analytics and Cloudinary
-  analytics see the play and pause of that hold.
+- **Ad gate:** until a pre-roll plays or times out, the player holds the content. Google Analytics does not
+  see the play and pause of that hold, nor the ad itself. Cloudinary analytics sees them.
 - **Post-roll:** `postrollTimeout` is now used. With a post-roll, `ended` comes after it.
 - **Cloudinary analytics:** the analytics library can end a view by itself (page hide on a phone, `beforeunload` on
   a desktop). After a cancelled page leave on a desktop, the player can send no more views for that page.

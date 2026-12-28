@@ -72,10 +72,10 @@ describe('Google Analytics', () => {
     setup(next());
     emit('videoload');
     emit('start');
-    media.dispatchEvent(new Event('play'));
+    emit('play');
     emit('pausenoseek');
-    media.dispatchEvent(new Event('ended'));
-    media.dispatchEvent(new Event('ended'));
+    emit('ended');
+    emit('ended');
     emit('error', { code: 4, message: 'The media did not load' });
     // A property, not the setter: the setter queues a real event later
     Object.defineProperty(media, 'muted', { value: true });
@@ -106,7 +106,7 @@ describe('Google Analytics', () => {
   });
 
   it('sends `videoload` and `start` that came before it set up, and "Player Load" once; a new source doubles nothing', () => {
-    const { media, emit, next } = fakeLayer();
+    const { emit, next } = fakeLayer();
     const first = next();
     emit('videoload');
     emit('start');
@@ -114,31 +114,39 @@ describe('Google Analytics', () => {
     setup(first);
     expect(actions()).toEqual(['Player Load', 'Video Load', 'Start']);
     setup(next());
-    media.dispatchEvent(new Event('play'));
+    emit('play');
     emit('pausenoseek');
     expect(actions()).toEqual(['Player Load', 'Video Load', 'Start', 'Play', 'Pause']);
   });
 
   it('[qa:VIDEO-21579/ga-ended-per-source risk:low] sends "Ended" once per source, again for the next source (v4: once per player)', () => {
+    const { emit, next } = fakeLayer();
+    setup(next());
+    emit('ended');
+    emit('ended');
+    setup(next());
+    emit('ended');
+    expect(actions().filter((action) => action === 'Ended')).toHaveLength(2);
+  });
+
+  it('takes the public events: the raw play and end under an ad send nothing', () => {
     const { media, next } = fakeLayer();
     setup(next());
+    media.dispatchEvent(new Event('play'));
     media.dispatchEvent(new Event('ended'));
-    media.dispatchEvent(new Event('ended'));
-    setup(next());
-    media.dispatchEvent(new Event('ended'));
-    expect(actions().filter((action) => action === 'Ended')).toHaveLength(2);
+    expect(actions()).toEqual(['Player Load']);
   });
 
   it('without `gtag`: one message per player, and no listeners', () => {
     delete page.gtag;
     const warned = vi.spyOn(console, 'warn').mockImplementation(() => {});
-    const { media, emit, next } = fakeLayer();
+    const { emit, next } = fakeLayer();
     setup(next());
     setup(next());
     expect(warned.mock.calls).toEqual([['[cloudinary-video-player] Google Analytics script (gtag) is missing.']]);
     page.gtag = (_command, action) => hits.push({ action } as Hit);
     emit('start');
-    media.dispatchEvent(new Event('play'));
+    emit('play');
     expect(hits).toEqual([]);
   });
 

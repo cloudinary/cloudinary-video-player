@@ -53,8 +53,10 @@ export class PlaylistController<Player = unknown> implements PlaylistLink, Playl
   }
 
   // An ended playlist keeps its last item: the handle no longer moves
-  #move(move: () => boolean): void {
-    if (!this.signal.aborted && move()) this.#go(true);
+  #move(move: () => boolean): PlaylistItem | null {
+    if (this.signal.aborted || !move()) return null;
+    this.#go(true);
+    return this.currentSource();
   }
 
   #changed(): void {
@@ -69,24 +71,24 @@ export class PlaylistController<Player = unknown> implements PlaylistLink, Playl
     return this.#state.upcoming();
   }
 
-  playAtIndex(index: number): void {
-    this.#move(() => this.#state.playAt(index));
+  playAtIndex(index: number): PlaylistItem | null {
+    return this.#move(() => this.#state.playAt(index));
   }
 
-  playFirst(): void {
-    this.playAtIndex(0);
+  playFirst(): PlaylistItem | null {
+    return this.playAtIndex(0);
   }
 
-  playLast(): void {
-    this.playAtIndex(this.length() - 1);
+  playLast(): PlaylistItem | null {
+    return this.playAtIndex(this.length() - 1);
   }
 
-  playNext(): void {
-    this.#move(() => this.#state.next());
+  playNext(): PlaylistItem | null {
+    return this.#move(() => this.#state.next());
   }
 
-  playPrevious(): void {
-    this.#move(() => this.#state.previous());
+  playPrevious(): PlaylistItem | null {
+    return this.#move(() => this.#state.previous());
   }
 
   list(): readonly PlaylistItem[] {

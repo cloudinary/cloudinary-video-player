@@ -1,4 +1,4 @@
-import { hlsJsConfig, type Strategy } from '../core/adaptive.js';
+import { hlsJsConfig, type HlsJsConfig } from '../core/adaptive.js';
 import { ERROR_CODE, LIVE_NOT_STARTED_ERROR, probeCloudinaryError, probeRequest, startLiveRetry, startNotReadyWatchdog } from '../core/errors.js';
 import type { PlayerErrorData } from '../core/events.js';
 import { AD_DEFAULTS, MUTED_VOLUME } from '../core/options/defaults.js';
@@ -9,6 +9,7 @@ import type { Overlay, OwnOverlaySpec } from '../core/overlay.js';
 import type { PlaylistItem } from '../core/playlist/types.js';
 import type { Rendition, Source } from '../core/source/types.js';
 import { itemSource, videoSourceItems } from '../core/source/video-sources.js';
+import { uniqueId } from '../core/unique-id.js';
 import { environment } from '../shell/environment.js';
 import { boxRatio, setAspectRatio } from '../shell/layout.js';
 import { measureDisplay } from '../shell/poster-url.js';
@@ -24,8 +25,6 @@ import { FEATURES } from './features.js';
 import { loadFont, setFont } from './font.js';
 import { attachRendition, currentUrl } from './media.js';
 import { sendUsageReport } from './usage-report.js';
-
-let players = 0;
 
 const ignore = (): void => {};
 
@@ -48,9 +47,9 @@ const errorData = (event: Event, media: HTMLVideoElement): PlayerErrorData => {
  * Cloudinary sources, the optional features and the public events. The shell calls it once the
  * layer module loads.
  */
-export function createLayer({ root, media, options, emit: send }: LayerInit): Layer {
+export function createLayer({ root, media, options, emit: send, replaced = false }: LayerInit): Layer {
   const player = document.createElement(PLAYER_TAG) as VideojsPlayer;
-  const container = document.createRange().createContextualFragment(skinTemplate(`cld-vp-${++players}`));
+  const container = document.createRange().createContextualFragment(skinTemplate(uniqueId('player')));
   const controlsBar = container.querySelector('media-controls') as HTMLElement;
   container.firstElementChild?.prepend(media);
   // The Video.js translation provider: the labels follow the nearest `lang` (usually the page's), and the locale pack
@@ -139,8 +138,6 @@ export function createLayer({ root, media, options, emit: send }: LayerInit): La
     errorDisplay.show(error);
     emit('error', error);
   };
-  // The hls.js settings of the ABR strategy, which DEFAULTS sets (the type keeps it optional)
-  const hlsJs = options.adaptiveStreaming && hlsJsConfig(options.adaptiveStreaming.strategy as Strategy, measureDisplay(root).hdr);
   let teardowns: Array<() => void> = [];
   let publicId = '';
   let sourceOptions: SourceOptions = {};
@@ -176,7 +173,10 @@ export function createLayer({ root, media, options, emit: send }: LayerInit): La
 
   const setUp = async (next: Source, signal: AbortSignal, feature: Promise<FeatureModule>): Promise<void> => {
     try {
-      const teardown = await (await feature).setup({
+      const module = await feature;
+      // A newer source took over while the module loaded
+      if (signal.aborted) return;
+      const teardown = await module.setup({
         media, root, player, options, source: next, signal, emit, on: events.listen(signal), loadSource: load, play: requestPlay,
         addOverlay: (spec) => addOverlay(spec, signal), sourceOf, loadFont, currentUrl: () => currentUrl(media),
       });
@@ -247,20 +247,26 @@ export function createLayer({ root, media, options, emit: send }: LayerInit): La
   };
 
   // Renditions in order; the next one plays when one fails (FR-013).
-  const play = async (next: Source, signal: AbortSignal): Promise<void> => {
+  const play = async (next: Source, hlsJs: HlsJsConfig | undefined, signal: AbortSignal): Promise<void> => {
     for (const [index, rendition] of next.renditions.entries()) {
       // A new src pauses the media, as in Video.js: only a fallback rendition resumes what was playing
       const resume = index > 0 && !media.paused;
       const attaching = attachRendition(media, rendition, next.withCredentials, signal, hlsJs);
       attached = attaching.catch(ignore);
-      const target = await attaching;
-      if (!target) return;
+      let target: HTMLElement | null | undefined;
+      try {
+        target = await attaching;
+      } catch (error) {
+        // The engine files did not load: the next rendition plays, as after a media error
+        reportError(error);
+      }
+      if (signal.aborted || target === null) return;
       // Video.js reads the mute state of an hls.js or dash.js element before the element has its <video> (false), and
       // no `volumechange` follows: the mute button would show the sound on
-      if (target !== media) player.store.setMuted(media.muted);
-      if (resume && !signal.aborted) void media.play().catch(ignore);
-      const failure = await loaded(media, target, signal);
-      if (!failure) {
+      if (target && target !== media) player.store.setMuted(media.muted);
+      if (resume) void media.play().catch(ignore);
+      const failure = target ? await loaded(media, target, signal) : new Event('error');
+      if (target && !failure) {
         // Errors after the media loaded are public as they are
         const onError = (event: Event): void => {
           // iPhone: an ad plays in the content `<video>`, and IMA reports its errors
@@ -271,7 +277,7 @@ export function createLayer({ root, media, options, emit: send }: LayerInit): La
         for (const element of new Set([media, target])) element.addEventListener('error', onError, { signal });
         return;
       }
-      if (index === next.renditions.length - 1) await fail(next, rendition, failure, signal);
+      if (failure && index === next.renditions.length - 1) await fail(next, rendition, failure, signal);
     }
   };
 
@@ -282,7 +288,11 @@ export function createLayer({ root, media, options, emit: send }: LayerInit): La
     const { signal } = loading;
     // Cleaned once: a secret in the source options warns once
     const clean = cleanOptions(own as RawOptions) as SourceOptions;
-    const next = buildSource({ ...clean, publicId: id }, options, measureDisplay(root));
+    const display = measureDisplay(root);
+    const next = buildSource({ ...clean, publicId: id }, options, display);
+    // hls.js only: the ABR strategy of the source, else of the player
+    const strategy = clean.adaptiveStreaming?.strategy ?? options.adaptiveStreaming?.strategy;
+    const hlsJs = strategy && hlsJsConfig(strategy, { hdr: display.hdr, ios: environment().ios });
     sendUsageReport({ options: mergeOptions(clean, options), defaults, cloudName: next.cloud.cloudName, playlist: playlist?.aborted === false });
     publicId = id;
     sourceOptions = own;
@@ -292,7 +302,7 @@ export function createLayer({ root, media, options, emit: send }: LayerInit): La
     errorDisplay.hide();
     media.addEventListener('playing', () => errorDisplay.hide(), { signal });
     // The height: `aspectRatio` or `width`:`height`, else 16:9 until the delivered video tells its own ratio (Video.js 8)
-    const aspectRatio = own.aspectRatio ?? boxRatio(options);
+    const aspectRatio = clean.aspectRatio ?? boxRatio(options);
     setAspectRatio(root, aspectRatio);
     if (!aspectRatio) {
       media.addEventListener('loadedmetadata', () => {
@@ -304,7 +314,7 @@ export function createLayer({ root, media, options, emit: send }: LayerInit): La
     player.poster = next.poster?.url ?? '';
     emit('posterchange');
     watch(signal);
-    void play(next, signal);
+    void play(next, hlsJs, signal);
     // A feature module loads with the first source that needs it (`import()` loads it once), and sets up per source
     for (const loadFeature of Object.values(FEATURES)) {
       const feature = loadFeature(options, next);
@@ -315,8 +325,11 @@ export function createLayer({ root, media, options, emit: send }: LayerInit): La
 
   // v4: without a public ID, the first item of the source switcher loads
   const items = videoSourceItems(options.videoSources);
-  if (options.publicId) load(options.publicId);
-  else if (items[0]) load(...itemSource(items[0], items));
+  // `replaced`: the call in the queue loads its source
+  if (!replaced) {
+    if (options.publicId) load(options.publicId);
+    else if (items[0]) load(...itemSource(items[0], items));
+  }
   if (ads && gate) {
     import('../features/ads/index.js')
       .then(({ startAds }) => startAds({ media, player, emit, on: events.listen(life.signal), options: ads, signal: life.signal, gate: gate.hooks }))
