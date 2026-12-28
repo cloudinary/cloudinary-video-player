@@ -42,6 +42,8 @@ class ErrorDisplayElement extends UIElement {
   #error: PlayerErrorData | null = null;
   // What is on screen: the same error again, or an unrelated update, must not announce it again
   #shown = '';
+  // The control that had the focus: the CSS hides the controls while the error shows
+  #focused: HTMLElement | null = null;
 
   set error(error: PlayerErrorData | null) {
     this.#error = error;
@@ -51,9 +53,18 @@ class ErrorDisplayElement extends UIElement {
   protected override update(changed: PropertyValues): void {
     super.update(changed);
     const error = this.#error;
+    const container = this.parentElement;
+    const focused = document.activeElement;
+    if (error && this.hidden && focused?.closest('media-controls')?.parentElement === container) {
+      this.#focused = focused as HTMLElement;
+      container?.focus();
+    }
     this.hidden = !error;
     if (!error) {
       this.#shown = '';
+      // Unless the viewer moved on
+      if (focused === container) this.#focused?.focus();
+      this.#focused = null;
       return;
     }
     const t = this.#i18n.value;

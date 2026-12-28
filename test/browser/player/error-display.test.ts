@@ -117,6 +117,32 @@ describe('error display', () => {
     await expect.poll(controlsDisplay).toBe('contents');
   });
 
+  it('takes the focus of a control to the container, and gives it back when the error clears', async () => {
+    container.tabIndex = 0;
+    const button = (container.querySelector('media-controls') as HTMLElement).appendChild(document.createElement('button'));
+    const display = createErrorDisplay(container);
+    button.focus();
+    display.show(NOT_READY_ERROR);
+    await expect.poll(controlsDisplay).toBe('none');
+    expect(document.activeElement).toBe(container);
+    display.hide();
+    await expect.poll(controlsDisplay).toBe('contents');
+    expect(document.activeElement).toBe(button);
+
+    // Not when the viewer moved on, and never from the page
+    const outside = document.body.appendChild(document.createElement('button'));
+    display.show(NOT_READY_ERROR);
+    await expect.poll(controlsDisplay).toBe('none');
+    outside.focus();
+    display.hide();
+    await expect.poll(controlsDisplay).toBe('contents');
+    expect(document.activeElement).toBe(outside);
+    display.show(NOT_READY_ERROR);
+    await expect.poll(controlsDisplay).toBe('none');
+    expect(document.activeElement).toBe(outside);
+    outside.remove();
+  });
+
   it('wraps a long public ID inside a small player', async () => {
     container.remove();
     container = mount(160, 90);

@@ -2,6 +2,7 @@
 // the controls stay usable. Strings are text, never HTML (FR-030). It reuses the skin's dialog classes, so a restyled
 // skin restyles it too. The layer loads this chunk on the first `addOverlay()` call.
 import { type Overlay, type OwnOverlaySpec, type OwnOverlayText, triggerHolds } from '../../core/overlay.js';
+import { uniqueId } from '../../core/unique-id.js';
 import type { FeatureContext } from '../../player/context.js';
 import { closeButton } from '../shared/close-button.js';
 
@@ -35,9 +36,6 @@ function textParts({ title, text, image, actions = [] }: OwnOverlayText): HTMLEl
   return parts;
 }
 
-// The title that names an overlay is found by document ID: unique per overlay
-let titles = 0;
-
 /**
  * One overlay for the current source (`signal`). A trigger shows it when its condition starts to hold and hides it
  * when the condition stops; a close by the user (button or `Escape`) is final for the trigger. A `full` overlay
@@ -67,7 +65,7 @@ export function createOverlay({ media, player, signal }: Pick<FeatureContext, 'm
   const name = (): void => {
     const title = popup.querySelector('.media-dialog-title');
     if (label || !title) return;
-    title.id ||= `cld-vp-overlay-title-${++titles}`;
+    title.id ||= uniqueId('overlay-title');
     popup.setAttribute('aria-labelledby', title.id);
   };
   if (label) popup.setAttribute('aria-label', label);
@@ -152,6 +150,8 @@ export function createOverlay({ media, player, signal }: Pick<FeatureContext, 'm
     if (!now) close();
     else if (!dismissed) open();
   };
+  // The viewer plays under the open overlay: a later pause is the viewer's, and the close does not resume it
+  media.addEventListener('play', () => (pausedByOverlay = false), on);
   if (trigger !== 'manual') {
     for (const type of ['timeupdate', 'seeked', 'durationchange', 'ended', 'play']) media.addEventListener(type, update, on);
     update();

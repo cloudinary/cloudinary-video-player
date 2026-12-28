@@ -11,7 +11,18 @@ const HTTPS_ORIGIN = 'https://examples.test';
 const NON_LINEAR_TAG =
   'https://pubads.g.doubleclick.net/gampad/ads?sz=480x70&iu=/124319096/external/single_ad_samples&ciu_szs=300x250&impl=s&gdfp_req=1&env=vp&output=vast&unviewed_position_start=1&cust_params=deployment%3Ddevsite%26sample_ct%3Dnonlinear&correlator=';
 
+// A VMAP with one 3 s pre-roll, in place of Google's: the test needs an ad on every run
+const PRE_ROLL = `<?xml version="1.0" encoding="UTF-8"?>
+<vmap:VMAP xmlns:vmap="http://www.iab.net/videosuite/vmap" version="1.0">
+<vmap:AdBreak timeOffset="start" breakType="linear" breakId="preroll"><vmap:AdSource id="preroll" allowMultipleAds="false" followRedirects="true"><vmap:VASTAdData>
+<VAST version="3.0"><Ad id="pre-roll"><InLine><AdSystem>test</AdSystem><AdTitle>Pre-roll</AdTitle><Impression/><Creatives><Creative><Linear><Duration>00:00:03</Duration><MediaFiles>
+<MediaFile delivery="progressive" type="video/mp4" width="640" height="360"><![CDATA[https://res.cloudinary.com/demo/video/upload/du_3,w_640/dog.mp4]]></MediaFile>
+</MediaFiles></Linear></Creative></Creatives></InLine></Ad></VAST>
+</vmap:VASTAdData></vmap:AdSource></vmap:AdBreak></vmap:VMAP>`;
+
 type Listener = { on(type: string, handler: () => void): unknown };
+
+const isAdRequest = (url: URL): boolean => url.hostname === 'pubads.g.doubleclick.net' && url.pathname === '/gampad/ads';
 
 /** From now on, records the ad events of player 1 in order. */
 async function recordAdEvents(page: Page): Promise<() => Promise<string[]>> {
@@ -59,34 +70,41 @@ async function playOnHttps(page: Page, context: BrowserContext): Promise<{ adEve
   return { adEvents, until };
 }
 
-// S11 (US5-1): Google's sample VMAP tag. It depends on Google's ad server: no ad from it skips the test.
-test('ads: a pre-roll from the sample VMAP tag plays, then the content [qa:VIDEO-21423/preroll-then-content risk:high]', async ({ examplePage: _failsOnConsoleErrors, page, context }) => {
+// S11 (US5-1): the real IMA SDK with an ad response of this test: an `adserror` or `adtimeout` is a failure.
+test('ads: a pre-roll plays, then the content [qa:VIDEO-21423/preroll-then-content risk:high]', async ({ examplePage: _failsOnConsoleErrors, page, context }) => {
   test.setTimeout(120_000);
+  await context.route(isAdRequest, async (route) => {
+    const origin = (await route.request().headerValue('origin')) ?? '*';
+    await route.fulfill({ contentType: 'text/xml', headers: { 'Access-Control-Allow-Origin': origin, 'Access-Control-Allow-Credentials': 'true' }, body: PRE_ROLL });
+  });
   const { adEvents, until } = await playOnHttps(page, context);
   const video = playerVideo(page);
   await until(['adstart', 'adserror', 'adtimeout'], 30_000);
   await until(['adend', 'adserror', 'adtimeout'], 60_000);
   const events = await adEvents();
-  test.skip(events.includes('adserror') || events.includes('adtimeout'), `no ad from Google's sample tag: ${events.join(', ')}`);
-  // Later breaks (the mid-roll at 15 s) may follow
-  expect(events.slice(0, 3)).toEqual(['adstart', 'ads-ad-started', 'adend']);
+  expect(events).toEqual(['adstart', 'ads-ad-started', 'adend']);
   await expect(page.locator('.cld-ads')).toBeHidden();
   await expectPlays(video);
 });
 
 // Google's sample non-linear tag, in place of the preset's: IMA shows the ad in the player's band with no break. It
-// depends on Google's ad server: no ad from it skips the test. An error after the ad started fails it (AdError 501: the
-// band is too small for the ad).
+// depends on Google's ad server: a response with no ad skips the test. With an ad in the response, any error fails it
+// (AdError 501: the band is too small for the ad).
 test('ads: a non-linear ad plays over the content in a band clear of the control bar, then goes', async ({ examplePage: _failsOnConsoleErrors, page, context }) => {
   test.setTimeout(60_000);
+  let filled = false;
   await context.route(
-    (url) => url.hostname === 'pubads.g.doubleclick.net' && url.pathname === '/gampad/ads',
-    async (route) => route.fulfill({ response: await route.fetch({ url: `${NON_LINEAR_TAG}${Date.now()}` }) }),
+    isAdRequest,
+    async (route) => {
+      const response = await route.fetch({ url: `${NON_LINEAR_TAG}${Date.now()}` });
+      filled = (await response.text()).includes('<Ad ');
+      await route.fulfill({ response });
+    },
   );
   const { adEvents, until } = await playOnHttps(page, context);
   await until(['ads-ad-started', 'adserror', 'adtimeout'], 30_000);
   const events = await adEvents();
-  test.skip(!events.includes('ads-ad-started'), `no ad from Google's sample tag: ${events.join(', ')}`);
+  test.skip(!filled, "no ad in the response of Google's sample tag");
   expect(events).toEqual(['ads-ad-started']);
   const band = page.locator('.cld-ads');
   await expect(band).toHaveAttribute('data-overlay', '');
