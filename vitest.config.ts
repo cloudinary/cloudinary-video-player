@@ -1,7 +1,7 @@
 import { playwright } from '@vitest/browser-playwright';
 import { defineConfig } from 'vitest/config';
 
-// Nightly runs all three engines: VITEST_BROWSERS=chromium,firefox,webkit
+// The full tests (before a release) run all three engines: VITEST_BROWSERS=chromium,firefox,webkit
 const browsers = (process.env.VITEST_BROWSERS ?? 'chromium').split(',') as Array<'chromium' | 'firefox' | 'webkit'>;
 
 export default defineConfig({

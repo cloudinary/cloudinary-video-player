@@ -29,8 +29,18 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  # A release publishes only when every test passes on the three engines
+  full-tests:
+    needs: check-release
+    # `!cancelled()`: check-release is skipped when a tag is published by hand
+    if: ${{ !cancelled() && (inputs.release_tag != '' || (needs.check-release.outputs.is_release == 'true' && needs.check-release.outputs.is_prerelease != 'true')) }}
+    uses: ./.github/workflows/full-tests.yml
+    with:
+      ref: ${{ inputs.release_tag }}
+
   manual-publish:
-    if: inputs.release_tag != ''
+    needs: full-tests
+    if: ${{ !cancelled() && inputs.release_tag != '' && needs.full-tests.result == 'success' }}
     runs-on: ubuntu-latest
     outputs:
       version: ${{ inputs.release_tag }}
@@ -167,7 +177,7 @@ jobs:
           echo "::endgroup::"
 
   publish-stable:
-    needs: check-release
+    needs: [check-release, full-tests]
     if: needs.check-release.outputs.is_release == 'true' && needs.check-release.outputs.is_prerelease != 'true'
     runs-on: ubuntu-latest
     outputs:
@@ -523,9 +533,9 @@ jobs:
           echo "- Published to npm with edge tag" >> $GITHUB_STEP_SUMMARY
 
   notify:
-    needs: [publish-stable, manual-publish]
+    needs: [full-tests, publish-stable, manual-publish]
     # A dry run deploys nothing, so it sends no Slack message
-    if: always() && !inputs.dry_run && (needs.publish-stable.result == 'success' || needs.manual-publish.result == 'success' || needs.publish-stable.result == 'failure' || needs.manual-publish.result == 'failure')
+    if: always() && !inputs.dry_run && (needs.full-tests.result == 'failure' || needs.publish-stable.result == 'success' || needs.manual-publish.result == 'success' || needs.publish-stable.result == 'failure' || needs.manual-publish.result == 'failure')
     runs-on: ubuntu-latest
 
     steps:

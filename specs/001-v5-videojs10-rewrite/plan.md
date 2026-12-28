@@ -35,7 +35,7 @@ Removed: `@cloudinary/url-gen` (own builder, D-10), `lodash`, `uuid` (`crypto.ra
 
 **Storage**: N/A (browser library; per-viewer preferences are out of scope).
 
-**Testing** (D-25, R-08 → `test-plan.md`): Vitest 5 in Node for the core; publint + attw as a package check; Vitest browser mode (Playwright provider) for shell, layer and features; Playwright 1.65 end-to-end against locally served built files and the `examples/` presets, with live Cloudinary assets (full on branded Chrome + `@smoke` on Firefox/WebKit per PR; full three-engine run nightly, WebKit on macOS); `@axe-core/playwright` (WCAG 2.2 AA tags) plus keyboard tests; URL-parity fixtures recorded from v4; smoke test on the Netlify deploy preview. No coverage gates: each test protects a user-visible behavior, a spec criterion or a fixed bug.
+**Testing** (D-25, R-08 → `test-plan.md`): Vitest 5 in Node for the core; publint + attw as a package check; Vitest browser mode (Playwright provider) for shell, layer and features; Playwright 1.65 end-to-end against locally served built files and the `examples/` presets, with live Cloudinary assets (full on branded Chrome + `@smoke` on Firefox/WebKit per PR; full three-engine run before every release, WebKit on macOS); `@axe-core/playwright` (WCAG 2.2 AA tags) plus keyboard tests; URL-parity fixtures recorded from v4; smoke test on the Netlify deploy preview. No coverage gates: each test protects a user-visible behavior, a spec criterion or a fixed bug.
 
 **Target Platform**: Safari/iOS 16.4+, Chrome/Edge 111+, Firefox 121+, iOS WKWebView and Android System WebView at the same engines. No Smart TVs (D-27).
 
@@ -75,10 +75,10 @@ S-1 note (2026-11-26): the default player fits only with **design B**: the quali
 | `typecheck` | `tsc --noEmit` | Every PR |
 | `lint` | Linter (R-01) incl. the ring-import rules | Every PR |
 | `test:unit` | Vitest, Node: `test/unit` (core, URL parity) | Every PR |
-| `test:browser` | Vitest browser mode: `test/browser` | Chromium every PR; all three engines nightly |
+| `test:browser` | Vitest browser mode: `test/browser` | Chromium every PR; all three engines before every release |
 | `size` | Size tool against the budgets above | Every PR |
 | `test:e2e:smoke` | Playwright against built files: full set on branded Chrome, `@smoke` on Firefox and WebKit, axe on the default skin | Every PR |
-| `test:e2e` | Full Playwright suite on three engines (WebKit on macOS), both skins, axe everywhere | Nightly on `v5` and before every release |
+| `test:e2e` | Full Playwright suite on three engines (WebKit on macOS), both skins, axe everywhere | Before every release |
 | `bench:ttff` | Time to first frame, v4 vs v5 (SC-006) | Before every release |
 
 ## Feature × mechanism matrix
