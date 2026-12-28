@@ -92,11 +92,26 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       is_release: ${{ steps.check.outputs.is_release }}
+      is_prerelease: ${{ steps.prerelease.outputs.is_prerelease }}
       version: ${{ steps.check.outputs.version }}
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
+
+      # While package.json has a pre-release version (5.0.0-alpha.1), a push to master publishes nothing: the edge job
+      # would put it on the `edge` tag, and the next stable would be computed from it. Publish a pre-release from its tag
+      # (manual-publish). For the stable release, set the version in a PR from `release/edge`.
+      - name: Check if the version is a pre-release
+        id: prerelease
+        run: |
+          VERSION=$(node -p "require('./package.json').version")
+          if [[ "$VERSION" == *-* ]]; then
+            echo "is_prerelease=true" >> $GITHUB_OUTPUT
+            echo "::notice::$VERSION is a pre-release: no automatic publish and no release PR"
+          else
+            echo "is_prerelease=false" >> $GITHUB_OUTPUT
+          fi
 
       - name: Check if this is a release merge
         id: check
@@ -153,7 +168,7 @@ jobs:
 
   publish-stable:
     needs: check-release
-    if: needs.check-release.outputs.is_release == 'true'
+    if: needs.check-release.outputs.is_release == 'true' && needs.check-release.outputs.is_prerelease != 'true'
     runs-on: ubuntu-latest
     outputs:
       version: ${{ steps.tag.outputs.tag_name }}
@@ -246,7 +261,7 @@ jobs:
 
   create-release-pr:
     needs: check-release
-    if: needs.check-release.outputs.is_release != 'true'
+    if: needs.check-release.outputs.is_release != 'true' && needs.check-release.outputs.is_prerelease != 'true'
     runs-on: ubuntu-latest
     outputs:
       next_version: ${{ steps.calc_version.outputs.next_version }}
@@ -413,7 +428,7 @@ jobs:
 
   publish-edge:
     needs: check-release
-    if: needs.check-release.outputs.is_release != 'true'
+    if: needs.check-release.outputs.is_release != 'true' && needs.check-release.outputs.is_prerelease != 'true'
     runs-on: ubuntu-latest
     outputs:
       new_version: ${{ steps.bump_version.outputs.new_version }}
