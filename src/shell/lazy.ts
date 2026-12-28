@@ -7,6 +7,7 @@ import type { LazyOptions } from '../core/options/types.js';
  * removes it. It never settles after `signal` aborts.
  */
 export function whenActivated(root: HTMLElement, lazy: true | LazyOptions, signal: AbortSignal, requested?: Promise<void>): Promise<boolean> {
+  const { loadOnScroll, label = 'Play video' }: LazyOptions = lazy === true ? {} : lazy;
   return new Promise((resolve) => {
     if (signal.aborted) return;
     // The cover carries the skin theme, so the skin tokens style the button before the layer loads
@@ -16,7 +17,7 @@ export function whenActivated(root: HTMLElement, lazy: true | LazyOptions, signa
     const button = cover.appendChild(document.createElement('button'));
     button.type = 'button';
     button.className = 'cld-lazy-play';
-    button.ariaLabel = 'Play video';
+    button.ariaLabel = label;
 
     let observer: IntersectionObserver | undefined;
     const close = (): void => {
@@ -37,7 +38,7 @@ export function whenActivated(root: HTMLElement, lazy: true | LazyOptions, signa
     root.addEventListener('click', onClick);
     signal.addEventListener('abort', close, { once: true });
     void requested?.then(() => !signal.aborted && open(true));
-    if (typeof lazy === 'object' && lazy.loadOnScroll) {
+    if (loadOnScroll) {
       // v4 threshold: a quarter of the player in view
       observer = new IntersectionObserver((entries) => entries.some((entry) => entry.isIntersecting) && open(false), { threshold: 0.25 });
       observer.observe(root);

@@ -1545,6 +1545,11 @@
           "type": "boolean",
           "description": "Load the player when it scrolls into view, without a click.",
           "default": false
+        },
+        "label": {
+          "type": "string",
+          "description": "The accessible name of the play button on the poster.",
+          "default": "Play video"
         }
       },
       "additionalProperties": false,

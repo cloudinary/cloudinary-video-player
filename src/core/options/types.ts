@@ -342,6 +342,11 @@ export interface LazyOptions {
    * @default false
    */
   loadOnScroll?: boolean;
+  /**
+   * The accessible name of the play button on the poster.
+   * @default "Play video"
+   */
+  label?: string;
 }
 
 /** One weekly time range. */

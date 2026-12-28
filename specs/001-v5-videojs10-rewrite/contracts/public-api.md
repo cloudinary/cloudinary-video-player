@@ -146,5 +146,5 @@ The Video.js 10 i18n, unchanged. No player option and no own API.
   | `common.newTab` | opens in a new tab |
 
 - Registration: Video.js `registerI18n(locale, translations)`, from `@videojs/html/i18n` 10.7.0 (npm) or the Video.js CDN `i18n.js` of the same version. The registry is one per window, shared by every Video.js copy, so it reaches the copy in the player chunks. Import the locale pack first (`@videojs/html/i18n/locales/<tag>/register`, or the CDN `locales/<tag>.js`): registering any key of a locale stops its pack from loading (Video.js rule).
-- Not translated: the integrator's texts (titles, source and track labels, overlay content) and the play button of the lazy start (`lazy`), which shows before the layer loads.
+- Not translated: the integrator's texts (titles, source and track labels, overlay content) and the play button of the lazy start, which shows before the layer loads: `lazy: { label }` sets its name.
 - v4 had no translation option: a page could only pass the Video.js 8 `language` and `languages` options through the `videojs` option, which v5 removes (D-30). The migration guide points to `lang` and `registerI18n`.

@@ -160,8 +160,10 @@ export class VideoPlayer {
         const focused = this.#root.contains(document.activeElement);
         removeLazyCover(this.#root);
         const requested = this.#nextLoadRequest();
+        // Only a click tries again, not a scroll
+        const lazy = { ...Object(options.lazy), loadOnScroll: false };
         const retry = Promise.race([
-          options.lazy || options.controls ? whenActivated(this.#root, true, signal) : requested,
+          options.lazy || options.controls ? whenActivated(this.#root, lazy, signal) : requested,
           requested.then(() => !!options.lazy),
         ]);
         if (focused) this.#root.querySelector<HTMLElement>('.cld-lazy-play')?.focus();
