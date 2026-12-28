@@ -161,7 +161,7 @@ Getters (`isMuted()`, `getVolume()`, …) and `player.options` give the values o
 | `ima()` | Removed. |
 | `getVPInstanceId()`, `reTryVideoStateUntilAvailable()`, `reloadVideoUntilAvailable()` | Removed (internal). |
 | `currentPoster()` returned an object | Returns the URL string. |
-| `loadPlayer()` | Loads a lazy player and plays it, as a click on its poster. A scheduled player loads without play. Returns a Promise that resolves at `ready`, and rejects when the player files do not load or the player is disposed. Call it again to retry. |
+| `loadPlayer()` | Loads a lazy player and plays it, as a click on its poster. A scheduled player loads without play. Returns a Promise that resolves at `ready`, and rejects when the player files do not load or the player is disposed. A failed load is final: create the player again to retry. |
 | `player.options` (mutable) | A frozen, read-only copy of the normalized options. |
 | `player.videojs` (Video.js 8 player) | The Video.js 10 player element. See "Escape hatches". |
 | `player.videoElement` | Removed. Use `player.el().querySelector('video')`. |

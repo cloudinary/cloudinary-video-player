@@ -9,11 +9,11 @@ import type { PlaylistOptions } from '../core/playlist/state.js';
 import type { ByTagOptions, Playlist, PlaylistItem } from '../core/playlist/types.js';
 import { whenLoadable } from './gate.js';
 import { SKINS, setBox, setSkin as applySkin, type Skin } from './layout.js';
-import { removeLazyCover, whenActivated } from './lazy.js';
+import { removeLazyCover } from './lazy.js';
 import { load } from './load-player.js';
 import type { PlaylistController } from './playlist.js';
 import { paintPoster } from './poster.js';
-import type { Emit, Layer, LayerModule, LayerState } from './types.js';
+import type { Emit, Layer, LayerState } from './types.js';
 
 /** The tag of the custom element (contracts/element.md). */
 export const ELEMENT_TAG = 'cld-video-player';
@@ -78,11 +78,14 @@ export class VideoPlayer {
   readonly #abort = new AbortController();
   #requestLoad = (): void => {};
   /** Settles on `loadPlayer()`: it opens the lazy and schedule gates. */
-  readonly #loadRequested = this.#nextLoadRequest();
-  /** The `reject` of each Promise that waits for the layer: a failed start and `dispose()` call them. */
-  readonly #waiting = new Set<(reason: Error) => void>();
-  /** Why the layer will never come: the start failed for good, or `dispose()`. */
-  #dead: Error | undefined;
+  readonly #loadRequested = new Promise<void>((resolve) => {
+    this.#requestLoad = resolve;
+  });
+  #stop: (reason: Error) => void = ignore;
+  /** Rejects when the layer will never come: the start failed, or `dispose()`. */
+  readonly #stopped = new Promise<never>((_, reject) => {
+    this.#stop = reject;
+  });
   /** Whether `source()` or a playlist replaced the source of the options. */
   #replaced = false;
 
@@ -96,6 +99,8 @@ export class VideoPlayer {
   constructor(root: HTMLElement, media: HTMLVideoElement, options: StartOptions) {
     this.#root = root;
     this.#media = media;
+    // No unhandled rejection when no call waits for the layer
+    this.#stopped.catch(ignore);
     void this.#start(options);
   }
 
@@ -132,7 +137,7 @@ export class VideoPlayer {
       if (this.#clicked && !applied.schedule) this.#requestLoad();
       // A click on the lazy play button asks to play too: queued, it runs at `ready`
       if (await whenLoadable(this.#root, applied, signal, this.#loadRequested)) this.play();
-      const module = await this.#loadLayer(applied, signal);
+      const module = await load('player');
       if (this.#disposed) return;
       failure = 'The player did not start';
       const layer = module.createLayer({ root: this.#root, media: this.#media, options: applied, emit: this.#emit, replaced: this.#replaced });
@@ -144,68 +149,21 @@ export class VideoPlayer {
     } catch (error) {
       if (this.#disposed) return;
       removeLazyCover(this.#root);
-      this.#fail(error, failure);
-      this.#dead = new Error(`cloudinary: ${failure}`, { cause: error });
+      console.error(error);
+      this.#stop(new Error(`cloudinary: ${failure}`, { cause: error }));
+      this.#emit('error', { code: ERROR_CODE.CUSTOM, message: failure });
     }
   }
 
-  // A failed load leaves the poster with the lazy play button: a click tries again, and plays. A player with no controls
-  // and no lazy mode gets no button. `loadPlayer()` tries again for every player.
-  async #loadLayer(options: NormalizedOptions, signal: AbortSignal): Promise<LayerModule> {
-    for (;;) {
-      try {
-        return await load('player');
-      } catch (error) {
-        if (this.#disposed) throw error;
-        const focused = this.#root.contains(document.activeElement);
-        removeLazyCover(this.#root);
-        const requested = this.#nextLoadRequest();
-        // Only a click tries again, not a scroll
-        const lazy = { ...Object(options.lazy), loadOnScroll: false };
-        const retry = Promise.race([
-          options.lazy || options.controls ? whenActivated(this.#root, lazy, signal) : requested,
-          requested.then(() => !!options.lazy),
-        ]);
-        if (focused) this.#root.querySelector<HTMLElement>('.cld-lazy-play')?.focus();
-        this.#fail(error, FILES_FAILED);
-        if (await retry) this.play();
-      }
-    }
-  }
-
-  #fail(error: unknown, message: string): void {
-    console.error(error);
-    this.#stopWaiting(new Error(`cloudinary: ${message}`, { cause: error }));
-    this.#emit('error', { code: ERROR_CODE.CUSTOM, message });
-  }
-
-  #nextLoadRequest(): Promise<void> {
-    return new Promise((resolve) => {
-      this.#requestLoad = resolve;
-    });
-  }
-
-  // A Promise that a failed start and `dispose()` reject. After a dispose, a caller that ignores it gets no unhandled rejection.
+  // For a Promise that needs the layer: it rejects when the start fails or the player is disposed
   #wait<T>(executor: (resolve: (value: T) => void, reject: (reason: unknown) => void) => void): Promise<T> {
-    let stop: (reason: Error) => void = ignore;
-    const promise = new Promise<T>((resolve, reject) => {
-      stop = reject;
-      if (this.#dead) reject(this.#dead);
-      else executor(resolve, reject);
-    });
-    this.#waiting.add(stop);
-    void promise.finally(() => this.#waiting.delete(stop)).catch(ignore);
-    return this.#quietOnDispose(promise);
+    return this.#quietOnDispose(Promise.race([new Promise<T>(executor), this.#stopped]));
   }
 
+  // After a dispose, a caller that ignores the Promise gets no unhandled rejection
   #quietOnDispose<T>(promise: Promise<T>): Promise<T> {
     this.#abort.signal.addEventListener('abort', () => promise.catch(ignore), { once: true });
     return promise;
-  }
-
-  #stopWaiting(reason: Error): void {
-    for (const stop of this.#waiting) stop(reason);
-    this.#waiting.clear();
   }
 
   // Once the options are known and before the layer only: the layer shows the poster of every later source
@@ -493,8 +451,8 @@ export class VideoPlayer {
 
   /**
    * Loads a lazy or scheduled player now (v4). A lazy player then plays, as on a click of its poster; a
-   * scheduled one does not. After a failed load it tries again. Settles at `ready`, at once when the player is already
-   * ready; rejects when the player files do not load or `dispose()` comes first.
+   * scheduled one does not. Settles at `ready`, at once when the player is already ready; rejects when the player files
+   * do not load or `dispose()` comes first.
    */
   loadPlayer(): Promise<void> {
     this.#requestLoad();
@@ -600,7 +558,6 @@ export class VideoPlayer {
     if (this.#root.localName !== ELEMENT_TAG) this.#root.remove();
     this.#emit('dispose');
     this.#listeners.clear();
-    this.#dead = new DOMException('cloudinary: the player was disposed', 'AbortError');
-    this.#stopWaiting(this.#dead);
+    this.#stop(new DOMException('cloudinary: the player was disposed', 'AbortError'));
   }
 }

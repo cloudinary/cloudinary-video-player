@@ -47,7 +47,7 @@ Getter answers before `ready`, once the options load: `currentPublicId()` → la
 | `maximize()`, `exitMaximize()`, `isMaximized()` | Keep | Fullscreen. |
 | `duration()` | Keep | Getter. |
 | `dispose()` | Keep | |
-| `loadPlayer()` | Keep | Loads a lazy or scheduled player now; a lazy player then plays, as a click on its poster (v4; 13 Dec 2026, log.md §15). Returns a Promise that resolves at `ready` (at once when ready), and rejects when the player files do not load or on `dispose()` (`AbortError`). After a failed load, another call tries again; a lazy player, or one with controls, also gets the lazy play button back. Kept on 10 Dec 2026 (user decision, log.md). |
+| `loadPlayer()` | Keep | Loads a lazy or scheduled player now; a lazy player then plays, as a click on its poster (v4; 13 Dec 2026, log.md §15). Returns a Promise that resolves at `ready` (at once when ready), and rejects when the player files do not load or on `dispose()` (`AbortError`). A failed load is final for the player: a new player tries again (28 Dec 2026, user decision). Kept on 10 Dec 2026 (user decision, log.md). |
 | `el()` | Keep | Root element (`<cld-video-player>` or the wrapper around the `<video>`). |
 | `currentPublicId()`, `currentSourceUrl()`, `currentPoster()` | Keep | `currentPoster()` returns the URL string (v4 returned an internal `ImageSource`). |
 | `on`, `one`, `off`, `trigger` | Keep | Typed by `PlayerEventMap` (`contracts/events.md`). `on`, `one` and `off` take one name or an array of names (v4). |
