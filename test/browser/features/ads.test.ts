@@ -153,8 +153,10 @@ it('holds a play that comes before the ads chunk loads, plays the pre-roll, then
 
   fire('contentResumeRequested');
   fire('allAdsCompleted');
+  // The time can be above 0 from the moment before the hold: the `play` event tells that the content plays
+  await expect.poll(() => story(mounted), LIVE).toEqual(['adstart', 'ads-ad-started', 'adend', 'play']);
   await expect.poll(() => media.currentTime, LIVE).toBeGreaterThan(0);
-  expect([host(mounted)?.hidden, story(mounted)]).toEqual([true, ['adstart', 'ads-ad-started', 'adend', 'play']]);
+  expect(host(mounted)?.hidden).toBe(true);
 });
 
 it('keeps the scroll control of `autoplayMode: "on-scroll"` through a pre-roll', LIVE_TEST, async () => {
