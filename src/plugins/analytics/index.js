@@ -201,7 +201,7 @@ class AnalyticsPlugin {
     const eventData = {
       event_category: this.options.category,
       event_label: label || this.options.defaultLabel(this.player),
-      value: value || Math.round(this.player.currentTime()),
+      value: value ?? Math.round(this.player.currentTime()),
       non_interaction: nonInteraction
     };
     window.gtag('event', action, eventData);
