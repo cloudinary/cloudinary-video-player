@@ -17,16 +17,27 @@ function withImports(file, seen = new Set()) {
 const chunks = readdirSync('dist/chunks').filter((name) => name.endsWith('.js'));
 const player = new Set([...withImports('dist/esm/options.js'), ...withImports('dist/esm/player.js')]);
 
-/** What a lazy chunk of the player adds to the default player. */
+/** What a lazy chunk of the player adds to the default player. A core module can have a chunk of the same name: both count. */
 function added(name) {
-  const file = chunks.find((chunk) => new RegExp(`^${name}-[\\w-]{8}\\.js$`).test(chunk));
-  if (!file) throw new Error(`size-limit: no chunk "${name}" in dist/chunks`);
-  return [...withImports(join('dist/chunks', file))].filter((path) => !player.has(path));
+  const files = chunks.filter((chunk) => new RegExp(`^${name}-[\\w-]{8}\\.js$`).test(chunk));
+  if (!files.length) throw new Error(`size-limit: no chunk "${name}" in dist/chunks`);
+  return [...new Set(files.flatMap((file) => [...withImports(join('dist/chunks', file))]))].filter((path) => !player.has(path));
 }
 
 const features = readdirSync('src/features', { withFileTypes: true })
   .filter((entry) => entry.isDirectory() && entry.name !== 'shared')
   .map((entry) => entry.name);
+
+// A feature with a menu brings the Video.js menu, and `cloudinary-analytics` its SDK
+const FEATURE_LIMIT = '4 KB';
+const LARGER = {
+  adaptive: '15 KB',
+  captions: '14 KB',
+  chapters: '14 KB',
+  'cloudinary-analytics': '6 KB',
+  'playback-rates': '13 KB',
+  'source-switcher': '11 KB',
+};
 
 export default [
   { name: 'Loader (player.min.js)', path: 'dist/player.min.js', limit: '9 KB' },
@@ -34,5 +45,5 @@ export default [
   { name: 'Default player (loader, CSS and main chunks)', path: ['dist/player.min.js', 'dist/player.min.css', ...player], limit: '106 KB' },
   { name: 'hls.js engine', path: added('hlsjs-video'), limit: '205 KB' },
   { name: 'dash.js engine', path: added('dash-video'), limit: '245 KB' },
-  ...features.map((name) => ({ name: `Feature: ${name}`, path: added(name), limit: '15 KB' })),
+  ...features.map((name) => ({ name: `Feature: ${name}`, path: added(name), limit: LARGER[name] ?? FEATURE_LIMIT })),
 ].map((check) => ({ ...check, gzip: true }));

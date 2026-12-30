@@ -11,7 +11,7 @@ import '@videojs/html/ui/quality-radio-group';
 import '@videojs/html/ui/audio-track-radio-group';
 import { registerIcons } from '@videojs/html/icons';
 import { speechIcon, switchesIcon } from '@videojs/html/icons/compat';
-import { uniqueId } from '../../core/unique-id.js';
+import { uniqueId } from '../../core/log.js';
 import { checkIcon } from '../../icons/check.js';
 import { settingsIcon } from '../../icons/settings.js';
 

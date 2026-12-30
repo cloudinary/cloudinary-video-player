@@ -1,7 +1,7 @@
 import { expect, it, vi } from 'vitest';
 
 it('gives other IDs in another bundle on the page', async () => {
-  const load = async () => (await import('../../src/core/unique-id.ts')).uniqueId;
+  const load = async () => (await import('../../src/core/log.ts')).uniqueId;
   const first = await load();
   vi.resetModules();
   const second = await load();

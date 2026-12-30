@@ -6,8 +6,9 @@
 @import '../features/playlist/widget.css';
 
 /* The skin is in cascade layers, so each rule of the page would win over it, also a reset such as `* { padding: 0 }` or
-   `button { width: 100% }`: this one drops them in the player. Type selectors only, so each page rule with a class wins. */
-html body :where(.cld-video-player, .cld-plw-col-list) * {
+   `button { width: 100% }`: this one drops them in the player. Type selectors only, so each page rule with a class wins.
+   An element that the page gives to `addOverlay()` keeps the page's look. */
+html body :where(.cld-video-player, .cld-plw-col-list) :not(:where(.cld-overlay-content, .cld-overlay-content *)) {
   all: revert-layer;
 }
 

@@ -1,6 +1,7 @@
 name: Full tests
 
-# Every test on the three engines. release.yml runs it before it publishes; to run it on a branch, start it by hand.
+# Every test on the three engines. release.yml runs it before it publishes; to run it on a branch, start it by hand
+# (GitHub offers that once the file is on `master`; until then, start release.yml with a tag and `dry_run`).
 on:
   workflow_call:
     inputs:

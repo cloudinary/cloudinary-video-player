@@ -7,6 +7,7 @@ import {
   LIVE_STATE,
   addVideo,
   cleanPage,
+  fakeLayerModule,
   journal,
   layers,
   nextEvent,
@@ -139,6 +140,25 @@ describe('a start that goes wrong (review of the v5 pull request)', () => {
     player.dispose();
     for (const promise of waiting) await expect(promise).rejects.toMatchObject({ name: 'AbortError' });
     await expect(player.loadPlayer()).rejects.toMatchObject({ name: 'AbortError' });
+  });
+
+  it.each(['a failed start', 'dispose'])('gives no unhandled rejection when the caller ignores the Promises: %s', async (end) => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const unhandled = vi.fn((event: PromiseRejectionEvent) => event.preventDefault());
+    window.addEventListener('unhandledrejection', unhandled);
+    vi.spyOn(fakeLayerModule, 'createLayer').mockImplementation(() => {
+      throw new Error('no layer');
+    });
+    const player = videoPlayer(addVideo(), { cloudName: 'demo', lazy: true });
+    const ignoreAll = (): void => void [player.loadPlayer(), player.sourcesByTag('turtles'), player.playlistByTag('turtles')];
+    ignoreAll();
+    if (end === 'dispose') player.dispose();
+    else await nextEvent(player, 'error');
+    ignoreAll();
+    // The browser reports a rejection in a task of its own
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    window.removeEventListener('unhandledrejection', unhandled);
+    expect(unhandled).not.toHaveBeenCalled();
   });
 
   it('tells the layer that a queued source() replaces the source of the options', async () => {

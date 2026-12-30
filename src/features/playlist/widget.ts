@@ -2,12 +2,11 @@
 // (`vertical`) or under it (`horizontal`), the widget is a sibling of the player in the root: the player element never
 // moves, because a moved <video> pauses and the Video.js elements would connect again. With `selector`, it shows every
 // item in the page's element. The layer loads this chunk only with `playlistWidget`.
-import { warn } from '../../core/log.js';
+import { uniqueId, warn } from '../../core/log.js';
 import { PLAYLIST_WIDGET_DEFAULTS } from '../../core/options/defaults.js';
 import type { PlaylistWidgetOptions } from '../../core/options/types.js';
 import type { PlaylistItem, PlaylistLink } from '../../core/playlist/types.js';
 import type { Source } from '../../core/source/types.js';
-import { uniqueId } from '../../core/unique-id.js';
 import { HIDDEN_LABEL, playerText } from '../shared/text.js';
 
 /** What the widget needs from the layer. */

@@ -65,3 +65,13 @@ it.each(['prepend', 'append'] as const)('takes the class rules of the page (%s)'
     styleOf('.cld-overlay .media-dialog-title').color,
   ]).toEqual(['77px', '66px', 'rgb(1, 2, 3)']);
 });
+
+it('leaves the page rules on an element given to addOverlay()', async () => {
+  pageCss('h2, h2 b { color: rgb(1, 2, 3); font-size: 40px }');
+  const content = Object.assign(document.createElement('div'), { innerHTML: '<h2>Title <b>two</b></h2>' });
+  const mounted = mountLayer({ controls: true, preload: 'none' });
+  const overlay = await mounted.layer.addOverlay({ content });
+  overlay.show();
+  const styles = [...content.querySelectorAll('h2, b')].map((element) => getComputedStyle(element));
+  expect(styles.map(({ color, fontSize }) => `${color} ${fontSize}`)).toEqual(['rgb(1, 2, 3) 40px', 'rgb(1, 2, 3) 40px']);
+});
