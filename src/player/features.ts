@@ -7,6 +7,9 @@ import type { FeatureModule } from './context.js';
 /** The module of a feature when the options turn it on and the source needs it, else `undefined`. */
 export type FeatureLoader = (options: NormalizedOptions, source: Source) => Promise<FeatureModule> | undefined;
 
+/** `controlBar: false`: a feature that only adds to the control bar does not load. */
+const hasBar = ({ controlBar }: NormalizedOptions): boolean => controlBar !== false;
+
 /**
  * Optional features (FR-022): each loads as its own chunk with the first source that needs it, and
  * only then. Keyed by feature name.
@@ -22,22 +25,22 @@ export const FEATURES: Readonly<Record<string, FeatureLoader>> = {
   captions: (_, { textTracks, renditions }) =>
     textTracks.length || renditions.some(({ engine }) => engine === 'hls') ? import('../features/captions/index.js') : undefined,
   // `videoSources` of the source (v4: no button without a list)
-  sourceSwitcher: (_, source) => (source.features.videoSources.items.length ? import('../features/source-switcher/index.js') : undefined),
+  sourceSwitcher: (options, source) => (hasBar(options) && source.features.videoSources.items.length ? import('../features/source-switcher/index.js') : undefined),
   // `chapters` of the source (the menu with `chaptersButton`)
   chapters: (_, { chapters }) => (chapters ? import('../features/chapters/index.js') : undefined),
   // On by default (v4): the Cloudinary sprite of a video asset (none for audio, live and raw URLs)
-  thumbnails: (options, source) => (options.seekThumbnails && thumbnailSpriteUrl(source) ? import('../features/thumbnails/index.js') : undefined),
+  thumbnails: (options, source) => (hasBar(options) && options.seekThumbnails && thumbnailSpriteUrl(source) ? import('../features/thumbnails/index.js') : undefined),
   // Off by default (v4): the video service graph of a video asset (none for audio and raw URLs)
   highlightsGraph: (options, source) =>
-    options.aiHighlightsGraph && highlightsGraphUrl(source) ? import('../features/highlights-graph/index.js') : undefined,
+    hasBar(options) && options.aiHighlightsGraph && highlightsGraphUrl(source) ? import('../features/highlights-graph/index.js') : undefined,
   // Off by default (v4); a Cloudinary asset only (no file for a raw URL or a live stream)
-  download: (_, source) => (source.features.download && downloadUrl(source) ? import('../features/download/index.js') : undefined),
+  download: (options, source) => (hasBar(options) && source.features.download && downloadUrl(source) ? import('../features/download/index.js') : undefined),
   // `recommendations` with `autoShowRecommendations` (v4): the end screen
   recommendations: (_, source) => (source.features.recommendations ? import('../features/recommendations/index.js') : undefined),
   // v4: no speed button unless the integrator lists the rates
-  playbackRates: (options) => (options.playbackRates?.length ? import('../features/playback-rates/index.js') : undefined),
+  playbackRates: (options) => (hasBar(options) && options.playbackRates?.length ? import('../features/playback-rates/index.js') : undefined),
   // On by default (v4); appended, so it stays last in the control bar
-  logo: (options) => (options.showLogo ? import('../features/logo/index.js') : undefined),
+  logo: (options) => (hasBar(options) && options.showLogo ? import('../features/logo/index.js') : undefined),
   // On by default (v4): a view per source of a cloud (none without a cloud name)
   cloudinaryAnalytics: (options, { cloud }) =>
     options.cloudinaryAnalytics && cloud.cloudName ? import('../features/cloudinary-analytics/index.js') : undefined,

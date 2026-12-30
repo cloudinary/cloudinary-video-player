@@ -453,10 +453,13 @@ export interface PlayerOptions extends SourceOptions {
    */
   pictureInPictureToggle?: boolean;
   /**
-   * Control bar settings kept from v4: `fullscreenToggle: false` hides the fullscreen button (the built-in
-   * `cld-adaptive-stream` profile sets it).
+   * `false` shows no control bar, only the large play and pause button in the center, also during play; the keyboard
+   * shortcuts and the gestures still work. There is then no visible sound button: a muted autoplay video stays muted
+   * unless the viewer presses `m` or the page has its own button. An object keeps the bar: `fullscreenToggle: false`
+   * hides the fullscreen button (the built-in `cld-adaptive-stream` profile sets it).
+   * @default true
    */
-  controlBar?: { fullscreenToggle?: boolean };
+  controlBar?: boolean | { fullscreenToggle?: boolean };
   /**
    * Show the chapters menu button.
    * @default false

@@ -24,6 +24,16 @@ export const controls: Preset[] = [
     players: [{ options: { cloudName: 'demo', publicId: 'sea_turtle', bigPlayButton: 'init', playbackRates: [0.5, 1, 1.5, 2] } }],
   },
   {
+    id: 'no-control-bar',
+    title: 'No control bar, only the play and pause button',
+    feature: 'Controls',
+    description: 'One player per skin: the center button also pauses. Muted autoplay has no visible sound button: press m.',
+    players: (['dark', 'light'] as const).map((skin) => ({
+      label: skin === 'dark' ? 'Dark skin' : 'Light skin',
+      options: { cloudName: 'demo', publicId: 'sea_turtle', skin, controlBar: false },
+    })),
+  },
+  {
     id: 'all-controls',
     title: 'Every control, with the v4 icons',
     feature: 'Controls',

@@ -73,7 +73,7 @@ Level: **P** = player only, **S** = source (also accepted at player level as the
 | `showJumpControls` | P | Keep | |
 | `seekOnDoubleTap` | P | New | `'touch' \| 'all' \| false`, default `'touch'`. A double tap on the left or right third seeks 10 s; `'touch'` keeps the v4 mouse double click (fullscreen anywhere). Added 13 Dec 2026 (developer; log.md §17). |
 | `pictureInPictureToggle` | P | Keep | |
-| `controlBar` | P | Keep: `fullscreenToggle` only | `false` hides the fullscreen button (built-in `cld-adaptive-stream` profile; developer, 2026-12-15) |
+| `controlBar` | P | Keep: `boolean \| { fullscreenToggle }` | Default `true`. `false` (v4): no control bar, only the center button, which also pauses (v4 showed it only while paused; developer, 2026-12-27; log.md §18). `fullscreenToggle: false` hides the fullscreen button (built-in `cld-adaptive-stream` profile; developer, 2026-12-15). |
 | `chaptersButton` | P | Keep | |
 | `seekThumbnails` | P | Keep | Default `true`. |
 | `aiHighlightsGraph` | P | Keep | |

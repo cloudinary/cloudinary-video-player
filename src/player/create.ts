@@ -65,7 +65,7 @@ export function createLayer({ root, media, options, emit: send }: LayerInit): La
   // Controls that v4 showed only on request, and the big play button that v4 could turn off
   if (!options.showJumpControls) for (const button of player.querySelectorAll('media-seek-button')) button.remove();
   if (!options.pictureInPictureToggle) player.querySelector('media-pip-button')?.remove();
-  if (options.controlBar?.fullscreenToggle === false) player.querySelector('media-fullscreen-button')?.remove();
+  if ((options.controlBar as { fullscreenToggle?: boolean } | undefined)?.fullscreenToggle === false) player.querySelector('media-fullscreen-button')?.remove();
   if (!options.bigPlayButton) player.querySelector('.video-controls-center-play')?.remove();
   // The side double taps seek; without them, a double tap anywhere goes fullscreen (Video.js: the `center` region then
   // covers the whole video). `touch`, also for a value that is not valid, keeps the v4 mouse double click.
@@ -75,6 +75,8 @@ export function createLayer({ root, media, options, emit: send }: LayerInit): La
   }
   // `init` (v4): the big play button shows until each source starts (skin.css)
   root.classList.toggle('cld-big-play-init', options.bigPlayButton === 'init');
+  // Hidden, not removed: the features still find the bar (skin.css)
+  root.classList.toggle('cld-no-control-bar', options.controlBar === false);
   setFont(root, options.fontFace);
 
   // The skin draws the controls; the native ones would sit on top

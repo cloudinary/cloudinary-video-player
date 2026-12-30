@@ -386,7 +386,8 @@
       transition-delay: var(--media-caption-track-delay);
     }
 
-    :where(.media-skin)[data-controls-visible] {
+    /* `controlBar: false`: no bar to make room for */
+    :where(.media-skin:not(.cld-no-control-bar *))[data-controls-visible] {
       --media-caption-track-y: var(--media-caption-controls-y);
     }
 
@@ -2468,7 +2469,7 @@
         opacity: 0;
         transition-duration: var(--media-duration);
       }
-      :where(.media-skin[data-theme="compat"][data-preset="video"]) :where(.video-controls-buffering)[data-visible] .video-controls-center {
+      :where(.media-skin[data-theme="compat"][data-preset="video"]:not(.cld-no-control-bar *)) :where(.video-controls-buffering)[data-visible] .video-controls-center {
         display: none !important;
       }
 
@@ -2578,14 +2579,46 @@
     }
 
     /* v4: the big play button shows while paused, not while playing. It stays while it has the keyboard focus, so
-       the focus does not go to a hidden button. */
-    :where(.media-skin[data-theme="compat"][data-preset="video"]) .video-controls-center-play[data-started]:not([data-paused]):not([data-ended]):not(:focus-visible) {
+       the focus does not go to a hidden button. Without a control bar it is the pause button too, and fades with the
+       controls. */
+    :where(.media-skin[data-theme="compat"][data-preset="video"]:not(.cld-no-control-bar *)) .video-controls-center-play[data-started]:not([data-paused]):not([data-ended]):not(:focus-visible) {
       display: none;
     }
 
     /* `bigPlayButton: 'init'` (v4): only until the source starts */
     :where(.cld-big-play-init) :where(.media-skin[data-theme="compat"][data-preset="video"]) .video-controls-center-play[data-started]:not(:focus-visible) {
       display: none;
+    }
+
+    /* `controlBar: false`: only the big play button, at least 64 px as it is the only control */
+    :where(.cld-no-control-bar) :where(.media-skin[data-theme="compat"][data-preset="video"]) .video-controls-bottom {
+      display: none;
+    }
+
+    /* The scrim starts above the bar */
+    :where(.cld-no-control-bar) :where(.media-skin[data-theme="compat"][data-preset="video"]) .video-controls-backdrop {
+      background-image: none;
+    }
+
+    :where(.cld-no-control-bar) :where(.media-skin[data-theme="compat"][data-preset="video"]) .video-controls-center {
+      --cld-big-play-size: clamp(calc(var(--media-spacing) * 16), 15cqw, calc(var(--media-spacing) * 22.5));
+    }
+
+    /* While buffering, the spinner replaces the button. As it is the only control, it is not removed, which would lose
+       the focus; with the keyboard focus only the focus ring stays, around the spinner. */
+    :where(.cld-no-control-bar) :where(.media-skin[data-theme="compat"][data-preset="video"]) :where(.video-controls-buffering)[data-visible] .video-controls-center:not(:has(:focus-visible)) {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    :where(.cld-no-control-bar) :where(.media-skin[data-theme="compat"][data-preset="video"]) :where(.video-controls-buffering)[data-visible] .video-controls-center-play-icon {
+      opacity: 0;
+    }
+
+    :where(.cld-no-control-bar) :where(.media-skin[data-theme="compat"][data-preset="video"]) :where(.video-controls-buffering)[data-visible] .video-controls-center .video-controls-center-play {
+      background-color: transparent !important;
+      -webkit-backdrop-filter: none;
+      backdrop-filter: none;
     }
 
     /* The speed button (`playbackRates`), from the Compat audio skin: the rate label fits the button. v4 size: 18 px
@@ -2710,7 +2743,8 @@
       transform: none;
     }
 
-    /* `controls: false`: no control bar to keep clear of (v4) */
+    /* `controls: false` or `controlBar: false`: no control bar to keep clear of (v4) */
+    :where(.cld-no-control-bar) :where(.media-skin[data-theme="compat"][data-preset="video"]) .cld-captions[data-y="bottom"],
     :where(.media-skin[data-theme="compat"][data-preset="video"]) .cld-captions[data-y="bottom"]:has(~ media-controls[style*="display: none"]) {
       transform: none;
     }

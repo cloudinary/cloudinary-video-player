@@ -89,9 +89,11 @@ export function addControls(context: Pick<FeatureContext, 'player' | 'on'> & Upc
     { once: true },
   );
 
-  // The card goes with its item: the focus goes to the next button of the control bar, not to the page
+  // The card goes with its item: the focus goes to the next button of the control bar (without a bar, to the player),
+  // not to the page
   presentUpcoming(context, playlist, () => {
-    nextButton.focus();
+    const target = nextButton.checkVisibility() ? nextButton : (player.querySelector('media-container') as HTMLElement);
+    target.focus();
     playlist.playNext();
   });
 }
