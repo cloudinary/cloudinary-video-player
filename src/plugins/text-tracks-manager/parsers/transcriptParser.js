@@ -28,10 +28,11 @@ const parseTranscript = (transcriptionData, options) => {
             });
 
             // if we haven't reached the end of the words array, and there's a gap between the current word end_time and the next word start_time, add a non-highlighted caption to fill the gap
-            if (words[idx + 1] && word.end_time < words[idx + 1].start_time) {
+            const nextWord = words[i + idx + 1];
+            if (nextWord && word.end_time < nextWord.start_time) {
               addCaption({
                 startTime: word.end_time,
-                endTime: words[idx + 1].start_time,
+                endTime: nextWord.start_time,
                 text: words
                   .slice(i, i + maxWords)
                   .map(word => word.word)
@@ -40,7 +41,7 @@ const parseTranscript = (transcriptionData, options) => {
             }
           });
         } else {
-          captions.push({
+          addCaption({
             startTime: words[i].start_time,
             endTime: words[Math.min(i + maxWords - 1, words.length - 1)].end_time,
             text: words
