@@ -187,7 +187,7 @@ const OPTION_SPECS: Readonly<Record<keyof PlayerOptions, Spec>> = {
   playedEventTimes: isArrayOfNumbers,
   profile: isString,
   videoConfig: isBoolean,
-  lazy: or(isBoolean, check('an object ({ loadOnScroll })', (value) => isPlainObject(value) && invalidPaths(value, { loadOnScroll: isBoolean }).length === 0)),
+  lazy: or(isBoolean, check('an object ({ loadOnScroll, label })', (value) => isPlainObject(value) && invalidPaths(value, { loadOnScroll: isBoolean, label: isString }).length === 0)),
   schedule: { weekly: isArrayOfObjects({ day: isString, start: isString, duration: isNumber }) },
   debug: isBoolean,
   maxTries: isNumber,

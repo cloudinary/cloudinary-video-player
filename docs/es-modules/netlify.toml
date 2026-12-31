@@ -1,5 +1,5 @@
-# Netlify site cld-vp-esm-pages (base directory docs/es-modules). On v5 the build settings live here,
-# so they override the site's UI settings for v5 branches only (master keeps its own files).
+# Netlify site cld-vp-esm-pages (base directory docs/es-modules). These settings override the site's
+# UI settings on every branch that has this file.
 [build]
   ignore = "false"
   command = "npm run build"

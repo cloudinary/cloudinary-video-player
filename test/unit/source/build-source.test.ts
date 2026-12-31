@@ -55,10 +55,25 @@ describe('thumbnailSpriteUrl', () => {
     expect(thumbnailSpriteUrl(buildSource({ publicId: 'a', sourceTypes: ['audio'] }, minimal))).toBeNull();
   });
 
+  it('drops the video keys inside a step that holds a chain', () => {
+    const source = buildSource({ publicId: 'a', transformation: { width: 300, transformation: [{ streaming_profile: 'hd' }, { effect: 'sepia' }] } }, minimal);
+
+    expect(thumbnailSpriteUrl(source)).toBe('https://res.cloudinary.com/demo/video/upload/e_sepia/w_300/fl_sprite/a.vtt?_s=vp');
+  });
+
   it('drops the formats from a chained transformation', () => {
     const source = buildSource({ publicId: 'a', transformation: [{ width: 300 }, { fetch_format: 'auto' }] }, minimal);
 
     expect(thumbnailSpriteUrl(source)).toBe('https://res.cloudinary.com/demo/video/upload/w_300/fl_sprite/a.vtt?_s=vp');
+  });
+});
+
+describe('buildSource: `null` options (v4: not set)', () => {
+  const player = normalizeOptions([{ cloudName: 'demo' }]);
+
+  it('gives the source without them, poster and all', () => {
+    const nulls = { poster: null, transformation: null, info: null, sourceTypes: null } as unknown as SourceOptions;
+    expect(buildSource({ publicId: 'a', ...nulls }, player)).toEqual(buildSource({ publicId: 'a' }, player));
   });
 });
 

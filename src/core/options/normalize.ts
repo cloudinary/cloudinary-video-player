@@ -37,12 +37,13 @@ const isPlainObject = (value: unknown): value is RawOptions =>
   typeof value === 'object' && value !== null && Object.getPrototypeOf(value) === Object.prototype;
 
 /**
- * One layer of options: secrets dropped with a warning, removed options dropped, aliases converted.
+ * One layer of options: `undefined` and `null` dropped (not set, as in v4), secrets dropped with a warning, removed options dropped, aliases converted.
  * Also cleans `cloudinaryConfig` and the v4 `source` object. Never changes the input.
  */
 export function cleanOptions(raw: RawOptions): RawOptions {
   const result: RawOptions = {};
   for (const [key, value] of Object.entries(raw)) {
+    if (value === undefined || value === null) continue;
     if (SECRETS.includes(key)) {
       warn(`"${key}" is ignored. Never put secrets in a web page: sign URLs on your server.`);
       continue;
@@ -106,7 +107,7 @@ export function normalizeOptions(
   const merged: RawOptions = { ...DEFAULTS, playsinline: env.ios };
   for (const [key, value] of Object.entries(given)) {
     const fallback = merged[key];
-    merged[key] = isPlainObject(fallback) && isPlainObject(value) ? { ...fallback, ...value } : value;
+    merged[key] = isPlainObject(fallback) && isPlainObject(value) ? { ...fallback, ...cleanOptions(value) } : value;
   }
 
   const cloud = resolveCloudConfig(merged);

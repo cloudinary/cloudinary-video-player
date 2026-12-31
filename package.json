@@ -27,8 +27,11 @@
     "LICENSE",
     "README.md"
   ],
-  "engines": {
-    "node": ">=22.12"
+  "devEngines": {
+    "runtime": {
+      "name": "node",
+      "version": ">=22.12"
+    }
   },
   "scripts": {
     "build": "tsdown && node scripts/finish-dist.mjs",

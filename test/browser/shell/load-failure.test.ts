@@ -28,18 +28,25 @@ it('emits error 10 when the options code does not load, and player() rejects', a
   expect((await nextEvent(failed, 'error')).eventData).toEqual({ code: 10, message: 'The player files did not load' });
   await expect(player(addVideo(), { cloudName: 'demo' })).rejects.toThrow('offline');
   expect(layers).toEqual([]);
+  // No later call can bring the player: the Promises reject at once
+  await expect(failed.loadPlayer()).rejects.toThrow('did not load');
   optionsOffline = false;
 });
 
-it('emits error 10 when the player files do not load, and the next player tries again', async () => {
+// The last test: a loaded module stays for the whole page
+it('emits error 10 and rejects when the player files do not load; the next player tries again', async () => {
   vi.spyOn(console, 'error').mockImplementation(() => {});
+  const failed = { code: 10, message: 'The player files did not load' };
   const first = videoPlayer(addVideo(), { cloudName: 'demo' });
   const ready = vi.fn();
   first.on('ready', ready);
-
-  expect((await nextEvent(first, 'error')).eventData).toEqual({ code: 10, message: 'The player files did not load' });
-  expect(ready).not.toHaveBeenCalled();
+  const waiting = [first.sourcesByTag('turtles'), first.loadPlayer()].map((promise) => expect(promise).rejects.toThrow(failed.message));
+  expect((await nextEvent(first, 'error')).eventData).toEqual(failed);
+  await Promise.all(waiting);
   offline = false;
+  // The failure is final for this player
+  await expect(first.loadPlayer()).rejects.toThrow(failed.message);
+  expect(ready).not.toHaveBeenCalled();
   const second = videoPlayer(addVideo(), { cloudName: 'demo' });
   await nextEvent(second, 'ready');
   expect(layers.map((layer) => layer.init.root)).toEqual([second.el()]);

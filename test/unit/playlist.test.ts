@@ -49,6 +49,16 @@ describe('PlaylistController', () => {
     expect(calls).toEqual([['load', 'b', true], ['load', 'c', true], ['load', 'a', true], ['load', 'c', true]]);
   });
 
+  it('returns the item it goes to, or `null` when it does not move (v4)', () => {
+    const { playlist } = create();
+    expect(playlist.playNext()).toBeNull();
+    playlist.ready(ITEMS);
+    expect([playlist.playNext(), playlist.playLast(), playlist.playPrevious(), playlist.playFirst(), playlist.playAtIndex(2)]).toEqual(['c', 'c', 'b', 'a', 'c'].map((publicId) => ({ publicId })));
+    expect([playlist.playNext(), playlist.playAtIndex(3)]).toEqual([null, null]);
+    playlist.end();
+    expect(playlist.playFirst()).toBeNull();
+  });
+
   it('goes back to the first item after the last with `repeat`, and has no next item at the end without it', () => {
     const { playlist, calls, changes } = create();
     playlist.ready(ITEMS);

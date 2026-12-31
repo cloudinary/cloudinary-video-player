@@ -43,7 +43,7 @@
 
 Three test layers, plus checks that need no test code.
 
-| Layer | Proves | Tool | Every PR | Nightly | Release |
+| Layer | Proves | Tool | Every PR | Each release (CI) | Release (by hand) |
 |---|---|---|---|---|---|
 | Checks | Types, ring rules, schema drift, size budgets (FR-032), package `exports` and types resolve for every condition | `tsc`, oxlint, schema drift, size-limit, `publint` + `@arethetypeswrong/cli` | ✓ | | |
 | Unit | `src/core`: options, renames, URL builder + parity fixtures (SC-002), video service (fetch mocked), tracks, playlist state, milestones, errors; the built npm entry imports in Node without a DOM | Vitest, Node | ✓ | | |
@@ -112,7 +112,7 @@ The current Netlify site (`cld-vp-esm-pages`) stays (developer decision).
 - A new push cancels the PR's running workflow (`concurrency` with `cancel-in-progress`).
 - The four jobs must pass to merge into `v5`.
 
-**Nightly workflow (`v5-nightly.yml`)**: browser tests and full end-to-end tests on three engines (WebKit on macOS). GitHub's own failure notice is the alert.
+**Full tests (`full-tests.yml`)**: browser tests and full end-to-end tests on three engines (WebKit on macOS). `release.yml` runs them before it publishes, and a failure stops the release and goes to Slack.
 
 **Reports**: as in v4 (developer decision): the HTML report is uploaded as a workflow artifact and pushed to `cloudinary-video-player-reports`.
 

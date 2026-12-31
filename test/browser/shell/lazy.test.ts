@@ -75,6 +75,16 @@ describe('whenActivated', () => {
     expect(root.querySelector('.cld-lazy')?.ariaBusy).toBe('true');
   });
 
+  it('names the play button with `label`, else in English', () => {
+    const { signal } = new AbortController();
+    const names = [true as const, { label: 'Reproducir vídeo' }].map((lazy) => {
+      const root = addRoot();
+      void whenActivated(root, lazy, signal);
+      return playButton(root)?.ariaLabel;
+    });
+    expect(names).toEqual(['Play video', 'Reproducir vídeo']);
+  });
+
   it('without loadOnScroll, waits for a click while in view', async () => {
     const root = addRoot();
     const opened = whenActivated(root, {}, new AbortController().signal);

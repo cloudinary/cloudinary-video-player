@@ -108,6 +108,18 @@ describe('videoPlayer()', () => {
     page().style.width = '320px';
     expect(await size(addVideo(), { width: 640, height: 480 })).toEqual({ width: 320, height: 240 });
     expect(await size(addVideo(), { width: 640, height: 480, aspectRatio: '1:1' })).toEqual({ width: 320, height: 320 });
+    // A parent that takes the size of its content (v4: a fixed box)
+    page().style.width = '800px';
+    for (const css of ['display: inline-block', 'float: left', 'display: table-cell']) {
+      const parent = page().appendChild(Object.assign(document.createElement('div'), { style: css }));
+      const video = addVideo({ width: '640', height: '360' });
+      parent.append(video);
+      expect(await size(video), css).toEqual({ width: 640, height: 360 });
+    }
+    // An option that is `undefined` leaves the attribute, also before the options code loads
+    const root = videoPlayer(addVideo({ width: '500' }), { cloudName: 'demo', width: undefined }).el();
+    expect(root.getBoundingClientRect().width).toBe(500);
+    page().style.width = '320px';
     // A percent width (v4 docs: "20%") and a height alone do not size it
     expect(await size(addVideo({ width: '20%' }))).toEqual({ width: 320, height: 180 });
     expect(await size(addVideo(), { height: 100 })).toEqual({ width: 320, height: 180 });

@@ -2,7 +2,7 @@
 // the preset ids are unique.
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { presets } from '../../examples/presets/index.ts';
+import { findPreset, presets } from '../../examples/presets/index.ts';
 
 /** The kept features and the presets that show them. */
 const SHOWN_IN: Readonly<Record<string, readonly string[]>> = {
@@ -66,5 +66,23 @@ describe('presets', () => {
   it('have unique ids', () => {
     const ids = presets.map(({ id }) => id);
     expect(ids.filter((id, index) => ids.indexOf(id) !== index)).toEqual([]);
+  });
+});
+
+describe('the redirects of the v4 demo pages', () => {
+  const lines = readFileSync(new URL('../../examples/_redirects', import.meta.url), 'utf8')
+    .split('\n')
+    .filter((line) => line && !line.startsWith('#'))
+    .map((line) => line.split(/\s+/));
+
+  it('go to presets that exist, or to the examples list', () => {
+    const unknown = lines.filter(([, to = '']) => to !== '/' && !findPreset(new URL(to, 'https://x.test').searchParams.get('preset')));
+    expect(lines.length).toBeGreaterThan(0);
+    expect(unknown).toEqual([]);
+  });
+
+  it('name each page once', () => {
+    const pages = lines.map(([from]) => from);
+    expect(new Set(pages).size).toBe(pages.length);
   });
 });

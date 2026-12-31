@@ -11,6 +11,7 @@ import '@videojs/html/ui/quality-radio-group';
 import '@videojs/html/ui/audio-track-radio-group';
 import { registerIcons } from '@videojs/html/icons';
 import { speechIcon, switchesIcon } from '@videojs/html/icons/compat';
+import { uniqueId } from '../../core/unique-id.js';
 import { checkIcon } from '../../icons/check.js';
 import { settingsIcon } from '../../icons/settings.js';
 
@@ -102,12 +103,9 @@ const template = (id: string): string => `
 </media-menu-content>
 </media-menu>`;
 
-// `commandfor` and `trigger` find their element by document ID: unique per menu
-let menus = 0;
-
 /** Adds the settings menu to the control bar; the returned function removes it. */
 export function addSettingsMenu(player: HTMLElement): () => void {
-  const fragment = document.createRange().createContextualFragment(template(`cld-vp-settings-${++menus}`));
+  const fragment = document.createRange().createContextualFragment(template(uniqueId('settings')));
   const elements = [...fragment.children];
   const end = player.querySelector('.video-controls-row > .video-controls-group:last-child') as Element;
   const menu = fragment.querySelector('media-menu') as HTMLElement;

@@ -171,6 +171,19 @@ describe('overlay triggers', () => {
 });
 
 describe('overlay keyboard, pointer and layers', () => {
+  it('leaves the video paused on close when the viewer played and paused it meanwhile', LIVE_TEST, async () => {
+    const mounted = load();
+    const overlay = await add(mounted, { content: { title: 'Quiz' }, placement: 'corner', pausesPlayback: true });
+    await mounted.media.play();
+    overlay.show();
+    expect(mounted.media.paused).toBe(true);
+    await mounted.media.play();
+    await expect.poll(() => mounted.count('play'), LIVE).toBe(2);
+    mounted.media.pause();
+    overlay.hide();
+    expect(mounted.media.paused).toBe(true);
+  });
+
   it('takes the focus into a full overlay from the player and gives it back; never from the page', LIVE_TEST, async () => {
     const mounted = load();
     await started(mounted);

@@ -25,7 +25,18 @@ export interface PlayerEvent<K extends PlayerEventName = PlayerEventName> {
   readonly eventData: PlayerEventMap[K];
 }
 
-export type PlayerEventHandler<K extends PlayerEventName = PlayerEventName> = (event: PlayerEvent<K>) => void;
+/** A handler gets the `eventData` as its second argument too, as v4 handlers did (`(event, data)`). */
+export type PlayerEventHandler<K extends PlayerEventName = PlayerEventName> = (event: PlayerEvent<K>, eventData: PlayerEventMap[K]) => void;
+
+interface Listener {
+  readonly handler: PlayerEventHandler;
+  /** From `one()`. */
+  readonly once: boolean;
+}
+
+const ignore = (): void => {};
+
+const FILES_FAILED = 'The player files did not load';
 
 /** A source as v4 took it: a public ID or URL, or the source options with `publicId` in them. */
 export type SourceInput = string | (SourceOptions & { readonly publicId: string });
@@ -45,8 +56,8 @@ export class VideoPlayer {
   #options: NormalizedOptions | undefined;
   readonly #root: HTMLElement;
   readonly #media: HTMLVideoElement;
-  /** Event name → handler → `true` for a `one()` handler. */
-  readonly #handlers = new Map<string, Map<PlayerEventHandler, boolean>>();
+  /** Event name → its listeners, in the order they came. `on()` and `one()` of the same handler are two listeners. */
+  readonly #listeners = new Map<string, Set<Listener>>();
   #queue: Array<(layer: Layer) => void> = [];
   /** Lazy code that later calls wait for, so the queue keeps call order (the playlist code). */
   #pending = 0;
@@ -70,6 +81,13 @@ export class VideoPlayer {
   readonly #loadRequested = new Promise<void>((resolve) => {
     this.#requestLoad = resolve;
   });
+  #stop: (reason: Error) => void = ignore;
+  /** Rejects when the layer will never come: the start failed, or `dispose()`. */
+  readonly #stopped = new Promise<never>((_, reject) => {
+    this.#stop = reject;
+  });
+  /** Whether `source()` or a playlist replaced the source of the options. */
+  #replaced = false;
 
   /** Whether the viewer clicked the player before its options were known. */
   #clicked = false;
@@ -81,6 +99,8 @@ export class VideoPlayer {
   constructor(root: HTMLElement, media: HTMLVideoElement, options: StartOptions) {
     this.#root = root;
     this.#media = media;
+    // No unhandled rejection when no call waits for the layer
+    this.#stopped.catch(ignore);
     void this.#start(options);
   }
 
@@ -93,6 +113,7 @@ export class VideoPlayer {
 
   async #start(start: StartOptions): Promise<void> {
     const signal = this.#abort.signal;
+    let failure = FILES_FAILED;
     try {
       const { local, applied: all } = start(signal);
       this.#root.addEventListener('click', () => (this.#clicked = true), { once: true, signal });
@@ -118,7 +139,8 @@ export class VideoPlayer {
       if (await whenLoadable(this.#root, applied, signal, this.#loadRequested)) this.play();
       const module = await load('player');
       if (this.#disposed) return;
-      const layer = module.createLayer({ root: this.#root, media: this.#media, options: applied, emit: this.#emit });
+      failure = 'The player did not start';
+      const layer = module.createLayer({ root: this.#root, media: this.#media, options: applied, emit: this.#emit, replaced: this.#replaced });
       this.#layer = layer;
       removeLazyCover(this.#root);
       this.#emit('playerload');
@@ -128,8 +150,20 @@ export class VideoPlayer {
       if (this.#disposed) return;
       removeLazyCover(this.#root);
       console.error(error);
-      this.#emit('error', { code: ERROR_CODE.CUSTOM, message: 'The player files did not load' });
+      this.#stop(new Error(`cloudinary: ${failure}`, { cause: error }));
+      this.#emit('error', { code: ERROR_CODE.CUSTOM, message: failure });
     }
+  }
+
+  // For a Promise that needs the layer: it rejects when the start fails or the player is disposed
+  #wait<T>(executor: (resolve: (value: T) => void, reject: (reason: unknown) => void) => void): Promise<T> {
+    return this.#quietOnDispose(Promise.race([new Promise<T>(executor), this.#stopped]));
+  }
+
+  // After a dispose, a caller that ignores the Promise gets no unhandled rejection
+  #quietOnDispose<T>(promise: Promise<T>): Promise<T> {
+    this.#abort.signal.addEventListener('abort', () => promise.catch(ignore), { once: true });
+    return promise;
   }
 
   // Once the options are known and before the layer only: the layer shows the poster of every later source
@@ -141,11 +175,13 @@ export class VideoPlayer {
 
   readonly #emit: Emit = (type, ...args) => {
     const [eventData] = args;
-    const handlers = this.#handlers.get(type);
-    for (const [handler, once] of new Map(handlers)) {
-      if (once) handlers?.delete(handler);
+    const listeners = this.#listeners.get(type);
+    // A copy: a listener that a handler adds waits for the next event
+    const current = [...(listeners ?? [])];
+    for (const listener of current) {
+      if (listener.once) listeners?.delete(listener);
       try {
-        handler({ type, Player: this, eventData } as PlayerEvent);
+        listener.handler({ type, Player: this, eventData } as PlayerEvent, eventData);
       } catch (error) {
         reportError(error);
       }
@@ -168,7 +204,14 @@ export class VideoPlayer {
     if (!layer || this.#pending) return;
     const queue = this.#queue;
     this.#queue = [];
-    for (const call of queue) call(layer);
+    for (const call of queue) {
+      try {
+        call(layer);
+      } catch (error) {
+        // A call that throws never stops the next ones, nor `ready`
+        reportError(error);
+      }
+    }
   }
 
   #get<K extends keyof LayerState>(key: K, known: LayerState[K]): LayerState[K] {
@@ -185,24 +228,34 @@ export class VideoPlayer {
     return this.#layer?.videojs;
   }
 
-  on<K extends PlayerEventName>(type: K, handler: PlayerEventHandler<K>): this {
+  /** Listens to an event, or to each event of a list (v4). */
+  on<K extends PlayerEventName>(type: K | readonly K[], handler: PlayerEventHandler<K>): this {
     return this.#listen(type, handler, false);
   }
 
-  one<K extends PlayerEventName>(type: K, handler: PlayerEventHandler<K>): this {
+  /** As `on()`, for the next event only: with a list, for the next event of each name. */
+  one<K extends PlayerEventName>(type: K | readonly K[], handler: PlayerEventHandler<K>): this {
     return this.#listen(type, handler, true);
   }
 
-  #listen<K extends PlayerEventName>(type: K, handler: PlayerEventHandler<K>, once: boolean): this {
-    if (!this.#handlers.has(type)) this.#handlers.set(type, new Map());
-    this.#handlers.get(type)?.set(handler as PlayerEventHandler, once);
+  #listen<K extends PlayerEventName>(type: K | readonly K[], handler: PlayerEventHandler<K>, once: boolean): this {
+    for (const name of [type].flat()) {
+      const listeners = this.#listeners.get(name) ?? new Set();
+      this.#listeners.set(name, listeners);
+      // As the DOM: the same listener added again is one listener
+      if (![...listeners].some((listener) => listener.handler === handler && listener.once === once)) {
+        listeners.add({ handler: handler as PlayerEventHandler, once });
+      }
+    }
     return this;
   }
 
   /** Removes `handler`, or every handler of `type` when `handler` is not given. */
-  off<K extends PlayerEventName>(type: K, handler?: PlayerEventHandler<K>): this {
-    if (handler) this.#handlers.get(type)?.delete(handler as PlayerEventHandler);
-    else this.#handlers.delete(type);
+  off<K extends PlayerEventName>(type: K | readonly K[], handler?: PlayerEventHandler<K>): this {
+    for (const name of [type].flat()) {
+      const listeners = this.#listeners.get(name);
+      for (const listener of listeners ?? []) if (!handler || listener.handler === handler) listeners?.delete(listener);
+    }
     return this;
   }
 
@@ -221,6 +274,7 @@ export class VideoPlayer {
 
   // The public ID at once, and the poster before the layer: the layer shows the poster of every later source
   #willLoad(publicId: string, own: SourceOptions | undefined): void {
+    this.#replaced = true;
     this.#publicId = publicId;
     this.#own = own;
     this.#paintPoster();
@@ -243,7 +297,7 @@ export class VideoPlayer {
    */
   playlistByTag(tag: string, options: PlaylistOptions & ByTagOptions = {}): Promise<this> {
     const started = this.#startPlaylist(options);
-    return Promise.all([started, this.sourcesByTag(tag, options)]).then(
+    const ready = Promise.all([started, this.sourcesByTag(tag, options)]).then(
       ([playlist, items]) => {
         playlist?.ready(items);
         return this;
@@ -254,11 +308,12 @@ export class VideoPlayer {
           throw error;
         }),
     );
+    return this.#quietOnDispose(ready);
   }
 
   /** The playlist items of the videos with `tag`, as `playlist()` takes them (v4). */
   sourcesByTag(tag: string, options?: ByTagOptions): Promise<PlaylistItem[]> {
-    return new Promise((resolve, reject) => this.#run((layer) => void layer.sourcesByTag(tag, options).then(resolve, reject)));
+    return this.#wait((resolve, reject) => this.#run((layer) => void layer.sourcesByTag(tag, options).then(resolve, reject)));
   }
 
   /** Plays the next playlist item; while a list by tag loads, it waits for the list. */
@@ -308,7 +363,7 @@ export class VideoPlayer {
         (error: unknown) => {
           calls = [];
           console.error(error);
-          this.#emit('error', { code: ERROR_CODE.CUSTOM, message: 'The player files did not load' });
+          this.#emit('error', { code: ERROR_CODE.CUSTOM, message: FILES_FAILED });
           return null;
         },
       )
@@ -396,11 +451,12 @@ export class VideoPlayer {
 
   /**
    * Loads a lazy or scheduled player now (v4). A lazy player then plays, as on a click of its poster; a
-   * scheduled one does not. Settles at `ready`, at once when the player is already ready.
+   * scheduled one does not. Settles at `ready`, at once when the player is already ready; rejects when the player files
+   * do not load or `dispose()` comes first.
    */
   loadPlayer(): Promise<void> {
     this.#requestLoad();
-    return this.#layer ? Promise.resolve() : new Promise((resolve) => this.one('ready', () => resolve()));
+    return this.#layer ? Promise.resolve() : this.#wait((resolve) => this.one('ready', () => resolve()));
   }
 
   setFluid(fluid: boolean): this {
@@ -501,6 +557,7 @@ export class VideoPlayer {
     // The wrapper around a <video> goes with it, as in v4; a <cld-video-player> belongs to the page.
     if (this.#root.localName !== ELEMENT_TAG) this.#root.remove();
     this.#emit('dispose');
-    this.#handlers.clear();
+    this.#listeners.clear();
+    this.#stop(new DOMException('cloudinary: the player was disposed', 'AbortError'));
   }
 }

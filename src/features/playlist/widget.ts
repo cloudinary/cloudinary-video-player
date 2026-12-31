@@ -7,6 +7,7 @@ import { PLAYLIST_WIDGET_DEFAULTS } from '../../core/options/defaults.js';
 import type { PlaylistWidgetOptions } from '../../core/options/types.js';
 import type { PlaylistItem, PlaylistLink } from '../../core/playlist/types.js';
 import type { Source } from '../../core/source/types.js';
+import { uniqueId } from '../../core/unique-id.js';
 import { HIDDEN_LABEL, playerText } from '../shared/text.js';
 
 /** What the widget needs from the layer. */
@@ -21,9 +22,6 @@ const THUMBNAIL_WIDTH = 300;
 // The v4 color variables (theme.css and the `colors` option) and the `fontFace` font: a widget in the page's element
 // takes the player's along
 const PLAYER_STYLE = ['--color-base', '--color-accent', '--color-text', '--media-font-family'];
-
-// The hidden list name finds its list by document ID: unique per widget
-let widgets = 0;
 
 // Every item, or `total` items from the current one, and on from the first item with `repeat` (v4). None while a list
 // by tag loads.
@@ -71,7 +69,7 @@ export function addWidget({ root, sourceOf }: WidgetContext, playlist: PlaylistL
   }
   const i18n = list.appendChild(document.createElement('media-i18n'));
   const name = i18n.appendChild(playerText('playlist.list', 'Playlist', HIDDEN_LABEL));
-  name.id = `cld-plw-${++widgets}`;
+  name.id = uniqueId('playlist-widget');
   const panel = i18n.appendChild(Object.assign(document.createElement('ul'), { className: 'cld-plw-panel' }));
   panel.setAttribute('aria-labelledby', name.id);
 

@@ -98,6 +98,27 @@ describe('fallback (FR-013)', () => {
   }, LIVE_TEST.timeout);
 });
 
+describe('withCredentials (FR-015)', () => {
+  it('plays an MP4 without `crossorigin`, as v4: the host may answer `Access-Control-Allow-Origin: *`', LIVE_TEST, async () => {
+    const mounted = mountLayer();
+    mounted.layer.source(DEMO.seaTurtle, { sourceTypes: ['mp4'], withCredentials: true });
+    await expect.poll(() => mounted.count('videoload'), LIVE).toBe(1);
+
+    expect(mounted.media.hasAttribute('crossorigin')).toBe(false);
+  });
+
+  it('sends the cookies of an engine for that source only', LIVE_TEST, async () => {
+    const mounted = mountLayer();
+    const crossOrigin = () => mounted.media.parentElement?.getAttribute('crossorigin');
+    mounted.layer.source(DEMO.seaTurtle, { sourceTypes: ['hls'], withCredentials: true });
+    await expect.poll(crossOrigin, LIVE).toBe('use-credentials');
+
+    mounted.layer.source(DEMO.dog, { sourceTypes: ['hls'] });
+    await expect.poll(() => mounted.count('videoload'), LIVE).toBe(1);
+    expect([mounted.engine(), crossOrigin()]).toEqual(['hlsjs-video', null]);
+  });
+});
+
 describe('preload', () => {
   it('[qa:VIDEO-21423/hls-preload-handoff risk:medium] gives the hls.js element the player\'s `preload`, which it writes to the <video>', async () => {
     const mounted = mountLayer({ preload: 'none' });

@@ -7,6 +7,7 @@ import '@videojs/html/ui/menu-item-indicator';
 import '@videojs/html/ui/playback-rate-button';
 import '@videojs/html/ui/playback-rate-radio-group';
 import { registerIcons } from '@videojs/html/icons';
+import { uniqueId } from '../../core/unique-id.js';
 import { checkIcon } from '../../icons/check.js';
 import type { FeatureContext, Teardown } from '../../player/context.js';
 import { markCurrentItemOnKey, type MenuElement } from '../shared/menu-keys.js';
@@ -38,11 +39,8 @@ const template = (id: string): string => `
 </media-menu-content>
 </media-menu>`;
 
-// `commandfor` and `trigger` find their element by document ID: unique per menu
-let menus = 0;
-
 export function setup({ player, options }: FeatureContext): Teardown {
-  const fragment = document.createRange().createContextualFragment(template(`cld-vp-rates-${++menus}`));
+  const fragment = document.createRange().createContextualFragment(template(uniqueId('rates')));
   // An attribute, not markup: the option is not validated at run time
   const rates = (options.playbackRates as number[]).join(' ');
   for (const element of fragment.querySelectorAll('media-playback-rate-button, media-playback-rate-radio-group')) element.setAttribute('rates', rates);

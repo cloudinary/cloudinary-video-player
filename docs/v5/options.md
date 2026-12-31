@@ -60,7 +60,7 @@ For v4 names, see the [migration guide](MIGRATION.md).
 | `playsinline` | boolean |  | Play inline on iPhone. Default: `true` on iOS, `false` elsewhere. |
 | `preload` | "auto" \| "metadata" \| "none" | `"metadata"` | How much media to load before play. |
 | `fluid` | boolean | `false` | Fill the width of the container and keep the aspect ratio. |
-| `width` | number |  | The maximum width of the player, in px (Video.js 8 `width`; the `width` attribute of the `<video>` too). The player fills its container up to it. |
+| `width` | number |  | The width of the player, in px, up to the width of its container (Video.js 8 `width`; the `width` attribute of the `<video>` too). Without it, the player fills its container. |
 | `height` | number |  | With `width`, the height of the player at that width, in px: the box keeps the ratio `width` / `height` when the container is narrower, until `aspectRatio` sets another ratio. It has no effect without `width`. |
 | `bigPlayButton` | any | `true` | Show the large play button: `true`, `false`, or `init` (only before the first play). |
 | `playbackRates` | array |  | Playback speeds in the speed menu, for example `[0.5, 1, 1.5, 2]`. Empty: no menu. |

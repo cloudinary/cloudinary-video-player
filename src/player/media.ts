@@ -44,7 +44,6 @@ const forwardDashErrors = (wrapper: DashElement): void =>
  */
 export async function attachRendition(media: HTMLVideoElement, rendition: Rendition, withCredentials: boolean, signal: AbortSignal, hlsJs?: HlsJsConfig): Promise<HTMLElement | null> {
   const { engine, url } = rendition;
-  const crossOrigin = withCredentials ? 'use-credentials' : null;
   const current = media.parentElement;
   const tag = engine === 'native' ? undefined : ENGINE_TAGS[engine];
   if (isEngine(current) && current.localName !== tag) {
@@ -55,9 +54,7 @@ export async function attachRendition(media: HTMLVideoElement, rendition: Rendit
     if (signal.aborted) return null;
   }
   if (engine === 'native') {
-    // TODO: v4 dropped `crossorigin` on native media (2ae0259f): an MP4 fails on hosts that answer
-    // `Access-Control-Allow-Origin: *` with credentials. Captions no longer need it (they load as Blob URLs).
-    if (crossOrigin) media.crossOrigin = crossOrigin;
+    // No `crossorigin` for `withCredentials` (v4): an MP4 would fail on hosts that answer `Access-Control-Allow-Origin: *`
     media.src = url;
     return media;
   }
@@ -76,8 +73,9 @@ export async function attachRendition(media: HTMLVideoElement, rendition: Rendit
     await settle();
     if (signal.aborted) return null;
   }
-  // hls.js and dash.js send cookies with `crossorigin="use-credentials"` (FR-015)
-  if (crossOrigin) wrapper.setAttribute('crossorigin', crossOrigin);
+  // hls.js and dash.js send cookies with `crossorigin="use-credentials"` (FR-015), for this source only
+  if (withCredentials) wrapper.setAttribute('crossorigin', 'use-credentials');
+  else wrapper.removeAttribute('crossorigin');
   // hls.js reads its settings when it is built: they come with the src, so it is built once, with them
   if (engine === 'hls' && hlsJs) (wrapper as unknown as HlsJsElement).source = { src: url, engine: { hlsJs }, minAutoResolution: MIN_AUTO_RESOLUTION };
   else if (engine === 'dash') (wrapper as unknown as DashSourceElement).source = { src: url, engine: { dashJs: DASH_SETTINGS } };

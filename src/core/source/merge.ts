@@ -56,6 +56,10 @@ const stepsOf = (value: Transformation): Array<TransformationStep | string> => (
 const isEmpty = (value: Transformation | undefined): boolean =>
   value === undefined || (typeof value === 'object' && Object.keys(value).length === 0);
 
+/** A named transformation as a step (v4): it takes the other keys of that step, and the player's `f_auto:video` stays apart. */
+const namedStep = (value: Transformation | undefined): Transformation | undefined =>
+  (typeof value === 'string' && value ? { transformation: value } : value);
+
 /** `over` on top of `base`: one step when both are one step (v4 `mergeTransformations`), else a chain. */
 function mergeTransformation(base: Transformation | undefined, over: Transformation | undefined): Transformation | undefined {
   if (isEmpty(base)) return over;
@@ -81,9 +85,11 @@ function sizingStep(options: SourceOptions, display: Display, dpr: number): Tran
 
 // Keys that a still image cannot take (v4 `omitVideoOnlyTransformations`); a poster keeps `f_auto`.
 const VIDEO_ONLY_KEYS = ['streaming_profile', 'video_codec'];
-const imageSafeStep = (step: TransformationStep, keepAutoFormat: boolean): TransformationStep =>
-  Object.fromEntries(Object.entries(step).filter(([key, value]) =>
+const imageSafeStep = ({ transformation, ...step }: TransformationStep, keepAutoFormat: boolean): TransformationStep => {
+  const nested = imageSafe(transformation as Transformation | undefined, keepAutoFormat);
+  return Object.fromEntries(Object.entries({ ...(nested && { transformation: nested }), ...step }).filter(([key, value]) =>
     !VIDEO_ONLY_KEYS.includes(key) && !((key === 'fetch_format' || key === 'format') && !(keepAutoFormat && value === 'auto'))));
+};
 
 /** The transformation without what a still image cannot take. Named transformations are left out: their content is not known here. */
 export function imageSafe(transformation: Transformation | undefined, keepAutoFormat: boolean): Transformation | undefined {
@@ -115,7 +121,9 @@ function posterTransformation(posterOptions: PosterOptions, video: Transformatio
     const width = 100 * Math.ceil((display.width * dpr) / 100);
     poster = mergeTransformation(poster, { width, ...(!transformationValue(poster, 'crop') && { crop: 'limit' }) });
   }
-  poster = mergeTransformation(poster, imageSafe(video, true));
+  const safe = imageSafe(video, true);
+  // A chain runs before the poster's own step (v4): its layers and effects apply at the size of the video
+  poster = Array.isArray(safe) && isStep(poster) ? [...safe, poster] : mergeTransformation(poster, safe);
   if (isStep(poster) && poster.aspect_ratio) {
     const { height: _height, ...rest } = poster;
     poster = rest;
@@ -139,8 +147,8 @@ export function mergeSource(options: SourceOptions, player: NormalizedOptions, d
   const merged = mergeOptions(own, player);
   const cloud = resolveCloudConfig(own, player.cloud);
   const dpr = Math.min(merged.maxDpr ?? DEFAULT_DPR, display.dpr ?? DEFAULT_DPR, DEFAULT_DPR);
-  const transformation = mergeTransformation(player.transformation,
-    mergeTransformation(own.transformation, sizingStep({ ...merged, transformation: own.transformation }, display, dpr)));
+  const transformation = mergeTransformation(namedStep(player.transformation),
+    mergeTransformation(namedStep(own.transformation), sizingStep({ ...merged, transformation: own.transformation }, display, dpr)));
   const posterOptions = { ...merged.posterOptions, transformation: posterTransformation(merged.posterOptions ?? {}, transformation, display, dpr) };
   // FR-038: a video asset gets its saved poster; a live stream has none (v4)
   const savedPoster = merged.poster === undefined && (merged.resourceType ?? 'video') === 'video'

@@ -35,7 +35,7 @@ Removed: `@cloudinary/url-gen` (own builder, D-10), `lodash`, `uuid` (`crypto.ra
 
 **Storage**: N/A (browser library; per-viewer preferences are out of scope).
 
-**Testing** (D-25, R-08 → `test-plan.md`): Vitest 5 in Node for the core; publint + attw as a package check; Vitest browser mode (Playwright provider) for shell, layer and features; Playwright 1.65 end-to-end against locally served built files and the `examples/` presets, with live Cloudinary assets (full on branded Chrome + `@smoke` on Firefox/WebKit per PR; full three-engine run nightly, WebKit on macOS); `@axe-core/playwright` (WCAG 2.2 AA tags) plus keyboard tests; URL-parity fixtures recorded from v4; smoke test on the Netlify deploy preview. No coverage gates: each test protects a user-visible behavior, a spec criterion or a fixed bug.
+**Testing** (D-25, R-08 → `test-plan.md`): Vitest 5 in Node for the core; publint + attw as a package check; Vitest browser mode (Playwright provider) for shell, layer and features; Playwright 1.65 end-to-end against locally served built files and the `examples/` presets, with live Cloudinary assets (full on branded Chrome + `@smoke` on Firefox/WebKit per PR; full three-engine run before every release, WebKit on macOS); `@axe-core/playwright` (WCAG 2.2 AA tags) plus keyboard tests; URL-parity fixtures recorded from v4; smoke test on the Netlify deploy preview. No coverage gates: each test protects a user-visible behavior, a spec criterion or a fixed bug.
 
 **Target Platform**: Safari/iOS 16.4+, Chrome/Edge 111+, Firefox 121+, iOS WKWebView and Android System WebView at the same engines. No Smart TVs (D-27).
 
@@ -52,11 +52,11 @@ Removed: `@cloudinary/url-gen` (own builder, D-10), `lodash`, `uuid` (`crypto.ra
 | Artifact | Budget | v4 today |
 |---|---|---|
 | Loader / shell `player.min.js` | **9 KB** (FR-032: ≤ 10 KB; T127, 2026-12-15: measured 7.95 KB; 2026-12-20: 5.92 KB, the saved-configuration fetch, the schedule and the playlist moved to lazy chunks; 2026-12-23: 4.22 KB, the option reading too) | 4.3 KB |
-| Default player: shell + main chunks + default CSS, **without** streaming engines and ads | **60 KB** start (SC-007; never > 70 KB) | ≈ 167 KB (140 KB JS + 27 KB CSS) |
+| Default player: shell + main chunks + default CSS, **without** streaming engines and ads | **60 KB** start (SC-007; never > 70 KB). In CI since 2026-12-28 at 106 KB: measured 103 KB (loader 4.6, CSS 13.3, chunks 85.2); needs approval | ≈ 167 KB (140 KB JS + 27 KB CSS) |
 | — of which default CSS (`player.min.css`, both v4-look skins) | 14 KB (developer, 2026-12-01: was 12 KB; raised for the playlist widget, recommendations and the floating player, whose CSS can move to their chunks later; T131, developer, 2026-12-02: "we'll optimize later") | 27 KB (icon font inlined) |
 | Each optional feature chunk (own code) | 15 KB | e.g. playlist 6 KB, ima 20 KB |
 | hls.js adapter chunk | ≤ 205 KB (developer, 2026-11-26: full hls.js for v4 parity; S-1 measured 204 KB, hls.js 1.7.4 alone 174 KB; `log.md` §8) | 162 KB |
-| dash.js adapter chunk | ≤ v4 (199 KB) (tracked) | 199 KB |
+| dash.js adapter chunk | ≤ v4 (199 KB) (tracked). In CI since 2026-12-28 at 245 KB: measured 242 KB with the chunks it adds; needs approval | 199 KB |
 | Fonts (Inter, Latin subset, `woff2`; one variable file of 47 KB has every weight) | Not in SC-007 (not code or styles); tracked ≤ 60 KB total, `font-display: swap` | Google Fonts request |
 
 Budgets start here and can only go down without a plan amendment (D-21: "a principle, not a number").
@@ -75,10 +75,10 @@ S-1 note (2026-11-26): the default player fits only with **design B**: the quali
 | `typecheck` | `tsc --noEmit` | Every PR |
 | `lint` | Linter (R-01) incl. the ring-import rules | Every PR |
 | `test:unit` | Vitest, Node: `test/unit` (core, URL parity) | Every PR |
-| `test:browser` | Vitest browser mode: `test/browser` | Chromium every PR; all three engines nightly |
+| `test:browser` | Vitest browser mode: `test/browser` | Chromium every PR; all three engines before every release |
 | `size` | Size tool against the budgets above | Every PR |
 | `test:e2e:smoke` | Playwright against built files: full set on branded Chrome, `@smoke` on Firefox and WebKit, axe on the default skin | Every PR |
-| `test:e2e` | Full Playwright suite on three engines (WebKit on macOS), both skins, axe everywhere | Nightly on `v5` and before every release |
+| `test:e2e` | Full Playwright suite on three engines (WebKit on macOS), both skins, axe everywhere | Before every release |
 | `bench:ttff` | Time to first frame, v4 vs v5 (SC-006) | Before every release |
 
 ## Feature × mechanism matrix

@@ -21,9 +21,15 @@ const STRATEGIES: Readonly<Record<Strategy, HlsJsConfig>> = {
   highQuality: { ...shared, ignoreDevicePixelRatio: false },
 };
 
+// v4: iOS reports HEVC renditions as not smooth, and hls.js would pin the lowest level: it follows the dropped frames
+const IOS: HlsJsConfig = { useMediaCapabilities: false, capLevelOnFPSDrop: true };
+
 /** The hls.js settings of `strategy`. `hdr`: the display shows HDR, so hls.js prefers HDR renditions (v4). */
-export const hlsJsConfig = (strategy: Strategy, hdr?: boolean): HlsJsConfig =>
-  hdr ? { ...STRATEGIES[strategy], videoPreference: { preferHDR: true } } : STRATEGIES[strategy];
+export const hlsJsConfig = (strategy: Strategy, { hdr, ios }: { hdr?: boolean; ios?: boolean } = {}): HlsJsConfig => ({
+  ...STRATEGIES[strategy],
+  ...(ios && IOS),
+  ...(hdr && { videoPreference: { preferHDR: true } }),
+});
 
 /**
  * `<hlsjs-video>` never caps a small player below 720p by default; v4 had no such floor. `270p`

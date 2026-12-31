@@ -63,7 +63,7 @@ Level: **P** = player only, **S** = source (also accepted at player level as the
 | `muted` | P | Keep | As v4, the volume is preset to 0.4 so that unmuting is not at full volume. |
 | `loop`, `controls`, `playsinline`, `preload` | P | Keep | `playsinline` default `true` on iOS, as v4. `preload` and `lazy`/`schedule` are independent: before it opens, a lazy or scheduled player shows the poster and loads no media; once open, it uses `preload` (v4 used `none` after `loadPlayer()`; log §17). |
 | `fluid` | P | Keep | No layout effect: every player fills its container (log.md §14). |
-| `width`, `height` | P | Keep | Video.js 8 options, also from the `<video>` attributes. `width` (px) is the maximum width; with `height`, the box ratio is `width` / `height` unless `aspectRatio` is set. `height` alone has no effect (a debug message). Kept on 13 Dec 2026 (developer, backward compatibility; log.md §15). |
+| `width`, `height` | P | Keep | Video.js 8 options, also from the `<video>` attributes. `width` (px) is the width, up to that of the container; with `height`, the box ratio is `width` / `height` unless `aspectRatio` is set. `height` alone has no effect (a debug message). Kept on 13 Dec 2026 (developer, backward compatibility; log.md §15). |
 | `bigPlayButton` | P | Keep | `boolean \| 'init'`. |
 | `playbackRates` | P | Keep | See the review below (D-09). |
 | `skin` | P | Keep | `'dark' \| 'light'`. Other v10 skins are not in 5.0; moved to 5.x (R-05, FR-040). |
@@ -82,12 +82,12 @@ Level: **P** = player only, **S** = source (also accepted at player level as the
 | `floatingWhenNotVisible` | P | Keep | `'left' \| 'right' \| 'none'`. |
 | `playlistWidget` | P | Keep | |
 | `ads` | P | Keep | All seven v4 keys (`data-model.md` §10). |
-| `analytics` | P | Keep | Google Analytics, opt-in. |
+| `analytics` | P | Keep | Google Analytics, opt-in: `true` only, with the v4 default events. The v4 object form (`category`, `events`, `defaultLabel`) turns it on with the defaults, with a debug warning. |
 | `cloudinaryAnalytics` | P | Keep | Default `true`. |
 | `playedEventPercents`, `playedEventTimes` | P | Keep | |
 | `profile` | P | Keep | Built-in name, saved name or raw URL (FR-037). `videoPlayer()` ignores it and warns, as v4. |
 | `videoConfig` | P | Keep | Default `true` for `player()` and the element; ignored by `videoPlayer()`. |
-| `lazy` | P | Keep | |
+| `lazy` | P | Keep | New in v5: `lazy.label`, the accessible name of the play button on the poster (default "Play video"). It shows before the translations load, so the page gives the text. |
 | `schedule` | P | Keep | Activation fixed (FR-025). |
 | `debug` | P | Keep | |
 | `maxTries`, `videoTimeout` | P | Keep | See the review below (D-09). |

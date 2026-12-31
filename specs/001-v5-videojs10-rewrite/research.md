@@ -185,7 +185,7 @@ States: `idle → waiting (preroll timeout) → ad → content → postroll-wait
 - Compact: static checks (types, lint, schema drift, size, publint + attw), unit (Node, core), browser (Vitest browser mode), end-to-end (Playwright, with axe and keyboard), preview smoke; TTFF and WebView checks on own devices per RC. No coverage gates: each test protects a user-visible behavior, a spec criterion or a fixed bug.
 - End-to-end runs against the built artifact served locally, with live Cloudinary `demo` assets, on branded Chrome for PRs (H.264/AAC, as v4). One `examples/player.html` renders typed presets from `examples/presets/` in three delivery modes (CDN script, npm, element); tests open direct URLs and use no fixed waits.
 - Netlify builds the deploy preview on the current site as in v4; a smoke test runs on it once it serves the PR's commit. Reports are pushed to the reports repository as in v4.
-- CI: four PR jobs (checks, browser, e2e, preview), cancel on new push; PR target ≤ 10 min; three engines nightly; a flaky test is fixed, or skipped with a ticket.
+- CI: four PR jobs (checks, browser, e2e, preview), cancel on new push; PR target ≤ 10 min; three engines before every release; a flaky test is fixed, or skipped with a ticket.
 
 **Rationale.** v4 tests mostly check that a video plays, run twice (ESM and non-ESM) on copied pages, test the dev server instead of `dist/`, wait on fixed timers and on the preview, and run on Chrome only (`test-plan.md` §1). jsdom has no media playback or layout, so player-level tests belong in a real browser.
 

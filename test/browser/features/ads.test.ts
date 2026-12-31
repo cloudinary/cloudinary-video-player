@@ -2,9 +2,9 @@
 // events. No request goes to Google.
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import type { PlayerEventName } from '../../../src/core/events.ts';
-import type { AdOptions } from '../../../src/core/options/types.ts';
+import type { AdOptions, PlayerOptions } from '../../../src/core/options/types.ts';
 import { PlaylistController } from '../../../src/shell/playlist.ts';
-import { DEMO, LIVE, LIVE_TEST, type MountedLayer, mountLayer, nameOf, unmountLayers } from '../helpers/layer.ts';
+import { DEMO, LIVE, LIVE_TEST, type MountedLayer, mountLayer, nameOf, scroll, unmountLayers } from '../helpers/layer.ts';
 
 const TAG = 'https://ads.example/vast.xml';
 const AD_EVENTS: ReadonlySet<PlayerEventName> = new Set(['adstart', 'adend', 'ads-ad-started', 'adserror', 'adtimeout']);
@@ -80,8 +80,8 @@ const fire = (type: string): void => fake.manager[type]?.({});
 const adError = { getError: () => ({ getErrorCode: () => 1009, getMessage: () => 'No ads' }) };
 
 /** A player with the controls and ads on `sea_turtle` (MP4), and the ad request sent. */
-async function withAds(ads: AdOptions = {}, controls = true): Promise<MountedLayer> {
-  const mounted = mountLayer({ controls, ads: { adTagUrl: TAG, ...ads } });
+async function withAds(ads: AdOptions = {}, controls = true, options: PlayerOptions = {}): Promise<MountedLayer> {
+  const mounted = mountLayer({ controls, ads: { adTagUrl: TAG, ...ads }, ...options });
   mounted.layer.source(DEMO.seaTurtle, { sourceTypes: ['mp4'] });
   await expect.poll(() => fake.calls).toContain(`requestAds ${TAG}`);
   return mounted;
@@ -153,8 +153,55 @@ it('holds a play that comes before the ads chunk loads, plays the pre-roll, then
 
   fire('contentResumeRequested');
   fire('allAdsCompleted');
+  // The time can be above 0 from the moment before the hold: the `play` event tells that the content plays
+  await expect.poll(() => story(mounted), LIVE).toEqual(['adstart', 'ads-ad-started', 'adend', 'play']);
   await expect.poll(() => media.currentTime, LIVE).toBeGreaterThan(0);
-  expect([host(mounted)?.hidden, story(mounted)]).toEqual([true, ['adstart', 'ads-ad-started', 'adend', 'play']]);
+  expect(host(mounted)?.hidden).toBe(true);
+});
+
+it('keeps the scroll control of `autoplayMode: "on-scroll"` through a pre-roll', LIVE_TEST, async () => {
+  const spacer = Object.assign(document.createElement('div'), { style: `height: ${2 * window.innerHeight}px` });
+  document.body.prepend(spacer);
+  try {
+    const mounted = await withAds({ prerollTimeout: 60_000 }, true, { autoplayMode: 'on-scroll' });
+    const { media } = mounted;
+    mounted.root.style.width = '320px';
+    await expect.poll(() => media.readyState, LIVE).toBeGreaterThanOrEqual(HTMLMediaElement.HAVE_METADATA);
+    // The scroll plays it, and the gate holds it for the pre-roll
+    await scroll(mounted, true);
+    load([0]);
+    await expect.poll(() => fake.calls, LIVE).toContain('start');
+    fire('contentPauseRequested');
+    fire('contentResumeRequested');
+    await expect.poll(() => media.currentTime, LIVE).toBeGreaterThan(0);
+    await scroll(mounted, false);
+    expect(media.paused).toBe(true);
+    await scroll(mounted, true);
+    expect(media.paused).toBe(false);
+  } finally {
+    spacer.remove();
+    window.scrollTo(0, 0);
+  }
+});
+
+it('pauses the content after the pre-roll when the player went out of view meanwhile (`on-scroll`)', LIVE_TEST, async () => {
+  const spacer = Object.assign(document.createElement('div'), { style: `height: ${2 * window.innerHeight}px` });
+  document.body.prepend(spacer);
+  try {
+    const mounted = await withAds({ prerollTimeout: 60_000 }, true, { autoplayMode: 'on-scroll' });
+    mounted.root.style.width = '320px';
+    await expect.poll(() => mounted.media.readyState, LIVE).toBeGreaterThanOrEqual(HTMLMediaElement.HAVE_METADATA);
+    await scroll(mounted, true);
+    load([0]);
+    await expect.poll(() => fake.calls, LIVE).toContain('start');
+    fire('contentPauseRequested');
+    await scroll(mounted, false);
+    fire('contentResumeRequested');
+    await expect.poll(() => story(mounted), LIVE).toEqual(['adstart', 'adend', 'play', 'pause']);
+  } finally {
+    spacer.remove();
+    window.scrollTo(0, 0);
+  }
 });
 
 it('calls IMA in the user gesture: a click on the player initializes it, and `play()` starts the loaded pre-roll', async () => {

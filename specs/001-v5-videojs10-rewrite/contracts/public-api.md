@@ -47,12 +47,12 @@ Getter answers before `ready`, once the options load: `currentPublicId()` → la
 | `maximize()`, `exitMaximize()`, `isMaximized()` | Keep | Fullscreen. |
 | `duration()` | Keep | Getter. |
 | `dispose()` | Keep | |
-| `loadPlayer()` | Keep | Loads a lazy or scheduled player now; a lazy player then plays, as a click on its poster (v4; 13 Dec 2026, log.md §15). Returns a Promise that settles at `ready` (at once when ready). Kept on 10 Dec 2026 (user decision, log.md). |
+| `loadPlayer()` | Keep | Loads a lazy or scheduled player now; a lazy player then plays, as a click on its poster (v4; 13 Dec 2026, log.md §15). Returns a Promise that resolves at `ready` (at once when ready), and rejects when the player files do not load or on `dispose()` (`AbortError`). A failed load is final for the player: a new player tries again (28 Dec 2026, user decision). Kept on 10 Dec 2026 (user decision, log.md). |
 | `el()` | Keep | Root element (`<cld-video-player>` or the wrapper around the `<video>`). |
 | `currentPublicId()`, `currentSourceUrl()`, `currentPoster()` | Keep | `currentPoster()` returns the URL string (v4 returned an internal `ImageSource`). |
-| `on`, `one`, `off`, `trigger` | Keep | Typed by `PlayerEventMap` (`contracts/events.md`). |
+| `on`, `one`, `off`, `trigger` | Keep | Typed by `PlayerEventMap` (`contracts/events.md`). `on`, `one` and `off` take one name or an array of names (v4). |
 | `playlist(sources, options?)` | Keep | Returns `this`; `player.playlist()` with no arguments returns the `Playlist` (§4). |
-| `playlistByTag(tag, options?)`, `sourcesByTag(tag, options?)` | Keep | Return Promises (v4 docs). |
+| `playlistByTag(tag, options?)`, `sourcesByTag(tag, options?)` | Keep | Return Promises (v4 docs). They reject when the player files do not load or on `dispose()`. |
 | `playNext()`, `playPrevious()` | Keep | Queued while the playlist loads; never recurse (fixes audit D). |
 | `volume(v?)` | Split → `getVolume()`, `setVolume(v)` | Fixes `volume(0)` acting as a getter. |
 | `currentTime(t?)` | Split → `getCurrentTime()`, `seek(t)` | |
@@ -71,7 +71,8 @@ New in v5: `addOverlay(spec)` (§5).
 
 | v4 method | v5 |
 |---|---|
-| `playAtIndex(i)`, `playFirst()`, `playLast()`, `playNext()`, `playPrevious()`, `list()`, `length()`, `currentSource()`, `player()` | Keep |
+| `playAtIndex(i)`, `playFirst()`, `playLast()`, `playNext()`, `playPrevious()`, `list()`, `length()`, `currentSource()`, `player()` | Keep. The moves return the item they go to, or `null` when they do not move (v4). |
+| `next()`, `first()`, `last()`, `nextIndex()`, `previousIndex()`, `isFirst()`, `isLast()`, `playItem()`, `enqueue()`, `removeAt()` | Remove: `currentIndex()`, `length()` and `list()` answer them, and `player.playlist(sources)` sets another list |
 | `currentIndex(i?)` | `currentIndex()` getter; set with `playAtIndex(i)` |
 | `repeat(b?)`, `autoAdvance(delay?)`, `presentUpcoming(delay?)` | Getters keep the name; setters become `setRepeat(b)`, `setAutoAdvance(delay)`, `setPresentUpcoming(delay)` (same policy as §3) |
 
@@ -145,5 +146,5 @@ The Video.js 10 i18n, unchanged. No player option and no own API.
   | `common.newTab` | opens in a new tab |
 
 - Registration: Video.js `registerI18n(locale, translations)`, from `@videojs/html/i18n` 10.7.0 (npm) or the Video.js CDN `i18n.js` of the same version. The registry is one per window, shared by every Video.js copy, so it reaches the copy in the player chunks. Import the locale pack first (`@videojs/html/i18n/locales/<tag>/register`, or the CDN `locales/<tag>.js`): registering any key of a locale stops its pack from loading (Video.js rule).
-- Not translated: the integrator's texts (titles, source and track labels, overlay content) and the play button of the lazy start (`lazy`), which shows before the layer loads.
+- Not translated: the integrator's texts (titles, source and track labels, overlay content) and the play button of the lazy start, which shows before the layer loads: `lazy: { label }` sets its name.
 - v4 had no translation option: a page could only pass the Video.js 8 `language` and `languages` options through the `videojs` option, which v5 removes (D-30). The migration guide points to `lang` and `registerI18n`.

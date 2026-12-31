@@ -129,6 +129,281 @@
       }
     },
     {
+      "id": "player-tx-step-over-list",
+      "input": {
+        "player": {
+          "transformation": {
+            "quality": "auto"
+          }
+        },
+        "publicId": "sea_turtle",
+        "source": {
+          "transformation": [
+            {
+              "width": 400,
+              "crop": "scale"
+            },
+            {
+              "effect": "sepia"
+            }
+          ]
+        },
+        "display": {
+          "width": 640,
+          "dpr": 1
+        }
+      },
+      "output": {
+        "sources": [
+          {
+            "type": "video/auto",
+            "src": "https://res.cloudinary.com/demo/video/upload/c_scale,w_400/e_sepia/q_auto/f_auto:video/sea_turtle?_s=vp"
+          }
+        ],
+        "poster": "https://res.cloudinary.com/demo/_applet_/video_service/elements/upload/c2VhX3R1cnRsZQ==/poster?tx=c_scale%2Cw_400%2Fe_sepia%2Fq_auto&_s=vp",
+        "textTracks": [],
+        "requests": [
+          "https://res.cloudinary.com/demo/video/upload/c_scale,w_400/e_sepia/q_auto/f_auto:video/sea_turtle?_s=vp",
+          "https://res.cloudinary.com/demo/video/upload/c_scale,w_400/e_sepia/q_auto/fl_sprite/sea_turtle.vtt?_s=vp"
+        ]
+      }
+    },
+    {
+      "id": "player-tx-list-over-list",
+      "input": {
+        "player": {
+          "transformation": [
+            {
+              "quality": "auto"
+            }
+          ]
+        },
+        "publicId": "sea_turtle",
+        "source": {
+          "transformation": [
+            {
+              "width": 400,
+              "crop": "scale"
+            },
+            {
+              "effect": "sepia"
+            }
+          ]
+        },
+        "display": {
+          "width": 640,
+          "dpr": 1
+        }
+      },
+      "output": {
+        "sources": [
+          {
+            "type": "video/auto",
+            "src": "https://res.cloudinary.com/demo/video/upload/c_scale,w_400/e_sepia/f_auto:video/sea_turtle?_s=vp"
+          }
+        ],
+        "poster": "https://res.cloudinary.com/demo/_applet_/video_service/elements/upload/c2VhX3R1cnRsZQ==/poster?tx=c_scale%2Cw_400%2Fe_sepia&_s=vp",
+        "textTracks": [],
+        "requests": [
+          "https://res.cloudinary.com/demo/video/upload/c_scale,w_400/e_sepia/f_auto:video/sea_turtle?_s=vp",
+          "https://res.cloudinary.com/demo/video/upload/c_scale,w_400/e_sepia/fl_sprite/sea_turtle.vtt?_s=vp"
+        ]
+      }
+    },
+    {
+      "id": "player-tx-list-over-step",
+      "input": {
+        "player": {
+          "transformation": [
+            {
+              "quality": "auto"
+            },
+            {
+              "effect": "sepia"
+            }
+          ]
+        },
+        "publicId": "sea_turtle",
+        "source": {
+          "transformation": {
+            "width": 400,
+            "crop": "scale"
+          }
+        },
+        "display": {
+          "width": 640,
+          "dpr": 1
+        }
+      },
+      "output": {
+        "sources": [
+          {
+            "type": "video/auto",
+            "src": "https://res.cloudinary.com/demo/video/upload/q_auto/e_sepia/c_scale,w_400/f_auto:video/sea_turtle?_s=vp"
+          }
+        ],
+        "poster": "https://res.cloudinary.com/demo/_applet_/video_service/elements/upload/c2VhX3R1cnRsZQ==/poster?tx=q_auto%2Fe_sepia%2Fc_scale%2Cw_400&_s=vp",
+        "textTracks": [],
+        "requests": [
+          "https://res.cloudinary.com/demo/video/upload/q_auto/e_sepia/c_scale,w_400/f_auto:video/sea_turtle?_s=vp",
+          "https://res.cloudinary.com/demo/video/upload/q_auto/e_sepia/c_scale,w_400/fl_sprite/sea_turtle.vtt?_s=vp"
+        ]
+      }
+    },
+    {
+      "id": "player-tx-named",
+      "input": {
+        "player": {
+          "transformation": "test"
+        },
+        "publicId": "sea_turtle",
+        "source": {},
+        "display": {
+          "width": 640,
+          "dpr": 1
+        }
+      },
+      "output": {
+        "sources": [
+          {
+            "type": "video/auto",
+            "src": "https://res.cloudinary.com/demo/video/upload/t_test/f_auto:video/sea_turtle?_s=vp"
+          }
+        ],
+        "poster": "https://res.cloudinary.com/demo/_applet_/video_service/elements/upload/c2VhX3R1cnRsZQ==/poster?tx=c_limit%2Cw_700&_s=vp",
+        "textTracks": [],
+        "requests": [
+          "https://res.cloudinary.com/demo/video/upload/fl_sprite/sea_turtle.vtt?_s=vp",
+          "https://res.cloudinary.com/demo/video/upload/t_test/f_auto:video/sea_turtle?_s=vp"
+        ]
+      }
+    },
+    {
+      "id": "player-tx-named-source",
+      "input": {
+        "player": {},
+        "publicId": "sea_turtle",
+        "source": {
+          "transformation": "test"
+        },
+        "display": {
+          "width": 640,
+          "dpr": 1
+        }
+      },
+      "output": {
+        "sources": [
+          {
+            "type": "video/auto",
+            "src": "https://res.cloudinary.com/demo/video/upload/t_test/f_auto:video/sea_turtle?_s=vp"
+          }
+        ],
+        "poster": "https://res.cloudinary.com/demo/_applet_/video_service/elements/upload/c2VhX3R1cnRsZQ==/poster?tx=c_limit%2Cw_700&_s=vp",
+        "textTracks": [],
+        "requests": [
+          "https://res.cloudinary.com/demo/video/upload/fl_sprite/sea_turtle.vtt?_s=vp",
+          "https://res.cloudinary.com/demo/video/upload/t_test/f_auto:video/sea_turtle?_s=vp"
+        ]
+      }
+    },
+    {
+      "id": "player-tx-step-over-named",
+      "input": {
+        "player": {
+          "transformation": {
+            "quality": "auto"
+          }
+        },
+        "publicId": "sea_turtle",
+        "source": {
+          "transformation": "test"
+        },
+        "display": {
+          "width": 640,
+          "dpr": 1
+        }
+      },
+      "output": {
+        "sources": [
+          {
+            "type": "video/auto",
+            "src": "https://res.cloudinary.com/demo/video/upload/q_auto,t_test/f_auto:video/sea_turtle?_s=vp"
+          }
+        ],
+        "poster": "https://res.cloudinary.com/demo/_applet_/video_service/elements/upload/c2VhX3R1cnRsZQ==/poster?tx=c_limit%2Cq_auto%2Cw_700&_s=vp",
+        "textTracks": [],
+        "requests": [
+          "https://res.cloudinary.com/demo/video/upload/q_auto,t_test/f_auto:video/sea_turtle?_s=vp",
+          "https://res.cloudinary.com/demo/video/upload/q_auto/fl_sprite/sea_turtle.vtt?_s=vp"
+        ]
+      }
+    },
+    {
+      "id": "player-tx-named-over-step",
+      "input": {
+        "player": {
+          "transformation": "test"
+        },
+        "publicId": "sea_turtle",
+        "source": {
+          "transformation": {
+            "effect": "sepia"
+          }
+        },
+        "display": {
+          "width": 640,
+          "dpr": 1
+        }
+      },
+      "output": {
+        "sources": [
+          {
+            "type": "video/auto",
+            "src": "https://res.cloudinary.com/demo/video/upload/e_sepia,t_test/f_auto:video/sea_turtle?_s=vp"
+          }
+        ],
+        "poster": "https://res.cloudinary.com/demo/_applet_/video_service/elements/upload/c2VhX3R1cnRsZQ==/poster?tx=c_limit%2Ce_sepia%2Cw_700&_s=vp",
+        "textTracks": [],
+        "requests": [
+          "https://res.cloudinary.com/demo/video/upload/e_sepia,t_test/f_auto:video/sea_turtle?_s=vp",
+          "https://res.cloudinary.com/demo/video/upload/e_sepia/fl_sprite/sea_turtle.vtt?_s=vp"
+        ]
+      }
+    },
+    {
+      "id": "player-tx-named-in-list",
+      "input": {
+        "player": {},
+        "publicId": "sea_turtle",
+        "source": {
+          "transformation": [
+            {
+              "effect": "sepia"
+            },
+            "test"
+          ]
+        },
+        "display": {
+          "width": 640,
+          "dpr": 1
+        }
+      },
+      "output": {
+        "sources": [
+          {
+            "type": "video/auto",
+            "src": "https://res.cloudinary.com/demo/video/upload/e_sepia/t_test/f_auto:video/sea_turtle?_s=vp"
+          }
+        ],
+        "poster": "https://res.cloudinary.com/demo/_applet_/video_service/elements/upload/c2VhX3R1cnRsZQ==/poster?tx=e_sepia%2Fc_limit%2Cw_700&_s=vp",
+        "textTracks": [],
+        "requests": [
+          "https://res.cloudinary.com/demo/video/upload/e_sepia/fl_sprite/sea_turtle.vtt?_s=vp",
+          "https://res.cloudinary.com/demo/video/upload/e_sepia/t_test/f_auto:video/sea_turtle?_s=vp"
+        ]
+      }
+    },
+    {
       "id": "player-poster-options",
       "input": {
         "player": {

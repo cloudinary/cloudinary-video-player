@@ -3,6 +3,7 @@
 // menu opens; with the controls off, only the version. It uses the skin's menu classes; the skin CSS places it. The
 // labels are Video.js texts (the Video.js ones where it has them; English until a locale has the others); the
 // version is not translated.
+import { uniqueId } from '../../core/unique-id.js';
 import { VERSION } from '../../core/version.js';
 import type { FeatureContext, Teardown } from '../../player/context.js';
 import { playerText } from '../shared/text.js';
@@ -55,9 +56,6 @@ const MOVES: Readonly<Record<string, (index: number, count: number) => number>> 
   End: (_, count) => count - 1,
 };
 
-// `aria-labelledby` finds the name by document ID: unique per menu
-let menus = 0;
-
 export function setup(context: FeatureContext): Teardown {
   const { root, player, signal } = context;
   const container = player.querySelector('media-container') as HTMLElement;
@@ -89,7 +87,7 @@ export function setup(context: FeatureContext): Teardown {
     const next = Object.assign(document.createElement('div'), { className: 'media-menu-popup cld-context-menu' });
     next.setAttribute('role', 'menu');
     // Its name: a hidden text, which a locale translates
-    const name = Object.assign(playerText('menu.player', 'Player menu'), { id: `cld-vp-context-menu-${++menus}`, hidden: true });
+    const name = Object.assign(playerText('menu.player', 'Player menu'), { id: uniqueId('context-menu'), hidden: true });
     next.setAttribute('aria-labelledby', name.id);
     next.append(name, ...items(context).map((item) => menuItem(item, close)));
     next.addEventListener('keydown', onKey);

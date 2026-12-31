@@ -21,7 +21,7 @@ npm run dev            # example presets at http://localhost:5173 (examples/)
 | Q1 | `npm run typecheck && npm run lint` | One typed contract (FR-004, FR-007) | No errors. |
 | Q2 | `npm run test:unit` | Core logic: options, renames, URL builder, video service, playlist state | All pass. |
 | Q3 | `npm run test:unit -- url-parity` | SC-002, FR-011 | Every golden fixture recorded from v4 matches, or is listed in `test/fixtures/url-parity/intentional-changes.json`. |
-| Q4 | `npm run test:browser` | Shell, layer and features in a real browser (FR-003, FR-005, FR-009, FR-018, FR-023) | All pass (Chromium on PRs; all three engines nightly: `npm run test:browser -- --browser.name=webkit` etc.). |
+| Q4 | `npm run test:browser` | Shell, layer and features in a real browser (FR-003, FR-005, FR-009, FR-018, FR-023) | All pass (Chromium on PRs; all three engines before every release: `npm run test:browser -- --browser.name=webkit` etc.). |
 | Q5 | `npm run size` | FR-032, SC-007 | Every entry and chunk within its budget (`plan.md` → "Size budgets"). |
 | Q6 | `npm run test:e2e:smoke` | SC-001, SC-009 smoke | Full set on branded Chrome and `@smoke` on Firefox and WebKit pass; axe finds no WCAG 2.2 AA violation on the default skin. |
 | Q7 | `npm run lint:package` | FR-031, package `exports` and types | `publint` and `@arethetypeswrong/cli` report no problem. |

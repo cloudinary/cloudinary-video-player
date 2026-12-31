@@ -9,7 +9,7 @@ const VISIBLE = 0.5;
 // Players that something else than the scroll played or paused
 const released = new WeakSet<Element>();
 
-export function setup({ media, root, player, options, signal }: FeatureContext): Teardown {
+export function setup({ media, root, player, options, signal, on }: FeatureContext): Teardown {
   if (released.has(player)) return;
   const floats = options.floatingWhenNotVisible !== 'none';
   // The event that the last scroll action gives: not a release
@@ -18,9 +18,10 @@ export function setup({ media, root, player, options, signal }: FeatureContext):
   const update = (): void => {
     if (visible && media.paused) {
       asked = 'play';
-      // A browser that blocks autoplay (an unmuted player): the next play is the viewer's
-      media.play().catch(() => {
-        if (asked === 'play') asked = null;
+      // A browser that blocks autoplay (an unmuted player): the next play is the viewer's. The ad gate also ends this
+      // play, with its pause; the content that plays after the ad is still the scroll's
+      media.play().catch(({ name }: DOMException) => {
+        if (name === 'NotAllowedError' && asked === 'play') asked = null;
       });
     } else if (!visible && !media.paused && !floats) {
       asked = 'pause';
@@ -35,15 +36,18 @@ export function setup({ media, root, player, options, signal }: FeatureContext):
   // A new src pauses the media with no event; a source that waits for its engine gets it after the first check
   media.addEventListener('loadstart', update, { signal });
 
-  const onPlayback = ({ type }: Event): void => {
+  // The public events: the ad gate's own pause and play are not a release
+  const onPlayback = (type: 'play' | 'pause') => (): void => {
     if (type === asked) {
       asked = null;
+      // Scrolled away during the pre-roll
+      update();
       return;
     }
     released.add(player);
     observer.disconnect();
   };
-  media.addEventListener('play', onPlayback, { signal });
-  media.addEventListener('pause', onPlayback, { signal });
+  on('play', onPlayback('play'));
+  on('pause', onPlayback('pause'));
   return () => observer.disconnect();
 }

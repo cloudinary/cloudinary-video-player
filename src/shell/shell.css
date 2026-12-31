@@ -5,6 +5,12 @@
 @import '../player/error-display.css';
 @import '../features/playlist/widget.css';
 
+/* The skin is in cascade layers, so each rule of the page would win over it, also a reset such as `* { padding: 0 }` or
+   `button { width: 100% }`: this one drops them in the player. Type selectors only, so each page rule with a class wins. */
+html body :where(.cld-video-player, .cld-plw-col-list) * {
+  all: revert-layer;
+}
+
 .cld-video-player:not(video) {
   display: block;
 }
@@ -15,17 +21,23 @@
 }
 
 /* An engine element takes the media's place in the skin; the <video> inside it is sized by the skin (S-7). */
-:where(.media-skin) :is(hlsjs-video, dash-video) {
+.media-skin :is(hlsjs-video, dash-video) {
   display: block;
   width: 100%;
   height: 100%;
 }
 
-/* Every player (Video.js 10): the full width, up to the <video> width attribute; the height from the
-   ratio that the shell and the layer set. `fluid` has no effect. */
+/* Every player (Video.js 10): the `width` option, else the full width; the height from the ratio that the shell and
+   the layer set. `fluid` has no effect. The width is in px: a parent that takes the size of its content
+   (`inline-block`, a float, a table cell) follows it. */
 .cld-video-player:not(video) {
-  width: 100%;
+  width: var(--cld-width, 100%);
   aspect-ratio: var(--cld-aspect-ratio, 16 / 9);
+}
+
+/* With a `width`, in a narrower container; no specificity, so a `max-width` of the page wins */
+:where(.cld-video-player[style*='--cld-width']) {
+  max-width: 100%;
 }
 
 .cld-video-player > :is(video, cld-videojs-player) {

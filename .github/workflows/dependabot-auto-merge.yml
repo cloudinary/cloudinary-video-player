@@ -13,7 +13,7 @@ jobs:
     if: github.event.pull_request.user.login == 'dependabot[bot]'
     runs-on: ubuntu-latest
     steps:
-      # Auto-merge waits for the required checks (validate) and reviews before it merges.
+      # Auto-merge waits for the required checks (the jobs of v5-pr.yml that branch protection names) and reviews before it merges.
       - name: Enable auto-merge
         env:
           GH_TOKEN: ${{ github.token }}
