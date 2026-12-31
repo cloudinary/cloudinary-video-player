@@ -1,11 +1,11 @@
 // Schedules (FR-025, US8-2) with fake timers: the gate modules directly, then the player around them with a fake layer.
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { normalizeOptions } from '../../../src/core/options/normalize.ts';
 import type { ScheduleRange } from '../../../src/core/options/types.ts';
 import { videoPlayer } from '../../../src/shell/factories.ts';
 import { whenLoadable } from '../../../src/shell/gate.ts';
 import { untilOpen, whenScheduled } from '../../../src/shell/schedule.ts';
-import { addVideo, cleanPage, layers, page, resetFakeModules, useFakeModules } from '../helpers/shell.ts';
+import { addVideo, cleanPage, layers, page, realModules, resetFakeModules, useFakeModules } from '../helpers/shell.ts';
 
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
@@ -16,6 +16,11 @@ const at = (day: number, hours: number, minutes = 0, seconds = 0): Date => new D
 const MONDAY_9AM: ScheduleRange[] = [{ day: 'monday', start: '09:00', duration: 1 }];
 
 useFakeModules();
+
+// The fake time does not wait for a file that loads: a slow first load came after the time the test looks at
+beforeAll(async () => {
+  await Promise.all([realModules.options(), realModules.schedule()]);
+});
 
 beforeEach(() => {
   resetFakeModules();
