@@ -1,0 +1,9 @@
+# Netlify site cld-video-player (base directory: repository root). These settings override the site's UI settings on every
+# branch that has this file. examples/_redirects sends the v4 demo pages to their v5 examples.
+# Both sites publish the same examples site: every delivery mode (CDN script, npm import, element) of the built player.
+[build]
+  command = "npm run build && npm run build:examples && node scripts/write-build-info.mjs"
+  publish = "examples/dist"
+
+[build.environment]
+  NODE_VERSION = "24"

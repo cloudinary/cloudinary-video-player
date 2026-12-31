@@ -1,0 +1,2 @@
+// The v4 icon `subtitles-on.svg` (D-20), in the text color.
+export const captionsOnIcon: string = '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="currentColor" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 19V5H21V19H3ZM6.57693 15.4231H14.4231V14.4231H6.57693V15.4231ZM16.4231 15.4231H17.4231V14.4231H16.4231V15.4231ZM6.57693 11.8462H7.57692V10.8462H6.57693V11.8462ZM9.57692 11.8462H17.4231V10.8462H9.57692V11.8462Z"/></svg>';

@@ -1,2 +1,9 @@
+# Netlify site cld-vp-esm-pages (base directory docs/es-modules). These settings override the site's
+# UI settings on every branch that has this file.
 [build]
   ignore = "false"
+  command = "npm run build"
+  publish = "dist"
+
+[build.environment]
+  NODE_VERSION = "24"
