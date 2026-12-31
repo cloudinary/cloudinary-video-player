@@ -158,10 +158,11 @@ describe('captions', () => {
     const mounted = load({ textTracks: { captions: { label: 'English', language: 'en', default: true, url: `${FILES}/en.vtt` } } });
     await seek(mounted, 1.5);
     await expect.poll(() => shown(mounted), LIVE).toBe('Hello sea turtle');
-    const textElement = overlay(mounted)?.querySelector('.cld-captions-text') as HTMLElement;
-    const { fontSize, fontWeight } = getComputedStyle(textElement);
+    // Read again each time: a render (`seeked` comes after the first one) replaces the element
+    const textElement = (): HTMLElement => overlay(mounted)?.querySelector('.cld-captions-text') as HTMLElement;
+    const { fontSize, fontWeight } = getComputedStyle(textElement());
     expect([Math.round(parseFloat(fontSize)), fontWeight]).toEqual([15, '500']);
-    const bottom = (): number => Math.round(textElement.getBoundingClientRect().bottom);
+    const bottom = (): number => Math.round(textElement().getBoundingClientRect().bottom);
     const bar = mounted.root.querySelector('.video-controls-bottom') as HTMLElement;
     expect(bottom()).toBeLessThanOrEqual(Math.round(bar.getBoundingClientRect().top));
     const shownAbove = bottom();
