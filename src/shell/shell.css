@@ -46,6 +46,12 @@ html body :where(.cld-video-player, .cld-plw-col-list) * {
   height: 100%;
 }
 
+/* Until the layer puts its element around the `<video>`: the page does not show through while the poster loads.
+   No specificity: a background of the page wins. */
+:where(.cld-video-player:has(> video)) {
+  background-color: black;
+}
+
 /* The floating player (`floatingWhenNotVisible`, v4): the skin's container in a bottom corner of the window, 300 px
    wide (v4); the root keeps its place in the page, with the video's ratio. */
 .cld-video-player.cld-floating {

@@ -27,7 +27,12 @@ export default defineConfig([
     dts: true,
     // One CSS file per lazy chunk, named after the chunk (@tsdown/css).
     css: { splitting: true, minify: true },
-    outputOptions: { chunkFileNames: 'chunks/[name]-[hash].js' },
+    outputOptions: {
+      chunkFileNames: ({ name }) => (name === 'start' ? 'esm/start.js' : 'chunks/[name]-[hash].js'),
+      // The options, the poster and all that they import in one file: the poster request waits for one round trip, not
+      // three. The loader asks for it by URL. The npm entry must not import from it (test/unit/npm-entry.test.ts).
+      codeSplitting: { groups: [{ name: 'start', test: /\/src\/shell\/(read-options|poster-url)\.ts$/ }] },
+    },
   },
   {
     ...common,

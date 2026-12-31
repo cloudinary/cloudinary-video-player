@@ -1,7 +1,7 @@
 import { hlsJsConfig, type HlsJsConfig } from '../core/adaptive.js';
 import { ERROR_CODE, LIVE_NOT_STARTED_ERROR, probeCloudinaryError, probeRequest, startLiveRetry, startNotReadyWatchdog } from '../core/errors.js';
 import type { PlayerErrorData } from '../core/events.js';
-import { AD_DEFAULTS, MUTED_VOLUME } from '../core/options/defaults.js';
+import { AD_DEFAULTS } from '../core/options/defaults.js';
 import { cleanOptions, normalizeOptions, type RawOptions } from '../core/options/normalize.js';
 import type { AdOptions, SourceOptions } from '../core/options/types.js';
 import { buildSource, mergeOptions } from '../core/source/build-source.js';
@@ -10,6 +10,7 @@ import type { PlaylistItem } from '../core/playlist/types.js';
 import type { Rendition, Source } from '../core/source/types.js';
 import { itemSource, videoSourceItems } from '../core/source/video-sources.js';
 import { uniqueId } from '../core/unique-id.js';
+import { MUTED_VOLUME } from '../core/volume.js';
 import { environment } from '../shell/environment.js';
 import { boxRatio, setAspectRatio } from '../shell/layout.js';
 import { measureDisplay } from '../shell/poster-url.js';

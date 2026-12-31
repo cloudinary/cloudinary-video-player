@@ -1,6 +1,6 @@
 import type { CloudConfig } from '../options/types.js';
 
-const SHARED_CDN = 'res.cloudinary.com';
+export const SHARED_CDN = 'res.cloudinary.com';
 /** An old shared host that v4 (url-gen) still mapped to the shared CDN. */
 const OLD_AKAMAI_SHARED_CDN = 'cloudinary-a.akamaihd.net';
 
