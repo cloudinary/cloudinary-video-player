@@ -57,6 +57,20 @@ With npm, call the imported `videoPlayer('player', { ... })`. The element takes 
 (`public-id`, `cloud-name`). Object options take JSON, for example `colors='{"accent":"#ff0"}'`. The player fills
 its container; set `width` (px) for a smaller player.
 
+### Show the poster sooner
+
+By default, the browser finds the poster only after the player script and its options load. For a video at the top of
+the page, put the image URL in the HTML, and the browser loads it with the page:
+
+```html
+<video id="player" class="cld-video-player" controls muted width="640" height="360"
+  poster="https://res.cloudinary.com/demo/video/upload/c_limit,w_1280/f_auto/q_auto/cld-sample-video.jpg"></video>
+```
+
+- This image replaces the poster saved for the video in Cloudinary.
+- Use it on a `<video>`, not inside `<cld-video-player>`.
+- Without it, the player shows a black box until the saved poster loads.
+
 ## Documentation
 - [Migration guide (v4 to v5)](docs/v5/MIGRATION.md)
 - [Documentation (v4)](https://cloudinary.com/documentation/cloudinary_video_player)

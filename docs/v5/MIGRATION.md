@@ -124,7 +124,7 @@ your server.
 | `preload` with `lazy` or `schedule` | `none` after `loadPlayer()` or `loadOnScroll` when no `preload` was set | Before it opens, a lazy or scheduled player shows only its poster and loads no video. After it opens, it uses `preload` (default `metadata`). Set `preload: 'none'` to load no video before play. |
 | `fontFace` | Loaded from Google Fonts | Default is Inter, shipped with the player (no request). Another name still loads from Google Fonts. `inherit` uses the page font. |
 | `seekOnDoubleTap` | | New. `'touch'` (default): with controls, a double tap on the left or right third seeks 10 s on touch screens, and a mouse double click goes fullscreen anywhere (as v4). `'all'`: the mouse seeks too. `false`: never seek. |
-| `poster` | | The default poster is the poster saved for the video in Cloudinary, so the poster URL can change. |
+| `poster` | | The default poster is the poster saved for the video in Cloudinary, so the poster URL can change. To show a poster sooner, set an image URL in the `poster` attribute of the `<video>` ([README](../../README.md#show-the-poster-sooner)). |
 | `queryParams` | Per source only | Also a player-level default. |
 | `<video>` attributes | Every attribute became an option | Only `data-cld-*`, `autoplay`, `muted`, `loop`, `controls`, `playsinline`, `preload`, `poster`, `width` and `height`. The classes `cld-fluid` / `vjs-fluid` and `cld-video-player-skin-dark` / `-light` still set `fluid` and `skin`. `"false"` is now `false`, not a string. |
 | `profile` with `videoPlayer()` | Ignored | Ignored with a warning. Use `player()` or `<cld-video-player>`. |
