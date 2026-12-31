@@ -15,6 +15,16 @@ afterEach(() => {
   spacer = undefined;
 });
 
+it('is black until the layer loads, so the page does not show through before the poster', () => {
+  const root = document.body.appendChild(document.createElement('div'));
+  root.className = 'cld-video-player';
+  root.append(document.createElement('video'));
+  expect(getComputedStyle(root).backgroundColor).toBe('rgb(0, 0, 0)');
+  root.remove();
+  // Then the skin has its own background, and the place of a floating player stays empty
+  expect(getComputedStyle(mountLayer().root).backgroundColor).toBe('rgba(0, 0, 0, 0)');
+});
+
 /** The focus ring: 2 px offset and 2 px width. */
 const FOCUS_RING = 4;
 
