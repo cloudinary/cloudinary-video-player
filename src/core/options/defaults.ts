@@ -50,9 +50,6 @@ export const DEFAULTS: Readonly<PlayerOptions> = {
   fetchErrorUsingGet: false,
 };
 
-/** Volume preset when `muted` is set, so that unmuting is not at full volume (v4). */
-export const MUTED_VOLUME = 0.4;
-
 /** Defaults of `ads`, applied by the ads feature only when `ads` is set. */
 export const AD_DEFAULTS: Readonly<AdOptions> = {
   adTagUrl: '',

@@ -125,7 +125,7 @@ describe('secrets (FR-029)', () => {
   ])('drops a secret in %s with a warning in every mode', (_name, layers) => {
     const options = normalizeOptions(layers as Array<Record<string, unknown>>);
     expect(warn).toHaveBeenCalledTimes(1);
-    expect(String(warn.mock.calls[0]?.[0])).toMatch(/sign URLs on your server/);
+    expect(String(warn.mock.calls[0]?.[0])).toMatch(/^\[cloudinary-video-player\] .*sign URLs on your server/);
     expect(JSON.stringify(options)).not.toMatch(/api_secret|apiSecret|sign_url|auth_token/);
   });
 

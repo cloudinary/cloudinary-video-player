@@ -12,4 +12,6 @@ it('adds the factories to window.cloudinary and keeps an existing one (contracts
   await import('../../src/entries/cdn-loader.ts');
   expect((window as Window & { cloudinary?: object }).cloudinary).toBe(existing);
   expect(existing).toMatchObject({ keep: true, videoPlayer: expect.any(Function), player: expect.any(Function) });
+  // The connection for the poster opens while the code loads
+  expect(document.head.querySelector('link[rel="preconnect"]')?.getAttribute('href')).toBe('https://res.cloudinary.com');
 });

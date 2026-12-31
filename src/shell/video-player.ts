@@ -1,12 +1,12 @@
 import { ERROR_CODE } from '../core/errors.js';
 import type { PlayerEventMap, PlayerEventName } from '../core/events.js';
 import { warn } from '../core/log.js';
-import { MUTED_VOLUME } from '../core/options/defaults.js';
 import type { NormalizedOptions } from '../core/options/normalize.js';
 import type { SourceOptions } from '../core/options/types.js';
 import { deferredOverlay, type Overlay, type OverlaySpec } from '../core/overlay.js';
 import type { PlaylistOptions } from '../core/playlist/state.js';
 import type { ByTagOptions, Playlist, PlaylistItem } from '../core/playlist/types.js';
+import { MUTED_VOLUME } from '../core/volume.js';
 import { whenLoadable } from './gate.js';
 import { SKINS, setBox, setSkin as applySkin, type Skin } from './layout.js';
 import { removeLazyCover } from './lazy.js';

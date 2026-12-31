@@ -1,4 +1,3 @@
-import { warn } from '../log.js';
 import { DEFAULTS } from './defaults.js';
 import { OPTION_CHANGES, SECRETS } from './renames.js';
 import type { CloudConfig, CloudinaryConfig, InternalOptions, PlayerOptions, SourceOptions } from './types.js';
@@ -45,7 +44,8 @@ export function cleanOptions(raw: RawOptions): RawOptions {
   for (const [key, value] of Object.entries(raw)) {
     if (value === undefined || value === null) continue;
     if (SECRETS.includes(key)) {
-      warn(`"${key}" is ignored. Never put secrets in a web page: sign URLs on your server.`);
+      // Not `warn()`: a module shared with the shell would put this code in the npm entry (tsdown.config.ts)
+      console.warn(`[cloudinary-video-player] "${key}" is ignored. Never put secrets in a web page: sign URLs on your server.`);
       continue;
     }
     const change = OPTION_CHANGES[key];
