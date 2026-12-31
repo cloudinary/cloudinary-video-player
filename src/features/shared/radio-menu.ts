@@ -7,7 +7,7 @@ import '@videojs/html/ui/menu-radio-group';
 import '@videojs/html/ui/menu-radio-item';
 import '@videojs/html/ui/menu-item-indicator';
 import { registerIcons } from '@videojs/html/icons';
-import { uniqueId } from '../../core/unique-id.js';
+import { uniqueId } from '../../core/log.js';
 import { checkIcon } from '../../icons/check.js';
 import { markCurrentItemOnKey, type MenuElement } from './menu-keys.js';
 import { HIDDEN_LABEL } from './text.js';

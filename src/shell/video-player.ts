@@ -157,12 +157,12 @@ export class VideoPlayer {
 
   // For a Promise that needs the layer: it rejects when the start fails or the player is disposed
   #wait<T>(executor: (resolve: (value: T) => void, reject: (reason: unknown) => void) => void): Promise<T> {
-    return this.#quietOnDispose(Promise.race([new Promise<T>(executor), this.#stopped]));
+    return this.#quietWhenStopped(Promise.race([new Promise<T>(executor), this.#stopped]));
   }
 
-  // After a dispose, a caller that ignores the Promise gets no unhandled rejection
-  #quietOnDispose<T>(promise: Promise<T>): Promise<T> {
-    this.#abort.signal.addEventListener('abort', () => promise.catch(ignore), { once: true });
+  // When the layer will never come, a caller that ignores the Promise gets no unhandled rejection: the `error` event reports it
+  #quietWhenStopped<T>(promise: Promise<T>): Promise<T> {
+    this.#stopped.catch(() => promise.catch(ignore));
     return promise;
   }
 
@@ -308,7 +308,7 @@ export class VideoPlayer {
           throw error;
         }),
     );
-    return this.#quietOnDispose(ready);
+    return this.#quietWhenStopped(ready);
   }
 
   /** The playlist items of the videos with `tag`, as `playlist()` takes them (v4). */

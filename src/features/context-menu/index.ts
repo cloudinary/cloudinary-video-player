@@ -3,7 +3,7 @@
 // menu opens; with the controls off, only the version. It uses the skin's menu classes; the skin CSS places it. The
 // labels are Video.js texts (the Video.js ones where it has them; English until a locale has the others); the
 // version is not translated.
-import { uniqueId } from '../../core/unique-id.js';
+import { uniqueId } from '../../core/log.js';
 import { VERSION } from '../../core/version.js';
 import type { FeatureContext, Teardown } from '../../player/context.js';
 import { playerText } from '../shared/text.js';

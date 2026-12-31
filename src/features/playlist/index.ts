@@ -6,7 +6,7 @@ import { registerIcons } from '@videojs/html/icons';
 import { itemsFromList, listUrl } from '../../core/playlist/by-tag.js';
 import type { ByTagOptions, PlaylistItem, PlaylistLink } from '../../core/playlist/types.js';
 import type { CloudConfig } from '../../core/options/types.js';
-import { uniqueId } from '../../core/unique-id.js';
+import { uniqueId } from '../../core/log.js';
 import { nextItemIcon } from '../../icons/next-item.js';
 import { previousItemIcon } from '../../icons/previous-item.js';
 import type { FeatureContext } from '../../player/context.js';

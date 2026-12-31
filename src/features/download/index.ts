@@ -3,7 +3,7 @@
 // shows that and asks again, as v4.
 import { registerIcons } from '@videojs/html/icons';
 import { downloadUrl } from '../../core/source/download.js';
-import { uniqueId } from '../../core/unique-id.js';
+import { uniqueId } from '../../core/log.js';
 import { downloadIcon } from '../../icons/download.js';
 import { downloadingIcon } from '../../icons/downloading.js';
 import type { FeatureContext, Teardown } from '../../player/context.js';

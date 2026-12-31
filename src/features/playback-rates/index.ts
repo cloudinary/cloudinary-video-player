@@ -7,7 +7,7 @@ import '@videojs/html/ui/menu-item-indicator';
 import '@videojs/html/ui/playback-rate-button';
 import '@videojs/html/ui/playback-rate-radio-group';
 import { registerIcons } from '@videojs/html/icons';
-import { uniqueId } from '../../core/unique-id.js';
+import { uniqueId } from '../../core/log.js';
 import { checkIcon } from '../../icons/check.js';
 import type { FeatureContext, Teardown } from '../../player/context.js';
 import { markCurrentItemOnKey, type MenuElement } from '../shared/menu-keys.js';

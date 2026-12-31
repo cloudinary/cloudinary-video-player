@@ -9,7 +9,7 @@ import type { Overlay, OwnOverlaySpec } from '../core/overlay.js';
 import type { PlaylistItem } from '../core/playlist/types.js';
 import type { Rendition, Source } from '../core/source/types.js';
 import { itemSource, videoSourceItems } from '../core/source/video-sources.js';
-import { uniqueId } from '../core/unique-id.js';
+import { uniqueId } from '../core/log.js';
 import { environment } from '../shell/environment.js';
 import { boxRatio, setAspectRatio } from '../shell/layout.js';
 import { measureDisplay } from '../shell/poster-url.js';

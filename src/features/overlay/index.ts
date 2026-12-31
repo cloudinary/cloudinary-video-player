@@ -2,7 +2,7 @@
 // the controls stay usable. Strings are text, never HTML (FR-030). It reuses the skin's dialog classes, so a restyled
 // skin restyles it too. The layer loads this chunk on the first `addOverlay()` call.
 import { type Overlay, type OwnOverlaySpec, type OwnOverlayText, triggerHolds } from '../../core/overlay.js';
-import { uniqueId } from '../../core/unique-id.js';
+import { uniqueId } from '../../core/log.js';
 import type { FeatureContext } from '../../player/context.js';
 import { closeButton } from '../shared/close-button.js';
 
@@ -91,7 +91,10 @@ export function createOverlay({ media, player, signal }: Pick<FeatureContext, 'm
   const open = (): void => {
     if (!overlay.hidden || !overlay.isConnected) return;
     if (!filled) {
-      popup.append(typeof content === 'function' ? content() : (content as HTMLElement));
+      const element = typeof content === 'function' ? content() : (content as HTMLElement);
+      // The element reset of shell.css skips it
+      element.classList.add('cld-overlay-content');
+      popup.append(element);
       filled = true;
       name();
     }
